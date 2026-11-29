@@ -9,7 +9,7 @@ description = "A Python toolkit for handling annotated data"
 readme = "README.md"
 license = "BSD-3-Clause"
 license-files = ["LICENSE.txt", "AUTHORS.txt"]
-authors = [{ name = "The Menpo Team", email = "hello@menpo.org" }]
+authors = [{ name = "The Menpo Team" }]
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.14", "scipy>=1.0", "matplotlib>=3.0", "pillow>=4.0"]
 
@@ -21,7 +21,7 @@ opencv = ["opencv-python"]
 cyvlfeat = ["cyvlfeat>=0.8"]
 
 [project.urls]
-Homepage = "https://www.menpo.org"
+Homepage = "https://menpo.github.io"
 Source = "https://github.com/menpo/menpo"
 Documentation = "https://menpo.readthedocs.io/en/stable/"
 
