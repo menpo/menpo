@@ -2,6 +2,7 @@ import numpy as np
 from numpy.testing import assert_allclose
 
 from menpo.shape import PointCloud
+from menpo.transform.rbf import R2LogRRBF
 from menpo.transform.thinplatesplines import ThinPlateSplines
 
 square_src_landmarks = np.array([[-1.0, -1.0], [-1, 1], [1, -1], [1, 1]])
@@ -37,6 +38,24 @@ def test_tps_build_pseudoinverse():
     assert tps.source == tps_pinv.target
     assert tps.target == tps_pinv.source
     # TODO: test the kernel
+
+
+def test_tps_pseudoinverse_maps_tgt_to_src():
+    tps = ThinPlateSplines(src, tgt_perturbed, min_singular_val=1e-5)
+    tps_pinv = tps.pseudoinverse()
+
+    assert_allclose(tps_pinv.kernel.c, perturbed_tgt_landmarks)
+    assert tps_pinv.min_singular_val == 1e-5
+    assert_allclose(tps_pinv.apply(perturbed_tgt_landmarks), square_src_landmarks)
+
+
+def test_tps_pseudoinverse_preserves_custom_kernel():
+    tps = ThinPlateSplines(src, tgt_perturbed, kernel=R2LogRRBF(square_src_landmarks))
+    tps_pinv = tps.pseudoinverse()
+
+    assert isinstance(tps_pinv.kernel, R2LogRRBF)
+    assert_allclose(tps_pinv.kernel.c, perturbed_tgt_landmarks)
+    assert_allclose(tps_pinv.apply(perturbed_tgt_landmarks), square_src_landmarks)
 
 
 def test_tps_apply():

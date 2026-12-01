@@ -69,7 +69,7 @@ class ThinPlateSplines(Alignment, Transform, Invertible):
         # only take the inverse on the full-rank set of indices.
         _u, _s, _v = np.linalg.svd(self.l)
         keep = _s.shape[0] - sum(_s < self.min_singular_val)
-        inv_l = _u[:, :keep].dot(1.0 / _s[:keep, None] * _v[:keep, :])
+        inv_l = _v[:keep, :].T.dot(1.0 / _s[:keep, None] * _u[:, :keep].T)
         self.coefficients = inv_l.dot(self.y.T)
 
     def _sync_state_from_target(self):
@@ -132,4 +132,9 @@ class ThinPlateSplines(Alignment, Transform, Invertible):
 
         :type: ``type(self)``
         """
-        return ThinPlateSplines(self.target, self.source, kernel=self.kernel)
+        return ThinPlateSplines(
+            self.target,
+            self.source,
+            kernel=type(self.kernel)(self.target.points),
+            min_singular_val=self.min_singular_val,
+        )
