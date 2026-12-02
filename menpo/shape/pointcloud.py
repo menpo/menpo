@@ -24,6 +24,7 @@ if TYPE_CHECKING:
     from menpo.image.base import Image
     from menpo.shape.graph import PointDirectedGraph
     from menpo.shape.labelled import LabelledPointUndirectedGraph
+    from menpo.visualize.base import Renderer
     from menpo.visualize.types import (
         Colours,
         FigureId,
@@ -556,7 +557,7 @@ class PointCloud(Shape):
         figure_size: FigureSize = (7, 7),
         label: str | None = None,
         **kwargs: Any,
-    ) -> object:
+    ) -> Renderer:
         r"""
         Visualization of the PointCloud in 2D.
 
@@ -768,7 +769,7 @@ class PointCloud(Shape):
         axes_x_ticks: list[Any] | tuple[Any, ...] | None = None,
         axes_y_ticks: list[Any] | tuple[Any, ...] | None = None,
         figure_size: tuple[float, float] | None = (7, 7),
-    ) -> Any:
+    ) -> Renderer:
         """
         Visualize the landmarks. This method will appear on the `PointCloud` as
         ``view_landmarks``.
@@ -1078,7 +1079,7 @@ class PointCloud(Shape):
         numbers_colour: Colours = "k",
         numbers_size: float | None = None,
         **kwargs: Any,
-    ) -> Any:
+    ) -> Renderer:
         r"""
         Visualization of the PointCloud in 3D.
 
@@ -1184,7 +1185,7 @@ class PointCloud(Shape):
         render_numbering: bool = False,
         numbers_colour: Colours = "k",
         numbers_size: float | None = None,
-    ) -> Any:
+    ) -> Renderer:
         r"""
         Visualization of the PointCloud landmarks in 3D.
 

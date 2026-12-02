@@ -18,6 +18,7 @@ if TYPE_CHECKING:
 
     from menpo.base import LazyList
     from menpo.model.linear import LinearVectorModel
+    from menpo.visualize.base import Renderer
     from menpo.visualize.types import (
         Colours,
         FigureId,
@@ -26,7 +27,6 @@ if TYPE_CHECKING:
         FontWeight,
         MarkerStyle,
     )
-    from menpo.visualize.viewmatplotlib import MatplotlibRenderer
 
 
 class PCAVectorModel(MeanLinearVectorModel):
@@ -864,7 +864,7 @@ class PCAVectorModel(MeanLinearVectorModel):
         render_grid: bool = True,
         grid_line_style: str = "--",
         grid_line_width: float = 0.5,
-    ) -> MatplotlibRenderer:
+    ) -> Renderer:
         r"""
         Plot of the eigenvalues.
 
@@ -1020,7 +1020,7 @@ class PCAVectorModel(MeanLinearVectorModel):
         render_grid: bool = True,
         grid_line_style: str = "--",
         grid_line_width: float = 0.5,
-    ) -> MatplotlibRenderer:
+    ) -> Renderer:
         r"""
         Plot of the variance ratio captured by the eigenvalues.
 
@@ -1176,7 +1176,7 @@ class PCAVectorModel(MeanLinearVectorModel):
         render_grid: bool = True,
         grid_line_style: str = "--",
         grid_line_width: float = 0.5,
-    ) -> MatplotlibRenderer:
+    ) -> Renderer:
         r"""
         Plot of the cumulative variance ratio captured by the eigenvalues.
 
@@ -1565,7 +1565,7 @@ class PCAModel(VectorizableBackedModel, PCAVectorModel):  # type: ignore[misc]  
         VectorizableBackedModel.__init__(self_model, mean)
         return self_model
 
-    def mean(self) -> Any:
+    def mean(self) -> Vectorizable:  # type: ignore[override]  # the model of the instances, not the vector model
         r"""
         Return the mean of the model.
 
@@ -1619,7 +1619,9 @@ class PCAModel(VectorizableBackedModel, PCAVectorModel):  # type: ignore[misc]  
     def project_whitened_vector(self, vector_instance: NDArray[Any]) -> NDArray[Any]:
         return PCAVectorModel.project_whitened(self, vector_instance)
 
-    def component(self, index: int, with_mean: bool = True, scale: float = 1.0) -> Any:
+    def component(  # type: ignore[override]  # the model of the instances, not the vector model
+        self, index: int, with_mean: bool = True, scale: float = 1.0
+    ) -> Vectorizable:
         r"""
         Return a particular component of the linear model.
 
@@ -1645,9 +1647,9 @@ class PCAModel(VectorizableBackedModel, PCAVectorModel):  # type: ignore[misc]  
             self.component_vector(index, with_mean=with_mean, scale=scale)
         )
 
-    def instance(
+    def instance(  # type: ignore[override]  # the model of the instances, not the vector model
         self, weights: NDArray[Any] | list[Any], normalized_weights: bool = False
-    ) -> Any:
+    ) -> Vectorizable:
         """
         Creates a new instance of the model using the first ``len(weights)``
         components.

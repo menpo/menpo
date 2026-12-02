@@ -174,10 +174,10 @@ class Viewable(object):
         """
         pass
 
-    def _view_2d(self, *args: Any, **kwargs: Any) -> Any:
+    def _view_2d(self, *args: Any, **kwargs: Any) -> Renderer:
         raise NotImplementedError("2D Viewing is not supported.")
 
-    def _view_3d(self, *args: Any, **kwargs: Any) -> Any:
+    def _view_3d(self, *args: Any, **kwargs: Any) -> Renderer:
         raise NotImplementedError("3D Viewing is not supported.")
 
 
@@ -191,10 +191,10 @@ class LandmarkableViewable(object):
     def view_landmarks(self, **kwargs: Any) -> None:
         pass
 
-    def _view_landmarks_2d(self, *args: Any, **kwargs: Any) -> Any:
+    def _view_landmarks_2d(self, *args: Any, **kwargs: Any) -> Renderer:
         raise NotImplementedError("2D Landmark Viewing is not supported.")
 
-    def _view_landmarks_3d(self, *args: Any, **kwargs: Any) -> Any:
+    def _view_landmarks_3d(self, *args: Any, **kwargs: Any) -> Renderer:
         raise NotImplementedError("3D Landmark Viewing is not supported.")
 
 
@@ -464,7 +464,7 @@ def view_image_landmarks(
     axes_x_ticks: Ticks,
     axes_y_ticks: Ticks,
     figure_size: FigureSize,
-) -> Any:
+) -> Renderer:
     r"""
     This is a helper method that abstracts away the fact that viewing
     images and masked images is identical apart from the mask. Therefore,
@@ -589,6 +589,8 @@ def view_image_landmarks(
             figure_size=figure_size,
         )
 
+    if landmark_view is None:
+        raise ValueError("The view of the image has no axes to put the landmarks on.")
     return landmark_view
 
 
@@ -676,7 +678,7 @@ def plot_curve(
     render_grid: bool = True,
     grid_line_style: str = "--",
     grid_line_width: float = 1,
-) -> Any:
+) -> Renderer:
     r"""
     Plot a single or multiple curves on the same figure.
 
@@ -1083,7 +1085,7 @@ def view_patches(
     axes_x_ticks: list[Any] | tuple[Any, ...] | None = None,
     axes_y_ticks: list[Any] | tuple[Any, ...] | None = None,
     figure_size: tuple[float, float] | None = (7, 7),
-) -> Any:
+) -> Renderer:
     r"""
     Method that renders the provided `patches` on a canvas. The user can
     choose whether to render the patch centers (`render_centers`) as well as
@@ -1419,7 +1421,7 @@ def plot_gaussian_ellipses(
     axes_font_weight: FontWeight = "normal",
     crop_proportion: float = 0.1,
     figure_size: tuple[float, float] | None = (7, 7),
-) -> Any:
+) -> Renderer:
     r"""
     Method that renders the Gaussian ellipses that correspond to a set of
     covariance matrices and mean vectors. Naturally, this only works for

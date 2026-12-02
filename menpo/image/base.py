@@ -50,6 +50,7 @@ if TYPE_CHECKING:
     from menpo.transform.base.composable import ComposableTransform
     from menpo.transform.base.invertible import Invertible
     from menpo.transform.homogeneous.similarity import Similarity
+    from menpo.visualize.base import Renderer
     from menpo.visualize.types import (
         Colours,
         FigureId,
@@ -916,7 +917,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         axes_x_ticks: Ticks | None = None,
         axes_y_ticks: Ticks | None = None,
         figure_size: FigureSize = (7, 7),
-    ) -> object:
+    ) -> Renderer:
         r"""
         View the image using the default image viewer. This method will appear
         on the Image as ``view`` if the Image is 2D.
@@ -1061,7 +1062,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         axes_x_ticks: list[Any] | tuple[Any, ...] | None = None,
         axes_y_ticks: list[Any] | tuple[Any, ...] | None = None,
         figure_size: tuple[float, float] | None = (7, 7),
-    ) -> Any:
+    ) -> Renderer:
         """
         Visualize the landmarks. This method will appear on the Image as
         ``view_landmarks`` if the Image is 2D.
@@ -3597,7 +3598,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         greyscale.pixels = pixels[None, ...].astype(greyscale.pixels.dtype, copy=False)
         return greyscale
 
-    def as_PILImage(self, out_dtype: DTypeLike = np.uint8) -> Any:
+    def as_PILImage(self, out_dtype: DTypeLike = np.uint8) -> PILImage.Image:
         r"""
         Return a PIL copy of the image scaled and cast to the correct
         values for the provided ``out_dtype``.
