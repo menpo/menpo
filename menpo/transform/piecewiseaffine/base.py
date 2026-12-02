@@ -475,16 +475,21 @@ class PythonPWA(AbstractPWA):
         si, sij, sik = barycentric_vectors(self.source.points, self.trilist)
         self.s, self.sij, self.sik = si, sij, sik
 
-    def index_alpha_beta(self, points: NDArray[Any]) -> Any:
+    def index_alpha_beta(
+        self, points: NDArray[Any]
+    ) -> tuple[NDArray[Any], NDArray[Any], NDArray[Any]]:
         return index_alpha_beta(self.s, self.sij, self.sik, points)
 
 
 class CachedPWA(PythonPWA):
     def __init__(self, source: PointCloud, target: PointCloud) -> None:
         super(CachedPWA, self).__init__(source, target)
-        self._applied_points, self._iab = None, None
+        self._applied_points: NDArray[Any] | None = None
+        self._iab: tuple[NDArray[Any], NDArray[Any], NDArray[Any]] | None = None
 
-    def index_alpha_beta(self, points: Any) -> Any:
+    def index_alpha_beta(
+        self, points: NDArray[Any]
+    ) -> tuple[NDArray[Any], NDArray[Any], NDArray[Any]]:
         if (
             self._applied_points is None
             or not points.shape == self._applied_points.shape
@@ -492,6 +497,9 @@ class CachedPWA(PythonPWA):
         ):
             # This must happen first in case index_alpha_beta throws a
             # TriangleContainmentError
-            self._iab = PythonPWA.index_alpha_beta(self, points)
+            iab = PythonPWA.index_alpha_beta(self, points)
+            self._iab = iab
             self._applied_points = points
+            return iab
+        assert self._iab is not None  # set together with the points
         return self._iab
