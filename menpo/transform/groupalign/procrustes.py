@@ -1,9 +1,16 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
 import numpy as np
 
 from menpo.base import describe
 
 from ..homogeneous import AlignmentSimilarity
 from .base import MultipleAlignment
+
+if TYPE_CHECKING:
+    from menpo.shape.pointcloud import PointCloud
 
 
 class GeneralizedProcrustesAnalysis(MultipleAlignment):
@@ -30,7 +37,12 @@ class GeneralizedProcrustesAnalysis(MultipleAlignment):
         Need at least two sources to align
     """
 
-    def __init__(self, sources, target=None, allow_mirror=False):
+    def __init__(
+        self,
+        sources: list[PointCloud],
+        target: PointCloud | None = None,
+        allow_mirror: bool = False,
+    ) -> None:
         super(GeneralizedProcrustesAnalysis, self).__init__(sources, target=target)
         initial_target = self.target
         self.transforms = [
@@ -44,7 +56,7 @@ class GeneralizedProcrustesAnalysis(MultipleAlignment):
         if target is not None:
             self.target = initial_target
 
-    def _recursive_procrustes(self):
+    def _recursive_procrustes(self) -> Any:
         r"""
         Recursively calculates a procrustes alignment.
         """
@@ -75,7 +87,7 @@ class GeneralizedProcrustesAnalysis(MultipleAlignment):
             self.target = new_tgt
             return self._recursive_procrustes()
 
-    def mean_aligned_shape(self):
+    def mean_aligned_shape(self) -> Any:
         r"""
         Returns the mean of the aligned shapes.
 
@@ -85,7 +97,7 @@ class GeneralizedProcrustesAnalysis(MultipleAlignment):
 
         return PointCloud(np.mean([t.target.points for t in self.transforms], axis=0))
 
-    def mean_alignment_error(self):
+    def mean_alignment_error(self) -> Any:
         r"""
         Returns the average error of the recursive procrustes alignment.
 
@@ -93,7 +105,7 @@ class GeneralizedProcrustesAnalysis(MultipleAlignment):
         """
         return sum([t.alignment_error() for t in self.transforms]) / self.n_sources
 
-    def __str__(self):
+    def __str__(self) -> str:
         return describe(
             self,
             {

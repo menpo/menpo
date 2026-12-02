@@ -1,11 +1,20 @@
+from __future__ import annotations
+
 from copy import deepcopy
 from itertools import chain
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from scipy.spatial import cKDTree
 
 from menpo.base import Copyable, describe
 from menpo.transform.base import Alignment, Invertible, Transform
+
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
+
+    from menpo.shape.mesh.base import TriMesh
+    from menpo.shape.pointcloud import PointCloud
 
 # TODO View is broken for PWA (TriangleContainmentError)
 
@@ -20,7 +29,7 @@ class TriangleContainmentError(Exception):
         If ``True```, the point was outside of the domain.
     """
 
-    def __init__(self, points_outside_source_domain):
+    def __init__(self, points_outside_source_domain: Any) -> None:
         super(TriangleContainmentError, self).__init__()
         self.points_outside_source_domain = points_outside_source_domain
 
@@ -29,7 +38,9 @@ class TriangleContainmentError(Exception):
 _TRIANGLES_PER_CHUNK = 1024
 
 
-def containment_from_alpha_beta(alpha, beta):
+def containment_from_alpha_beta(
+    alpha: NDArray[Any], beta: NDArray[Any]
+) -> NDArray[Any]:
     r"""
     Check `alpha` and `beta` are within a triangle (``alpha >= 0``,
     ``beta >= 0``, ``alpha + beta <= 1``). Returns the indices of the triangles
@@ -71,7 +82,9 @@ def containment_from_alpha_beta(alpha, beta):
     return index.astype(np.uint32)
 
 
-def alpha_beta(i, ij, ik, points):
+def alpha_beta(
+    i: NDArray[Any], ij: NDArray[Any], ik: NDArray[Any], points: NDArray[Any]
+) -> tuple[NDArray[Any], NDArray[Any]]:
     r"""
     Calculates the `alpha` and `beta` values (barycentric coordinates) for each
     triangle for all points provided. Note that this does not raise a
@@ -114,7 +127,9 @@ def alpha_beta(i, ij, ik, points):
     return alpha, beta
 
 
-def index_alpha_beta(i, ij, ik, points):
+def index_alpha_beta(
+    i: NDArray[Any], ij: NDArray[Any], ik: NDArray[Any], points: NDArray[Any]
+) -> tuple[NDArray[Any], NDArray[Any], NDArray[Any]]:
     """
     Finds for each input point the index of it's bounding triangle and the
     `alpha` and `beta` value for that point in the triangle. Note this means
@@ -218,7 +233,9 @@ def index_alpha_beta(i, ij, ik, points):
     return tri_index, alpha, beta
 
 
-def barycentric_vectors(points, trilist):
+def barycentric_vectors(
+    points: NDArray[Any], trilist: NDArray[Any]
+) -> tuple[NDArray[Any], NDArray[Any], NDArray[Any]]:
     r"""
     Compute the affine transformation between each triangle in the `source`
     and `target`. This is calculated analytically.
@@ -278,7 +295,7 @@ class AbstractPWA(Alignment, Transform, Invertible):
         `error.points_outside_source_domain` to handle this case.
     """
 
-    def __init__(self, source, target):
+    def __init__(self, source: PointCloud | TriMesh, target: PointCloud) -> None:
         from menpo.shape import TriMesh  # to avoid circular import
 
         if not isinstance(source, TriMesh):
@@ -291,28 +308,28 @@ class AbstractPWA(Alignment, Transform, Invertible):
         self.tik: np.ndarray = None  # type: ignore[assignment]  # set right after, before anything reads it
         self._rebuild_target_vectors()
 
-    def __str__(self):
+    def __str__(self) -> str:
         return describe(self, {"n_dims": self.n_dims, "n_tris": self.n_tris})
 
     @property
-    def n_tris(self):
+    def n_tris(self) -> int:
         r"""
         The number of triangles in the triangle list.
 
         :type: `int`
         """
-        return self.source.n_tris
+        return self.source.n_tris  # type: ignore[attr-defined]  # the source of a PWA is a TriMesh
 
     @property
-    def trilist(self):
+    def trilist(self) -> NDArray[Any]:
         r"""
         The triangle list.
 
         :type: ``(n_tris, 3)`` `ndarray`
         """
-        return self.source.trilist
+        return self.source.trilist  # type: ignore[attr-defined]  # the source of a PWA is a TriMesh
 
-    def _rebuild_target_vectors(self):
+    def _rebuild_target_vectors(self) -> None:
         r"""
         Rebuild the vectors that are used in the apply method. This needs to
         be called whenever the target is changed.
@@ -323,14 +340,14 @@ class AbstractPWA(Alignment, Transform, Invertible):
         # target i'th vertex positions
         self.ti = t[:, 0]
 
-    def _sync_state_from_target(self):
+    def _sync_state_from_target(self) -> None:
         r"""
         PWA is particularly efficient to sync from target - we don't have to
         do much at all, just rebuild the target vectors.
         """
         self._rebuild_target_vectors()
 
-    def _apply(self, x, **kwargs):
+    def _apply(self, x: NDArray[Any], **kwargs: Any) -> NDArray[Any]:
         """
         Applies this transform to a new set of vectors.
 
@@ -351,7 +368,7 @@ class AbstractPWA(Alignment, Transform, Invertible):
             + beta[:, None] * self.tik[tri_index]
         )
 
-    def _apply_batched(self, x, batch_size, **kwargs):
+    def _apply_batched(self, x: Any, batch_size: Any, **kwargs: Any) -> Any:
         # This is a rare case where we need to override the batched apply
         # method. In this case, we override it because we want to the
         # possibly raised TriangleContainmentError to contain ALL the points
@@ -381,7 +398,9 @@ class AbstractPWA(Alignment, Transform, Invertible):
             else:
                 return np.vstack(outputs)
 
-    def index_alpha_beta(self, points):
+    def index_alpha_beta(
+        self, points: NDArray[Any]
+    ) -> tuple[NDArray[Any], NDArray[Any], NDArray[Any]]:
         """
         Finds for each input point the index of its bounding triangle and the
         `alpha` and `beta` value for that point in the triangle. Note this
@@ -420,7 +439,7 @@ class AbstractPWA(Alignment, Transform, Invertible):
         raise NotImplementedError()
 
     @property
-    def has_true_inverse(self):
+    def has_true_inverse(self) -> Any:
         """
         The inverse is true.
 
@@ -428,7 +447,7 @@ class AbstractPWA(Alignment, Transform, Invertible):
         """
         return True
 
-    def pseudoinverse(self):
+    def pseudoinverse(self) -> Any:
         r"""
         The pseudoinverse of the transform - that is, the transform that
         results from swapping `source` and `target`, or more formally, negating
@@ -439,27 +458,31 @@ class AbstractPWA(Alignment, Transform, Invertible):
         """
         from menpo.shape import PointCloud, TriMesh  # to avoid circular import
 
-        new_source = TriMesh(self.target.points, self.source.trilist, skip_checks=True)
+        new_source = TriMesh(
+            self.target.points,
+            self.source.trilist,  # type: ignore[attr-defined]  # the source of a PWA is a TriMesh
+            skip_checks=True,
+        )
         new_target = PointCloud(self.source.points)
         return type(self)(new_source, new_target)
 
 
 class PythonPWA(AbstractPWA):
-    def __init__(self, source, target):
+    def __init__(self, source: Any, target: Any) -> None:
         super(PythonPWA, self).__init__(source, target)
         si, sij, sik = barycentric_vectors(self.source.points, self.trilist)
         self.s, self.sij, self.sik = si, sij, sik
 
-    def index_alpha_beta(self, points):
+    def index_alpha_beta(self, points: Any) -> Any:
         return index_alpha_beta(self.s, self.sij, self.sik, points)
 
 
 class CachedPWA(PythonPWA):
-    def __init__(self, source, target):
+    def __init__(self, source: Any, target: Any) -> None:
         super(CachedPWA, self).__init__(source, target)
         self._applied_points, self._iab = None, None
 
-    def index_alpha_beta(self, points):
+    def index_alpha_beta(self, points: Any) -> Any:
         if (
             self._applied_points is None
             or not points.shape == self._applied_points.shape

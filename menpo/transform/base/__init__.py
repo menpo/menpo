@@ -1,3 +1,8 @@
+from __future__ import annotations
+
+from typing import Any, Self
+from typing import TYPE_CHECKING
+
 import warnings
 import numpy as np
 
@@ -52,7 +57,7 @@ class Transform(Copyable):
     """
 
     @property
-    def n_dims(self):
+    def n_dims(self) -> int | None:
         r"""
         The dimensionality of the data the transform operates on.
 
@@ -63,7 +68,7 @@ class Transform(Copyable):
         return None
 
     @property
-    def n_dims_output(self):
+    def n_dims_output(self) -> int | None:
         r"""
         The output of the data from the transform.
 
@@ -74,7 +79,7 @@ class Transform(Copyable):
         # most Transforms don't change the dimensionality of their input.
         return self.n_dims
 
-    def _apply(self, x, **kwargs):
+    def _apply(self, x: NDArray[Any], **kwargs: Any) -> NDArray[Any]:
         r"""
         Applies the transform to the array ``x``, returning the result.
 
@@ -96,7 +101,7 @@ class Transform(Copyable):
         """
         raise NotImplementedError()
 
-    def apply_inplace(self, *args, **kwargs):
+    def apply_inplace(self, *args: Any, **kwargs: Any) -> Any:
         r"""
         Deprecated as public supported API, use the non-mutating `apply()`
         instead.
@@ -112,7 +117,7 @@ class Transform(Copyable):
         )
         return self._apply_inplace(*args, **kwargs)
 
-    def _apply_inplace(self, x, **kwargs):
+    def _apply_inplace(self, x: Transformable, **kwargs: Any) -> None:
         r"""
         Applies this transform to a :map:`Transformable` ``x`` destructively.
 
@@ -131,7 +136,7 @@ class Transform(Copyable):
             Passed through to :meth:`_apply`.
         """
 
-        def transform(x_):
+        def transform(x_: NDArray[Any]) -> NDArray[Any]:
             """
             Local closure which calls the :meth:`_apply` method with the
             `kwargs` attached.
@@ -143,7 +148,12 @@ class Transform(Copyable):
         except AttributeError:
             raise ValueError("apply_inplace can only be used on Transformable objects.")
 
-    def apply(self, x, batch_size=None, **kwargs):
+    def apply(
+        self,
+        x: Transformable | NDArray[Any],
+        batch_size: int | None = None,
+        **kwargs: Any,
+    ) -> Any:
         r"""
         Applies this transform to ``x``.
 
@@ -175,7 +185,7 @@ class Transform(Copyable):
             The transformed object or array
         """
 
-        def transform(x_):
+        def transform(x_: NDArray[Any]) -> NDArray[Any]:
             """
             Local closure which calls the :meth:`_apply` method with the
             `kwargs` attached.
@@ -183,11 +193,11 @@ class Transform(Copyable):
             return self._apply_batched(x_, batch_size, **kwargs)
 
         try:
-            return x._transform(transform)
+            return x._transform(transform)  # type: ignore[union-attr]  # an array has none: AttributeError
         except AttributeError:
             return self._apply_batched(x, batch_size, **kwargs)
 
-    def _apply_batched(self, x, batch_size, **kwargs):
+    def _apply_batched(self, x: Any, batch_size: Any, **kwargs: Any) -> Any:
         if batch_size is None:
             return self._apply(x, **kwargs)
         else:
@@ -198,7 +208,7 @@ class Transform(Copyable):
                 outputs.append(self._apply(x[lo_ind:hi_ind], **kwargs))
             return np.vstack(outputs)
 
-    def compose_before(self, transform):
+    def compose_before(self, transform: Transform) -> ComposableTransform:
         r"""
         Returns a :map:`TransformChain` that represents **this** transform
         composed **before** the given transform::
@@ -220,7 +230,7 @@ class Transform(Copyable):
         """
         return TransformChain([self, transform])
 
-    def compose_after(self, transform):
+    def compose_after(self, transform: Transform) -> ComposableTransform:
         r"""
         Returns a :map:`TransformChain` that represents **this** transform
         composed **after** the given transform::
@@ -258,7 +268,7 @@ class Transformable(Copyable):
     This allows for the object to define how it should transform itself.
     """
 
-    def _transform_inplace(self, transform):
+    def _transform_inplace(self, transform: Any) -> Self:
         r"""
         Apply the given transform function to ``self`` inplace.
 
@@ -274,7 +284,7 @@ class Transformable(Copyable):
         """
         raise NotImplementedError()
 
-    def _transform(self, transform):
+    def _transform(self, transform: Any) -> Self:
         r"""
         Apply the :map:`Transform` given in a non destructive manner -
         returning the transformed object and leaving this object as it was.
@@ -298,3 +308,6 @@ class Transformable(Copyable):
 from .alignment import Alignment
 from .composable import TransformChain, ComposableTransform, VComposable
 from .invertible import Invertible, VInvertible
+
+if TYPE_CHECKING:
+    from numpy.typing import NDArray

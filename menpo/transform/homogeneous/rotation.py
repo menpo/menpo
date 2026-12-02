@@ -1,3 +1,7 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
 # Parts of this code taken from:
 #
 # Copyright (c) 2006-2015, Christoph Gohlke
@@ -34,8 +38,15 @@ from .affine import DiscreteAffine
 from .base import HomogFamilyAlignment
 from .similarity import Similarity
 
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
 
-def optimal_rotation_matrix(source, target, allow_mirror=False):
+    from menpo.shape.pointcloud import PointCloud
+
+
+def optimal_rotation_matrix(
+    source: PointCloud, target: PointCloud, allow_mirror: bool = False
+) -> NDArray[Any]:
     r"""
     Performs an SVD on the correlation matrix to find an optimal rotation
     between `source` and `target`.
@@ -87,13 +98,15 @@ class Rotation(DiscreteAffine, Similarity):
         If ``True`` avoid sanity checks on ``rotation_matrix`` for performance.
     """
 
-    def __init__(self, rotation_matrix, skip_checks=False):
+    def __init__(
+        self, rotation_matrix: NDArray[Any], skip_checks: bool = False
+    ) -> None:
         h_matrix = np.eye(rotation_matrix.shape[0] + 1)
         Similarity.__init__(self, h_matrix, copy=False, skip_checks=True)
         self.set_rotation_matrix(rotation_matrix, skip_checks=skip_checks)
 
     @classmethod
-    def init_identity(cls, n_dims):
+    def init_identity(cls, n_dims: int) -> Any:
         r"""
         Creates an identity transform.
 
@@ -110,7 +123,7 @@ class Rotation(DiscreteAffine, Similarity):
         return Rotation(np.eye(n_dims))
 
     @classmethod
-    def init_from_2d_ccw_angle(cls, theta, degrees=True):
+    def init_from_2d_ccw_angle(cls, theta: float, degrees: bool = True) -> Rotation:
         r"""
         Convenience constructor for 2D CCW rotations about the origin.
 
@@ -135,7 +148,7 @@ class Rotation(DiscreteAffine, Similarity):
         )
 
     @classmethod
-    def init_3d_from_quaternion(cls, q):
+    def init_3d_from_quaternion(cls, q: NDArray[Any]) -> Rotation:
         r"""
         Convenience constructor for 3D rotations based on quaternion parameters.
 
@@ -153,7 +166,9 @@ class Rotation(DiscreteAffine, Similarity):
         return r.from_vector(q)
 
     @classmethod
-    def init_from_3d_ccw_angle_around_x(cls, theta, degrees=True):
+    def init_from_3d_ccw_angle_around_x(
+        cls, theta: float, degrees: bool = True
+    ) -> Rotation:
         r"""
         Convenience constructor for 3D CCW rotations around the x axis
 
@@ -184,7 +199,9 @@ class Rotation(DiscreteAffine, Similarity):
         )
 
     @classmethod
-    def init_from_3d_ccw_angle_around_y(cls, theta, degrees=True):
+    def init_from_3d_ccw_angle_around_y(
+        cls, theta: float, degrees: bool = True
+    ) -> Rotation:
         r"""
         Convenience constructor for 3D CCW rotations around the y axis
 
@@ -215,7 +232,9 @@ class Rotation(DiscreteAffine, Similarity):
         )
 
     @classmethod
-    def init_from_3d_ccw_angle_around_z(cls, theta, degrees=True):
+    def init_from_3d_ccw_angle_around_z(
+        cls, theta: float, degrees: bool = True
+    ) -> Rotation:
         r"""
         Convenience constructor for 3D CCW rotations around the z axis
 
@@ -246,7 +265,7 @@ class Rotation(DiscreteAffine, Similarity):
         )
 
     @property
-    def rotation_matrix(self):
+    def rotation_matrix(self) -> NDArray[Any]:
         r"""
         The rotation matrix.
 
@@ -254,7 +273,9 @@ class Rotation(DiscreteAffine, Similarity):
         """
         return self.linear_component
 
-    def set_rotation_matrix(self, value, skip_checks=False):
+    def set_rotation_matrix(
+        self, value: NDArray[Any], skip_checks: bool = False
+    ) -> None:
         r"""
         Sets the rotation matrix.
 
@@ -278,9 +299,9 @@ class Rotation(DiscreteAffine, Similarity):
             # TODO slightly dodgy here accessing _h_matrix
         self._h_matrix[:-1, :-1] = value
 
-    def _transform_str(self):
+    def _transform_str(self) -> Any:
         axis, radians_of_rotation = self.axis_and_angle_of_rotation()
-        if axis is None:
+        if axis is None or radians_of_rotation is None:
             return "NO OP"
         degrees_of_rotation = np.rad2deg(radians_of_rotation)
         message = "CCW Rotation of {:.1f} degrees about {}".format(
@@ -288,7 +309,7 @@ class Rotation(DiscreteAffine, Similarity):
         )
         return message
 
-    def axis_and_angle_of_rotation(self):
+    def axis_and_angle_of_rotation(self) -> tuple[NDArray[Any] | None, float | None]:
         r"""
         Abstract method for computing the axis and angle of rotation.
 
@@ -302,10 +323,9 @@ class Rotation(DiscreteAffine, Similarity):
         """
         if self.n_dims == 2:
             return self._axis_and_angle_of_rotation_2d()
-        elif self.n_dims == 3:
-            return self._axis_and_angle_of_rotation_3d()
+        return self._axis_and_angle_of_rotation_3d()
 
-    def _axis_and_angle_of_rotation_2d(self):
+    def _axis_and_angle_of_rotation_2d(self) -> tuple[NDArray[Any], float]:
         r"""
         Decomposes this Rotation's rotation matrix into a angular rotation
         The rotation is considered in a right handed sense. The axis is, by
@@ -325,7 +345,9 @@ class Rotation(DiscreteAffine, Similarity):
         angle_of_rotation = np.arccos(np.dot(transformed_vector, test_vector))
         return axis, angle_of_rotation
 
-    def _axis_and_angle_of_rotation_3d(self):
+    def _axis_and_angle_of_rotation_3d(
+        self,
+    ) -> tuple[NDArray[Any] | None, float | None]:
         r"""
         Decomposes this 3D rotation's rotation matrix into a angular rotation
         about an axis. The rotation is considered in a right handed sense.
@@ -377,7 +399,7 @@ class Rotation(DiscreteAffine, Similarity):
         return axis, angle_of_rotation
 
     @property
-    def n_parameters(self):
+    def n_parameters(self) -> int:
         r"""
         Number of parameters of Rotation. A 2D rotation has 1 (its angle) and a
         3D rotation has 4 (a quaternion). Other dimensions are not supported.
@@ -403,7 +425,7 @@ class Rotation(DiscreteAffine, Similarity):
                 "Only 2D and 3D Rotations are vectorizable, not {}D".format(self.n_dims)
             )
 
-    def _as_vector(self):
+    def _as_vector(self) -> Any:
         r"""
         Return the parameters of the transform as a 1D array. A 2D rotation is
         parametrised by its counter-clockwise angle, in radians, in the range
@@ -455,7 +477,7 @@ class Rotation(DiscreteAffine, Similarity):
                 "Only 2D and 3D Rotations are vectorizable, not {}D".format(self.n_dims)
             )
 
-    def _from_vector_inplace(self, p):
+    def _from_vector_inplace(self, p: Any) -> Any:
         r"""
         Sets the transform from the given parameters: the counter-clockwise
         angle, in radians, for a 2D rotation, and a quaternion for a 3D one.
@@ -511,14 +533,14 @@ class Rotation(DiscreteAffine, Similarity):
             )
 
     @property
-    def composes_inplace_with(self):
+    def composes_inplace_with(self) -> Any:
         r"""
         :class:`Rotation` can swallow composition with any other
         :class:`Rotation`.
         """
         return Rotation
 
-    def pseudoinverse(self):
+    def pseudoinverse(self) -> Any:
         r"""
         The inverse rotation matrix.
 
@@ -543,14 +565,18 @@ class AlignmentRotation(HomogFamilyAlignment, Rotation):
         of the Rotation matrix is permitted.
     """
 
-    def __init__(self, source, target, allow_mirror=False):
+    def __init__(
+        self, source: PointCloud, target: PointCloud, allow_mirror: bool = False
+    ) -> None:
         HomogFamilyAlignment.__init__(self, source, target)
         Rotation.__init__(
             self, optimal_rotation_matrix(source, target, allow_mirror=allow_mirror)
         )
         self.allow_mirror = allow_mirror
 
-    def set_rotation_matrix(self, value, skip_checks=False):
+    def set_rotation_matrix(
+        self, value: NDArray[Any], skip_checks: bool = False
+    ) -> None:
         r"""
         Sets the rotation matrix.
 
@@ -564,13 +590,13 @@ class AlignmentRotation(HomogFamilyAlignment, Rotation):
         Rotation.set_rotation_matrix(self, value, skip_checks=skip_checks)
         self._sync_target_from_state()
 
-    def _sync_state_from_target(self):
+    def _sync_state_from_target(self) -> None:
         r = optimal_rotation_matrix(
             self.source, self.target, allow_mirror=self.allow_mirror
         )
         Rotation.set_rotation_matrix(self, r, skip_checks=True)
 
-    def as_non_alignment(self):
+    def as_non_alignment(self) -> Rotation:
         r"""
         Returns a copy of this rotation without its alignment nature.
 

@@ -1,3 +1,6 @@
+from __future__ import annotations
+
+from typing import Any
 from .base import Transform, TransformChain
 from .homogeneous import *
 from .thinplatesplines import ThinPlateSplines
@@ -25,10 +28,10 @@ class WithDims(Transform):
         [0, 1] could be provided or np.array([True, True, False]).
     """
 
-    def __init__(self, dims):
+    def __init__(self, dims: Any) -> None:
         self.dims = dims
 
-    def _apply(self, x, **kwargs):
+    def _apply(self, x: Any, **kwargs: Any) -> Any:
         # if self.dims is a single number we will return an array with the
         # spatial dimension missing - always reshape to avoid this case.
         return x[:, self.dims].reshape([x.shape[0], -1]).copy()

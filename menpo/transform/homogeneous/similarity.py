@@ -1,9 +1,17 @@
+from __future__ import annotations
+
 from functools import reduce
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
 from .affine import Affine
 from .base import HomogFamilyAlignment
+
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
+
+    from menpo.shape.pointcloud import PointCloud
 
 
 class Similarity(Affine):
@@ -21,11 +29,13 @@ class Similarity(Affine):
         If ``True`` avoid sanity checks on ``h_matrix`` for performance.
     """
 
-    def __init__(self, h_matrix, copy=True, skip_checks=False):
+    def __init__(
+        self, h_matrix: NDArray[Any], copy: bool = True, skip_checks: bool = False
+    ) -> None:
         Affine.__init__(self, h_matrix, copy=copy, skip_checks=skip_checks)
 
     @classmethod
-    def init_identity(cls, n_dims):
+    def init_identity(cls, n_dims: int) -> Any:
         r"""
         Creates an identity transform.
 
@@ -41,7 +51,7 @@ class Similarity(Affine):
         """
         return cls(np.eye(n_dims + 1), copy=False, skip_checks=True)
 
-    def _transform_str(self):
+    def _transform_str(self) -> str:
         r"""
         A string representation explaining what this similarity transform does.
 
@@ -51,11 +61,11 @@ class Similarity(Affine):
             String representation of transform.
         """
         header = "Similarity decomposing into:"
-        list_str = [t._transform_str() for t in self.decompose()]
+        list_str = [t._transform_str() for t in self.decompose()]  # type: ignore[attr-defined]
         return header + reduce(lambda x, y: x + "\n" + "  " + y, list_str, "  ")
 
     @property
-    def n_parameters(self):
+    def n_parameters(self) -> int:
         r"""Number of parameters of Similarity
 
         2D Similarity - 4 parameters ::
@@ -86,7 +96,7 @@ class Similarity(Affine):
                 "Only 2D and 3D Similarity transforms are currently supported."
             )
 
-    def _as_vector(self):
+    def _as_vector(self) -> NDArray[Any]:
         r"""
         Return the parameters of the transform as a 1D array. These parameters
         are parametrised as deltas from the identity warp. The parameters
@@ -135,7 +145,7 @@ class Similarity(Affine):
                 "Only 2D and 3D Similarity transforms are currently supported."
             )
 
-    def _from_vector_inplace(self, p):
+    def _from_vector_inplace(self, p: NDArray[Any]) -> None:
         r"""
         Returns an instance of the transform from the given parameters,
         expected to be in Fortran ordering.
@@ -194,7 +204,13 @@ class AlignmentSimilarity(HomogFamilyAlignment, Similarity):
         of the Rotation matrix is permitted.
     """
 
-    def __init__(self, source, target, rotation=True, allow_mirror=False):
+    def __init__(
+        self,
+        source: PointCloud,
+        target: PointCloud,
+        rotation: bool = True,
+        allow_mirror: bool = False,
+    ) -> None:
         HomogFamilyAlignment.__init__(self, source, target)
         x = procrustes_alignment(
             source, target, rotation=rotation, allow_mirror=allow_mirror
@@ -202,13 +218,13 @@ class AlignmentSimilarity(HomogFamilyAlignment, Similarity):
         Similarity.__init__(self, x.h_matrix, copy=False, skip_checks=True)
         self.allow_mirror = allow_mirror
 
-    def _sync_state_from_target(self):
+    def _sync_state_from_target(self) -> None:
         similarity = procrustes_alignment(
             self.source, self.target, allow_mirror=self.allow_mirror
         )
         self._set_h_matrix(similarity.h_matrix, copy=False, skip_checks=True)
 
-    def as_non_alignment(self):
+    def as_non_alignment(self) -> Similarity:
         r"""
         Returns a copy of this similarity without it's alignment nature.
 
@@ -220,7 +236,7 @@ class AlignmentSimilarity(HomogFamilyAlignment, Similarity):
         """
         return Similarity(self.h_matrix, skip_checks=True)
 
-    def _from_vector_inplace(self, p):
+    def _from_vector_inplace(self, p: NDArray[Any]) -> None:
         r"""
         Returns an instance of the transform from the given parameters,
         expected to be in Fortran ordering.
@@ -245,7 +261,12 @@ class AlignmentSimilarity(HomogFamilyAlignment, Similarity):
         self._sync_target_from_state()
 
 
-def procrustes_alignment(source, target, rotation=True, allow_mirror=False):
+def procrustes_alignment(
+    source: PointCloud,
+    target: PointCloud,
+    rotation: bool = True,
+    allow_mirror: bool = False,
+) -> Similarity:
     r"""
     Returns the similarity transform that aligns the `source` to the `target`.
 

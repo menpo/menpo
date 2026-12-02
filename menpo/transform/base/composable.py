@@ -1,6 +1,12 @@
+from __future__ import annotations
+
 from functools import reduce
+from typing import TYPE_CHECKING, Any
 
 from menpo.transform.base import Transform
+
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
 
 
 class ComposableTransform(Transform):
@@ -11,7 +17,7 @@ class ComposableTransform(Transform):
     """
 
     @property
-    def composes_inplace_with(self):
+    def composes_inplace_with(self) -> Any:
         r"""
         The :map:`Transform` s that this transform composes inplace with
         **natively** (i.e. no :map:`TransformChain` will be produced).
@@ -24,7 +30,7 @@ class ComposableTransform(Transform):
         raise NotImplementedError()
 
     @property
-    def composes_with(self):
+    def composes_with(self) -> Any:
         r"""
         The :map:`Transform` s that this transform composes with **natively**
         (i.e. no :map:`TransformChain` will be produced).
@@ -38,7 +44,7 @@ class ComposableTransform(Transform):
         """
         return self.composes_inplace_with
 
-    def compose_before(self, transform):
+    def compose_before(self, transform: Transform) -> ComposableTransform:
         r"""
         A :map:`Transform` that represents **this** transform composed
         **before** the given transform::
@@ -69,7 +75,7 @@ class ComposableTransform(Transform):
             # best we can do is a TransformChain, let Transform handle that.
             return Transform.compose_before(self, transform)
 
-    def compose_after(self, transform):
+    def compose_after(self, transform: Transform) -> ComposableTransform:
         r"""
         A :map:`Transform` that represents **this** transform
         composed **after** the given transform::
@@ -103,7 +109,7 @@ class ComposableTransform(Transform):
             # best we can do is a TransformChain, let Transform handle that.
             return Transform.compose_after(self, transform)
 
-    def compose_before_inplace(self, transform):
+    def compose_before_inplace(self, transform: Any) -> None:
         r"""
         Update ``self`` so that it represents **this** transform composed
         **before** the given transform::
@@ -134,7 +140,7 @@ class ComposableTransform(Transform):
                 )
             )
 
-    def compose_after_inplace(self, transform):
+    def compose_after_inplace(self, transform: Any) -> None:
         r"""
         Update ``self`` so that it represents **this** transform composed
         **after** the given transform::
@@ -165,7 +171,7 @@ class ComposableTransform(Transform):
                 )
             )
 
-    def _compose_before(self, transform):
+    def _compose_before(self, transform: ComposableTransform) -> ComposableTransform:
         r"""
         Naive implementation of composition, ``self.copy()`` and then
         :meth:``compose_before_inplace``. Apply this transform **first**.
@@ -185,7 +191,7 @@ class ComposableTransform(Transform):
         self_copy._compose_before_inplace(transform)
         return self_copy
 
-    def _compose_after(self, transform):
+    def _compose_after(self, transform: ComposableTransform) -> ComposableTransform:
         r"""
         Naive implementation of composition, ``self.copy()`` and then
         :meth:``compose_after_inplace``. Apply this transform **second**.
@@ -205,7 +211,7 @@ class ComposableTransform(Transform):
         self_copy._compose_after_inplace(transform)
         return self_copy
 
-    def _compose_before_inplace(self, transform):
+    def _compose_before_inplace(self, transform: Any) -> None:
         r"""
         Specialised inplace composition. This should be overridden to provide
         specific cases of composition as defined in
@@ -218,7 +224,7 @@ class ComposableTransform(Transform):
         """
         raise NotImplementedError()
 
-    def _compose_after_inplace(self, transform):
+    def _compose_after_inplace(self, transform: Any) -> None:
         r"""
         Specialised inplace composition. This should be overridden to provide
         specific cases of composition as defined in
@@ -243,7 +249,7 @@ class VComposable(object):
     These can be tuned for performance.
     """
 
-    def compose_after_from_vector_inplace(self, vector):
+    def compose_after_from_vector_inplace(self, vector: NDArray[Any]) -> None:
         r"""
         Specialised inplace composition with a vector. This should be
         overridden to provide specific cases of composition whereby the current
@@ -273,11 +279,11 @@ class TransformChain(ComposableTransform):
         transform and so on until the chain is exhausted.
     """
 
-    def __init__(self, transforms):
+    def __init__(self, transforms: list[Transform]) -> None:
         # TODO Should TransformChain copy on input?
         self.transforms = transforms
 
-    def _apply(self, x, **kwargs):
+    def _apply(self, x: NDArray[Any], **kwargs: Any) -> NDArray[Any]:
         r"""
         Applies each of the transforms to the array ``x``, in order.
 
@@ -294,7 +300,7 @@ class TransformChain(ComposableTransform):
         return reduce(lambda x_i, tr: tr._apply(x_i), self.transforms, x)
 
     @property
-    def composes_inplace_with(self):
+    def composes_inplace_with(self) -> Any:
         r"""
         The :map:`Transform` s that this transform composes inplace with
         **natively** (i.e. no :map:`TransformChain` will be produced).
@@ -306,7 +312,7 @@ class TransformChain(ComposableTransform):
         """
         return Transform
 
-    def _compose_before_inplace(self, transform):
+    def _compose_before_inplace(self, transform: ComposableTransform) -> None:
         r"""
         Specialised inplace composition. In this case we merely keep a `list`
         of :map:`Transform` s to apply in order.
@@ -318,7 +324,7 @@ class TransformChain(ComposableTransform):
         """
         self.transforms.append(transform)
 
-    def _compose_after_inplace(self, transform):
+    def _compose_after_inplace(self, transform: ComposableTransform) -> None:
         r"""
         Specialised inplace composition. In this case we merely keep a `list`
         of :map:`Transform`s to apply in order.

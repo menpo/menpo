@@ -1,9 +1,18 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
 import numpy as np
 
 from menpo.base import describe
 
 from .base import Alignment, Invertible, Transform
 from .rbf import R2LogR2RBF
+
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
+
+    from menpo.shape import PointCloud
 
 
 # Note we inherit from Alignment first to get it's n_dims behavior
@@ -35,10 +44,16 @@ class ThinPlateSplines(Alignment, Transform, Invertible):
         TPS is only with on 2-dimensional data
     """
 
-    def __str__(self):
+    def __str__(self) -> str:
         return describe(self, {"n_dims": self.n_dims, "n_points": self.n_points})
 
-    def __init__(self, source, target, kernel=None, min_singular_val=1e-4):
+    def __init__(
+        self,
+        source: PointCloud,
+        target: PointCloud,
+        kernel: Any = None,
+        min_singular_val: float = 1e-4,
+    ) -> None:
         Alignment.__init__(self, source, target)
         if self.n_dims != 2:
             raise ValueError("TPS can only be used on 2D data.")
@@ -62,7 +77,7 @@ class ThinPlateSplines(Alignment, Transform, Invertible):
         self.coefficients: np.ndarray = None  # type: ignore[assignment]  # set right after, before anything reads it
         self._build_coefficients()
 
-    def _build_coefficients(self):
+    def _build_coefficients(self) -> None:
         self.v = self.target.points.T.copy()
         self.y = np.hstack([self.v, np.zeros([2, 3])])
 
@@ -74,12 +89,12 @@ class ThinPlateSplines(Alignment, Transform, Invertible):
         inv_l = _v[:keep, :].T.dot(1.0 / _s[:keep, None] * _u[:, :keep].T)
         self.coefficients = inv_l.dot(self.y.T)
 
-    def _sync_state_from_target(self):
+    def _sync_state_from_target(self) -> None:
         # now the target is updated, we only have to rebuild the
         # coefficients.
         self._build_coefficients()
 
-    def _apply(self, x, **kwargs):
+    def _apply(self, x: NDArray[Any], **kwargs: Any) -> NDArray[Any]:
         r"""
         Performs a TPS transform on the given points.
 
@@ -120,13 +135,13 @@ class ThinPlateSplines(Alignment, Transform, Invertible):
         return f_affine + f_affine_free
 
     @property
-    def has_true_inverse(self):
+    def has_true_inverse(self) -> Any:
         r"""
         :type: ``False``
         """
         return False
 
-    def pseudoinverse(self):
+    def pseudoinverse(self) -> Any:
         r"""
         The pseudoinverse of the transform - that is, the transform that
         results from swapping `source` and `target`, or more formally, negating

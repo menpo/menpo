@@ -1,3 +1,11 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any, Self
+
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
+
+
 class Invertible(object):
     r"""
     Mix-in for invertible transforms. Provides an interface for taking the
@@ -7,7 +15,7 @@ class Invertible(object):
     """
 
     @property
-    def has_true_inverse(self):
+    def has_true_inverse(self) -> bool:
         r"""
         ``True`` if the pseudoinverse is an exact inverse.
 
@@ -15,7 +23,7 @@ class Invertible(object):
         """
         raise NotImplementedError()
 
-    def pseudoinverse(self):
+    def pseudoinverse(self) -> Self:
         r"""
         The pseudoinverse of the transform - that is, the transform that
         results from swapping `source` and `target`, or more formally, negating
@@ -37,7 +45,7 @@ class VInvertible(Invertible):
     and are, for instance, needed by some of the machinery of fit.
     """
 
-    def pseudoinverse_vector(self, vector):
+    def pseudoinverse_vector(self, vector: NDArray[Any]) -> NDArray[Any]:
         r"""
         The vectorized pseudoinverse of a provided vector instance.
         Syntactic sugar for::

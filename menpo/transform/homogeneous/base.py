@@ -1,3 +1,6 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any, Self
 from warnings import warn
 
 import numpy as np
@@ -20,7 +23,7 @@ class HomogFamilyAlignment(Alignment):
     to have the correct copy behavior.
     """
 
-    def as_non_alignment(self):
+    def as_non_alignment(self) -> Any:
         r"""
         Returns a copy of this transform without its alignment nature.
 
@@ -32,7 +35,7 @@ class HomogFamilyAlignment(Alignment):
         """
         raise NotImplementedError()
 
-    def copy(self):
+    def copy(self) -> Self:
         r"""
         Generate an efficient copy of this :map:`HomogFamilyAlignment`.
 
@@ -47,7 +50,7 @@ class HomogFamilyAlignment(Alignment):
         new._h_matrix = new._h_matrix.copy()  # type: ignore[attr-defined]
         return new
 
-    def pseudoinverse(self):
+    def pseudoinverse(self) -> Self:
         r"""
         The pseudoinverse of the transform - that is, the transform that
         results from swapping source and target, or more formally, negating
@@ -87,13 +90,15 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         performance.
     """
 
-    def __init__(self, h_matrix, copy=True, skip_checks=False):
+    def __init__(
+        self, h_matrix: NDArray[Any], copy: bool = True, skip_checks: bool = False
+    ) -> None:
         self._h_matrix: np.ndarray = None  # type: ignore[assignment]  # set right after, before anything reads it
         # Delegate setting to the most specialized setter method possible
         self._set_h_matrix(h_matrix, copy=copy, skip_checks=skip_checks)
 
     @classmethod
-    def init_identity(cls, n_dims):
+    def init_identity(cls, n_dims: int) -> Any:
         r"""
         Creates an identity matrix Homogeneous transform.
 
@@ -110,7 +115,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         return Homogeneous(np.eye(n_dims + 1))
 
     @property
-    def h_matrix_is_mutable(self):
+    def h_matrix_is_mutable(self) -> bool:
         r"""Deprecated
         ``True`` iff :meth:`set_h_matrix` is permitted on this type of
         transform.
@@ -128,7 +133,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         )
         return False
 
-    def from_vector(self, vector):
+    def from_vector(self, vector: NDArray[Any]) -> Any:
         """
         Build a new instance of the object from its vectorized state.
 
@@ -153,14 +158,14 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         self_copy._from_vector_inplace(vector)
         return self_copy
 
-    def __str__(self):
+    def __str__(self) -> str:
         return describe(
             self,
             {"n_dims": self.n_dims},
             {"description": self._transform_str(), "h_matrix": self.h_matrix},
         )
 
-    def _transform_str(self):
+    def _transform_str(self) -> str:
         r"""
         A string representation explaining what this homogeneous transform
         does. Has to be implemented by base classes.
@@ -173,7 +178,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         return "Homogeneous"
 
     @property
-    def h_matrix(self):
+    def h_matrix(self) -> NDArray[Any]:
         r"""
         The homogeneous matrix defining this transform.
 
@@ -181,7 +186,9 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         """
         return self._h_matrix
 
-    def set_h_matrix(self, value, copy=True, skip_checks=False):
+    def set_h_matrix(
+        self, value: NDArray[Any], copy: bool = True, skip_checks: bool = False
+    ) -> None:
         r"""Deprecated
         Deprecated - do not use this method - you are better off just creating
         a new transform!
@@ -221,7 +228,9 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
                 "h_matrix cannot be set on {}".format(self._transform_str())
             )
 
-    def _set_h_matrix(self, value, copy=True, skip_checks=False):
+    def _set_h_matrix(
+        self, value: NDArray[Any], copy: bool = True, skip_checks: bool = False
+    ) -> None:
         r"""
         Actually updates the ``h_matrix``, optionally performing sanity checks.
 
@@ -246,7 +255,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         self._h_matrix = value
 
     @property
-    def n_dims(self):
+    def n_dims(self) -> int:
         r"""
         The dimensionality of the data the transform operates on.
 
@@ -255,7 +264,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         return self.h_matrix.shape[1] - 1
 
     @property
-    def n_dims_output(self):
+    def n_dims_output(self) -> int:
         r"""
         The output of the data from the transform.
 
@@ -264,7 +273,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         # doesn't have to be a square homogeneous matrix...
         return self.h_matrix.shape[0] - 1
 
-    def _apply(self, x, **kwargs):
+    def _apply(self, x: Any, **kwargs: Any) -> Any:
         # convert to homogeneous
         h_x = np.hstack([x, np.ones([x.shape[0], 1])])
         # apply the transform
@@ -272,10 +281,10 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         # normalize and return
         return (h_y / h_y[:, -1][:, None])[:, :-1]
 
-    def _as_vector(self):
+    def _as_vector(self) -> Any:
         return self.h_matrix.ravel()
 
-    def _from_vector_inplace(self, vector):
+    def _from_vector_inplace(self, vector: NDArray[Any]) -> None:
         """
         Update the state of this object from a vector form.
 
@@ -289,7 +298,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         )
 
     @property
-    def composes_inplace_with(self):
+    def composes_inplace_with(self) -> Any:
         r"""
         :class:`Homogeneous` can swallow composition with any other
         :class:`Homogeneous`, subclasses will have to override and be more
@@ -297,18 +306,18 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         """
         return Homogeneous
 
-    def compose_after_from_vector_inplace(self, vector):
+    def compose_after_from_vector_inplace(self, vector: Any) -> None:
         self.compose_after_inplace(self.from_vector(vector))
 
     @property
-    def composes_with(self):
+    def composes_with(self) -> Any:
         r"""
         Any Homogeneous can compose with any other Homogeneous.
         """
         return Homogeneous
 
     # noinspection PyProtectedMember
-    def _compose_before(self, t):
+    def _compose_before(self, t: Any) -> Any:
         r"""
         Chains an Homogeneous family transform with another transform of the
         same family, producing a new transform that is the composition of
@@ -362,7 +371,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         return new_self
 
     # noinspection PyProtectedMember
-    def _compose_after(self, t):
+    def _compose_after(self, t: Any) -> Any:
         r"""
         Chains an Homogeneous family transform with another transform of the
         same family, producing a new transform that is the composition of
@@ -416,7 +425,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
             new_self._compose_after_inplace(t)
         return new_self
 
-    def _compose_before_inplace(self, transform):
+    def _compose_before_inplace(self, transform: Any) -> None:
         # Compose machinery will guarantee this is only invoked in the right
         # circumstances (e.g. the types will match) so we don't need to block
         # the setting of the matrix
@@ -424,7 +433,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
             np.dot(transform.h_matrix, self.h_matrix), copy=False, skip_checks=True
         )
 
-    def _compose_after_inplace(self, transform):
+    def _compose_after_inplace(self, transform: Any) -> None:
         # Compose machinery will guarantee this is only invoked in the right
         # circumstances (e.g. the types will match) so we don't need to block
         # the setting of the matrix
@@ -433,7 +442,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         )
 
     @property
-    def has_true_inverse(self):
+    def has_true_inverse(self) -> Any:
         r"""
         The pseudoinverse is an exact inverse.
 
@@ -441,7 +450,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         """
         return True
 
-    def pseudoinverse(self):
+    def pseudoinverse(self) -> Any:
         r"""
         The pseudoinverse of the transform - that is, the transform that
         results from swapping `source` and `target`, or more formally, negating
@@ -455,9 +464,12 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
             self._h_matrix_pseudoinverse(), copy=False, skip_checks=True
         )
 
-    def _h_matrix_pseudoinverse(self):
+    def _h_matrix_pseudoinverse(self) -> Any:
         return np.linalg.inv(self.h_matrix)
 
 
 from .affine import Affine
 from .similarity import Similarity
+
+if TYPE_CHECKING:
+    from numpy.typing import NDArray

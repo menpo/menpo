@@ -1,9 +1,27 @@
+from __future__ import annotations
+
 from functools import reduce
+from typing import TYPE_CHECKING, Any, Protocol
 
 from .homogeneous import Affine, Homogeneous, Rotation, Translation, UniformScale
 
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
 
-def transform_about_centre(obj, transform):
+    from menpo.transform.base import Transform
+    from menpo.transform.base.composable import ComposableTransform
+
+
+class Centred(Protocol):
+    """What these functions need of the object they transform: a point to turn about."""
+
+    @property
+    def n_dims(self) -> int: ...
+
+    def centre(self) -> NDArray[Any]: ...
+
+
+def transform_about_centre(obj: Centred, transform: ComposableTransform) -> Transform:
     r"""
     Return a Transform that implements transforming an object about
     its centre. The given object must be transformable and must implement
@@ -37,7 +55,7 @@ def transform_about_centre(obj, transform):
         )
 
 
-def scale_about_centre(obj, scale):
+def scale_about_centre(obj: Centred, scale: float) -> Transform:
     r"""
     Return a Homogeneous Transform that implements scaling an object about
     its centre. The given object must be transformable and must implement
@@ -59,7 +77,9 @@ def scale_about_centre(obj, scale):
     return transform_about_centre(obj, s)
 
 
-def rotate_ccw_about_centre(obj, theta, degrees=True):
+def rotate_ccw_about_centre(
+    obj: Centred, theta: float, degrees: bool = True
+) -> Transform:
     r"""
     Return a Homogeneous Transform that implements rotating an object
     counter-clockwise about its centre. The given object must be transformable
@@ -86,7 +106,9 @@ def rotate_ccw_about_centre(obj, theta, degrees=True):
     return transform_about_centre(obj, r)
 
 
-def shear_about_centre(obj, phi, psi, degrees=True):
+def shear_about_centre(
+    obj: Centred, phi: float, psi: float, degrees: bool = True
+) -> Transform:
     r"""
     Return an affine transform that implements shearing (distorting) an
     object about its centre. The given object must be transformable and must
