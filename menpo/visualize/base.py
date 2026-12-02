@@ -674,7 +674,7 @@ def plot_curve(
     axes_font_size: int = 10,
     axes_font_style: str = "normal",
     axes_font_weight: FontWeight = "normal",
-    figure_size: tuple[float, float] | None = (7, 7),
+    figure_size: FigureSize = (7, 7),
     render_grid: bool = True,
     grid_line_style: str = "--",
     grid_line_width: float = 1,
@@ -1084,7 +1084,7 @@ def view_patches(
     axes_y_limits: float | tuple[float, float] | None = None,
     axes_x_ticks: list[Any] | tuple[Any, ...] | None = None,
     axes_y_ticks: list[Any] | tuple[Any, ...] | None = None,
-    figure_size: tuple[float, float] | None = (7, 7),
+    figure_size: FigureSize = (7, 7),
 ) -> Renderer:
     r"""
     Method that renders the provided `patches` on a canvas. The user can
@@ -1420,7 +1420,7 @@ def plot_gaussian_ellipses(
     axes_font_style: str = "normal",
     axes_font_weight: FontWeight = "normal",
     crop_proportion: float = 0.1,
-    figure_size: tuple[float, float] | None = (7, 7),
+    figure_size: FigureSize = (7, 7),
 ) -> Renderer:
     r"""
     Method that renders the Gaussian ellipses that correspond to a set of

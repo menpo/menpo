@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Self
+from typing import TYPE_CHECKING, Any, Self, cast
 
 import numpy as np
 
@@ -9,10 +9,14 @@ from menpo.visualize.base import Renderer
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from matplotlib.artist import Artist
+    from matplotlib.axes import Axes
     from matplotlib.colors import Colormap
     from matplotlib.figure import Figure
+    from numpy.typing import NDArray
 
-    from menpo.shape import PointCloud
+    from menpo.shape import LabelledPointUndirectedGraph, PointCloud
+    from menpo.transform.base import Alignment, Transform
     from menpo.visualize.types import (
         Colours,
         Curve,
@@ -84,11 +88,11 @@ class MatplotlibRenderer(Renderer):
         self,
         filename: Any,
         format: str = "png",
-        dpi: Any = None,
+        dpi: int | None = None,
         face_colour: Colours = "w",
         edge_colour: Colours = "w",
         orientation: str = "portrait",
-        paper_type: Any = "letter",
+        paper_type: str = "letter",
         transparent: bool = False,
         pad_inches: float = 0.1,
         overwrite: bool = False,
@@ -182,7 +186,7 @@ class MatplotlibRenderer(Renderer):
 
 
 class MatplotlibSubplots(object):
-    def _subplot_layout(self, num_subplots: Any) -> list[int]:
+    def _subplot_layout(self, num_subplots: int) -> list[int]:
         if num_subplots < 2:
             return [1, 1]
         while self._is_prime(num_subplots) and num_subplots > 4:
@@ -206,7 +210,7 @@ class MatplotlibSubplots(object):
             p = self._subplot_layout(num_subplots + 1)
         return p
 
-    def _factor(self, n: Any) -> list[int]:
+    def _factor(self, n: int) -> list[int]:
         gaps = [1, 2, 2, 4, 2, 4, 2, 4, 6, 2, 6]
         length, cycle = 11, 3
         f, fs, next_ind = 2, [], 0
@@ -222,7 +226,7 @@ class MatplotlibSubplots(object):
             fs.append(n)
         return fs
 
-    def _is_prime(self, n: Any) -> bool:
+    def _is_prime(self, n: int) -> bool:
         if n == 2 or n == 3:
             return True
         if n < 2 or n % 2 == 0:
@@ -243,7 +247,7 @@ class MatplotlibSubplots(object):
 
 
 def _parse_cmap(
-    cmap_name: str | None = None, image_shape_len: Any = 3
+    cmap_name: str | None = None, image_shape_len: int = 3
 ) -> Colormap | None:
     import matplotlib.cm as cm
     import matplotlib.pyplot as plt
@@ -260,10 +264,10 @@ def _parse_cmap(
 
 
 def _parse_axes_limits(
-    min_x: Any,
-    max_x: Any,
-    min_y: Any,
-    max_y: Any,
+    min_x: float,
+    max_x: float,
+    min_y: float,
+    max_y: float,
     axes_x_limits: Limits,
     axes_y_limits: Limits,
 ) -> tuple[Limits, Limits]:
@@ -281,9 +285,9 @@ def _parse_axes_limits(
 
 
 def _set_axes_options(
-    ax: Any,
+    ax: Axes,
     render_axes: bool = True,
-    inverted_y_axis: Any = False,
+    inverted_y_axis: bool = False,
     axes_font_name: FontName = "sans-serif",
     axes_font_size: float = 10,
     axes_font_style: FontStyle = "normal",
@@ -292,8 +296,8 @@ def _set_axes_options(
     axes_y_limits: Limits | None = None,
     axes_x_ticks: Ticks | None = None,
     axes_y_ticks: Ticks | None = None,
-    axes_x_label: Any = None,
-    axes_y_label: Any = None,
+    axes_x_label: str | None = None,
+    axes_y_label: str | None = None,
     title: str | None = None,
 ) -> None:
     if render_axes:
@@ -303,7 +307,7 @@ def _set_axes_options(
         for l in ax.get_xticklabels() + ax.get_yticklabels():
             l.set_fontsize(axes_font_size)
             l.set_fontname(axes_font_name)
-            l.set_fontstyle(axes_font_style)
+            l.set_fontstyle(axes_font_style)  # type: ignore[arg-type]  # 'normal', 'italic' or 'oblique'
             l.set_fontweight(axes_font_weight)
         # set ticks
         if axes_x_ticks is not None:
@@ -347,13 +351,13 @@ def _set_axes_options(
 
     # set axes limits
     if axes_x_limits is not None:
-        ax.set_xlim(np.sort(axes_x_limits))
+        ax.set_xlim(*_sorted_limits(axes_x_limits))
     if axes_y_limits is None:
         axes_y_limits = ax.get_ylim()
     if inverted_y_axis:
-        ax.set_ylim(np.sort(axes_y_limits)[::-1])
+        ax.set_ylim(*_sorted_limits(axes_y_limits, inverted=True))
     else:
-        ax.set_ylim(np.sort(axes_y_limits))
+        ax.set_ylim(*_sorted_limits(axes_y_limits))
 
 
 def _set_grid_options(
@@ -369,14 +373,20 @@ def _set_grid_options(
         plt.grid(False)
 
 
-def _set_figure_size(fig: Any, figure_size: FigureSize = (7, 7)) -> None:
+def _sorted_limits(limits: Any, inverted: bool = False) -> tuple[float, float]:
+    low, high = (float(v) for v in np.sort(limits))
+    return (high, low) if inverted else (low, high)
+
+
+def _set_figure_size(fig: Figure, figure_size: FigureSize = (7, 7)) -> None:
     if figure_size is not None:
-        fig.set_size_inches(np.asarray(figure_size))
+        width, height = np.asarray(figure_size)
+        fig.set_size_inches(float(width), float(height))
 
 
 def _set_numbering(
-    ax: Any,
-    centers: Any,
+    ax: Axes,
+    centers: NDArray[Any],
     render_numbering: bool = True,
     numbers_horizontal_align: str = "center",
     numbers_vertical_align: str = "bottom",
@@ -402,8 +412,8 @@ def _set_numbering(
 
 
 def _set_legend(
-    ax: Any,
-    legend_handles: Any,
+    ax: Axes,
+    legend_handles: Sequence[Artist] | None,
     render_legend: bool = True,
     legend_title: str = "",
     legend_font_name: FontName = "sans-serif",
@@ -432,11 +442,11 @@ def _set_legend(
         }
 
         # Render legend
-        ax.legend(
-            handles=legend_handles,
+        ax.legend(  # type: ignore[misc]  # matplotlib's overloads of legend
+            handles=legend_handles,  # type: ignore[arg-type]  # None: the artists of the axes
             title=legend_title,
             prop=prop,
-            loc=legend_location,
+            loc=legend_location,  # type: ignore[arg-type]  # a number or a name that matplotlib knows
             bbox_to_anchor=legend_bbox_to_anchor,
             borderaxespad=legend_border_axes_pad,
             ncol=legend_n_columns,
@@ -451,7 +461,9 @@ def _set_legend(
 
 
 class MatplotlibImageViewer2d(MatplotlibRenderer):
-    def __init__(self, figure_id: FigureId, new_figure: bool, image: Any) -> None:
+    def __init__(
+        self, figure_id: FigureId, new_figure: bool, image: NDArray[Any]
+    ) -> None:
         super(MatplotlibImageViewer2d, self).__init__(figure_id, new_figure)
         self.image = image
         self.axes_list: list[Any] = []
@@ -516,7 +528,9 @@ class MatplotlibImageViewer2d(MatplotlibRenderer):
 
 
 class MatplotlibImageSubplotsViewer2d(MatplotlibRenderer, MatplotlibSubplots):
-    def __init__(self, figure_id: FigureId, new_figure: bool, image: Any) -> None:
+    def __init__(
+        self, figure_id: FigureId, new_figure: bool, image: NDArray[Any]
+    ) -> None:
         super(MatplotlibImageSubplotsViewer2d, self).__init__(figure_id, new_figure)
         self.image = image
         self.num_subplots = self.image.shape[2]
@@ -588,7 +602,11 @@ class MatplotlibImageSubplotsViewer2d(MatplotlibRenderer, MatplotlibSubplots):
 
 class MatplotlibPointGraphViewer2d(MatplotlibRenderer):
     def __init__(
-        self, figure_id: FigureId, new_figure: bool, points: Any, edges: Any
+        self,
+        figure_id: FigureId,
+        new_figure: bool,
+        points: NDArray[Any],
+        edges: NDArray[Any],
     ) -> None:
         super(MatplotlibPointGraphViewer2d, self).__init__(figure_id, new_figure)
         self.points = points
@@ -723,7 +741,7 @@ class MatplotlibLandmarkViewer2d(MatplotlibRenderer):
         figure_id: FigureId,
         new_figure: bool,
         group: str | None,
-        landmark_group: Any,
+        landmark_group: LabelledPointUndirectedGraph,
     ) -> None:
         super(MatplotlibLandmarkViewer2d, self).__init__(figure_id, new_figure)
         self.group = group
@@ -922,12 +940,12 @@ class MatplotlibLandmarkViewer2d(MatplotlibRenderer):
 
 class MatplotlibAlignmentViewer2d(MatplotlibRenderer):
     def __init__(
-        self, figure_id: FigureId, new_figure: bool, alignment_transform: Any
+        self, figure_id: FigureId, new_figure: bool, alignment_transform: Alignment
     ) -> None:
         super(MatplotlibAlignmentViewer2d, self).__init__(figure_id, new_figure)
         self.alignment_transform = alignment_transform
 
-    def render(self, image: Any = False, **kwargs: Any) -> Self:
+    def render(self, image: bool = False, **kwargs: Any) -> Self:
         r"""
         Visualize how points are affected by the warp in 2 dimensions.
         """
@@ -959,7 +977,7 @@ class MatplotlibAlignmentViewer2d(MatplotlibRenderer):
         sample_points = np.concatenate(
             [xx.reshape([-1, 1]), yy.reshape([-1, 1])], axis=1
         )
-        warped_points = self.alignment_transform.apply(sample_points)
+        warped_points = cast("Transform", self.alignment_transform).apply(sample_points)
         delta = warped_points - sample_points
         # plot the sample points result
         x_dim, y_dim = 0, 1
@@ -1004,12 +1022,12 @@ class MatplotlibGraphPlotter(MatplotlibRenderer):
         y_axis: list[Curve],
         title: str | None = None,
         legend_entries: Sequence[str] | None = None,
-        x_label: Any = None,
-        y_label: Any = None,
-        x_axis_limits: Any = None,
-        y_axis_limits: Any = None,
-        x_axis_ticks: Any = None,
-        y_axis_ticks: Any = None,
+        x_label: str | None = None,
+        y_label: str | None = None,
+        x_axis_limits: Limits = None,
+        y_axis_limits: Limits = None,
+        x_axis_ticks: Ticks | None = None,
+        y_axis_ticks: Ticks | None = None,
     ) -> None:
         super(MatplotlibGraphPlotter, self).__init__(figure_id, new_figure)
         self.x_axis = x_axis
@@ -1225,11 +1243,13 @@ class MatplotlibGraphPlotter(MatplotlibRenderer):
 
 
 class MatplotlibMultiImageViewer2d(MatplotlibRenderer):
-    def __init__(self, figure_id: FigureId, new_figure: bool, image_list: Any) -> None:
+    def __init__(
+        self, figure_id: FigureId, new_figure: bool, image_list: Sequence[NDArray[Any]]
+    ) -> None:
         super(MatplotlibMultiImageViewer2d, self).__init__(figure_id, new_figure)
         self.image_list = image_list
 
-    def render(self, interval: float = 50, **kwargs: Any) -> Any:
+    def render(self, interval: float = 50, **kwargs: Any) -> Self:
         import matplotlib.animation as animation
         import matplotlib.cm as cm
         import matplotlib.pyplot as plt
@@ -1240,10 +1260,10 @@ class MatplotlibMultiImageViewer2d(MatplotlibRenderer):
         else:
             _ax = plt.imshow(self.image_list[0], **kwargs)
 
-        def init() -> Any:
+        def init() -> tuple[Any, ...]:
             return (_ax,)
 
-        def animate(j: int) -> Any:
+        def animate(j: int) -> tuple[Any, ...]:
             _ax.set_data(self.image_list[j])
             return (_ax,)
 
@@ -1259,7 +1279,9 @@ class MatplotlibMultiImageViewer2d(MatplotlibRenderer):
 
 
 class MatplotlibMultiImageSubplotsViewer2d(MatplotlibRenderer, MatplotlibSubplots):
-    def __init__(self, figure_id: FigureId, new_figure: bool, image_list: Any) -> None:
+    def __init__(
+        self, figure_id: FigureId, new_figure: bool, image_list: Sequence[NDArray[Any]]
+    ) -> None:
         super(MatplotlibMultiImageSubplotsViewer2d, self).__init__(
             figure_id, new_figure
         )
@@ -1267,7 +1289,7 @@ class MatplotlibMultiImageSubplotsViewer2d(MatplotlibRenderer, MatplotlibSubplot
         self.num_subplots = self.image_list[0].shape[2]
         self.plot_layout = self._subplot_layout(self.num_subplots)
 
-    def render(self, interval: float = 50, **kwargs: Any) -> Any:
+    def render(self, interval: float = 50, **kwargs: Any) -> Self:
         import matplotlib.animation as animation
         import matplotlib.cm as cm
         import matplotlib.pyplot as plt
@@ -1281,10 +1303,10 @@ class MatplotlibMultiImageSubplotsViewer2d(MatplotlibRenderer, MatplotlibSubplot
             _ax = plt.imshow(self.image_list[0][:, :, i], cmap=cm.Greys_r, **kwargs)
             _axs.append(_ax)
 
-        def init() -> Any:
+        def init() -> list[Any]:
             return _axs
 
-        def animate(j: int) -> Any:
+        def animate(j: int) -> list[Any]:
             for k, _ax in enumerate(_axs):
                 _ax.set_data(self.image_list[j][:, :, k])
             return _axs
@@ -1301,7 +1323,7 @@ class MatplotlibMultiImageSubplotsViewer2d(MatplotlibRenderer, MatplotlibSubplot
 
 
 def sample_colours_from_colourmap(
-    n_colours: Any, colour_map: Any
+    n_colours: int, colour_map: str | Colormap
 ) -> list[tuple[float, ...]]:
     import matplotlib.pyplot as plt
 

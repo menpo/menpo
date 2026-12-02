@@ -23,7 +23,7 @@ Curves: TypeAlias = Curve | Sequence[Curve]
 #: the figure to draw on: a matplotlib figure number or name (``None``: the current figure)
 FigureId: TypeAlias = int | str | None
 #: the size of the figure in inches (width, height)
-FigureSize: TypeAlias = tuple[float, float] | None
+FigureSize: TypeAlias = tuple[float, float] | NDArray[Any] | None
 #: the weight of a font: a name (``"bold"``) or a number from 0 to 1000
 FontWeight: TypeAlias = str | int
 #: the name of a font family (``"sans-serif"``)
