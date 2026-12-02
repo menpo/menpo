@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 
     from numpy.typing import DTypeLike, NDArray
 
-    from menpo.base import Vectorizable
+    from menpo.base import LazyList, Vectorizable
     from menpo.model.pca import PCAModel, PCAVectorModel
     from menpo.shape.graph import DirectedGraph, Tree
 
@@ -439,19 +439,19 @@ def _create_dense_diagonal_precision(
 
 
 def _increment_sparse_precision(
-    X: Any,
-    mean_vector: Any,
-    covariances: Any,
-    n: Any,
-    graph: Any,
-    n_features: Any,
-    n_features_per_vertex: Any,
-    mode: Any = "concatenation",
-    dtype: Any = np.float32,
-    n_components: Any = None,
-    bias: Any = 0,
-    verbose: Any = False,
-) -> Any:
+    X: NDArray[Any],
+    mean_vector: NDArray[Any],
+    covariances: NDArray[Any],
+    n: int,
+    graph: UndirectedGraph | DirectedGraph | Tree,
+    n_features: int,
+    n_features_per_vertex: int,
+    mode: str = "concatenation",
+    dtype: DTypeLike = np.float32,
+    n_components: int | float | None = None,
+    bias: bool | int = 0,
+    verbose: bool = False,
+) -> tuple[Any, ...]:
     # check mode argument
     if mode not in ["concatenation", "subtraction"]:
         raise ValueError(
@@ -577,19 +577,19 @@ def _increment_sparse_precision(
 
 
 def _increment_dense_precision(
-    X: Any,
-    mean_vector: Any,
-    covariances: Any,
-    n: Any,
-    graph: Any,
-    n_features: Any,
-    n_features_per_vertex: Any,
-    mode: Any = "concatenation",
-    dtype: Any = np.float32,
-    n_components: Any = None,
-    bias: Any = 0,
-    verbose: Any = False,
-) -> Any:
+    X: NDArray[Any],
+    mean_vector: NDArray[Any],
+    covariances: NDArray[Any],
+    n: int,
+    graph: UndirectedGraph | DirectedGraph | Tree,
+    n_features: int,
+    n_features_per_vertex: int,
+    mode: str = "concatenation",
+    dtype: DTypeLike = np.float32,
+    n_components: int | float | None = None,
+    bias: bool | int = 0,
+    verbose: bool = False,
+) -> tuple[Any, ...]:
     # check mode argument
     if mode not in ["concatenation", "subtraction"]:
         raise ValueError(
@@ -675,18 +675,18 @@ def _increment_dense_precision(
 
 
 def _increment_sparse_diagonal_precision(
-    X: Any,
-    mean_vector: Any,
-    covariances: Any,
-    n: Any,
-    graph: Any,
-    n_features: Any,
-    n_features_per_vertex: Any,
-    dtype: Any = np.float32,
-    n_components: Any = None,
-    bias: Any = 0,
-    verbose: Any = False,
-) -> Any:
+    X: NDArray[Any],
+    mean_vector: NDArray[Any],
+    covariances: NDArray[Any],
+    n: int,
+    graph: UndirectedGraph | DirectedGraph | Tree,
+    n_features: int,
+    n_features_per_vertex: int,
+    dtype: DTypeLike = np.float32,
+    n_components: int | float | None = None,
+    bias: bool | int = 0,
+    verbose: bool = False,
+) -> tuple[Any, ...]:
     # initialize covariances matrix
     all_blocks = np.zeros(
         (graph.n_vertices, n_features_per_vertex, n_features_per_vertex), dtype=dtype
@@ -754,18 +754,18 @@ def _increment_sparse_diagonal_precision(
 
 
 def _increment_dense_diagonal_precision(
-    X: Any,
-    mean_vector: Any,
-    covariances: Any,
-    n: Any,
-    graph: Any,
-    n_features: Any,
-    n_features_per_vertex: Any,
-    dtype: Any = np.float32,
-    n_components: Any = None,
-    bias: Any = 0,
-    verbose: Any = False,
-) -> Any:
+    X: NDArray[Any],
+    mean_vector: NDArray[Any],
+    covariances: NDArray[Any],
+    n: int,
+    graph: UndirectedGraph | DirectedGraph | Tree,
+    n_features: int,
+    n_features_per_vertex: int,
+    dtype: DTypeLike = np.float32,
+    n_components: int | float | None = None,
+    bias: bool | int = 0,
+    verbose: bool = False,
+) -> tuple[Any, ...]:
     # Initialize precision
     precision = np.zeros((n_features, n_features), dtype=dtype)
 
@@ -947,12 +947,12 @@ class GMRFVectorModel(object):
 
     def __init__(
         self,
-        samples: Any,
+        samples: NDArray[Any] | Sequence[Any] | LazyList[Any],
         graph: UndirectedGraph | DirectedGraph | Tree,
         n_samples: int | None = None,
         mode: str = "concatenation",
         n_components: int | None = None,
-        dtype: Any = np.float64,
+        dtype: DTypeLike = np.float64,
         sparse: bool = True,
         bias: int = 0,
         incremental: bool = False,
@@ -1074,7 +1074,7 @@ class GMRFVectorModel(object):
         # Increment the model
         self._increment(data=data, verbose=verbose)
 
-    def _increment(self, data: Any, verbose: Any) -> None:
+    def _increment(self, data: NDArray[Any], verbose: bool) -> None:
         # Empty memory
         self.precision = 0
 
@@ -1368,7 +1368,10 @@ class GMRFModel(GMRFVectorModel):
         return self.template_instance.from_vector(self.mean_vector)
 
     def increment_inplace(
-        self, samples: Any, n_samples: int | None = None, verbose: bool = False
+        self,
+        samples: NDArray[Any] | Sequence[Any] | LazyList[Any],
+        n_samples: int | None = None,
+        verbose: bool = False,
     ) -> None:
         r"""
         Update the mean and precision matrix of the GMRF, in place, by updating
