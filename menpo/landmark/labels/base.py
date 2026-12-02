@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections import OrderedDict
 from collections.abc import Callable
 from functools import wraps
-from typing import TYPE_CHECKING, Any, TypeAlias
+from typing import TYPE_CHECKING, Any, Literal, Protocol, TypeAlias, cast, overload
 
 import numpy as np
 
@@ -177,9 +177,29 @@ _labeller_docs = r"""
 """
 
 
+class LabellingFunction(Protocol):
+    """What :func:`labeller_func` makes of a labelling function: it takes a shape (or an array of points) and gives
+    the labelled shape, or, with ``return_mapping=True``, the labelled shape and the indices of the points of each label."""
+
+    group_label: str
+
+    @overload
+    def __call__(
+        self, x: PointCloud | NDArray[Any], return_mapping: Literal[False] = False
+    ) -> PointCloud: ...
+    @overload
+    def __call__(
+        self, x: PointCloud | NDArray[Any], *, return_mapping: Literal[True]
+    ) -> tuple[PointCloud, OrderedDict[str, NDArray[Any]]]: ...
+    @overload
+    def __call__(
+        self, x: PointCloud | NDArray[Any], return_mapping: bool
+    ) -> PointCloud | tuple[PointCloud, OrderedDict[str, NDArray[Any]]]: ...
+
+
 def labeller_func(
     group_label: str | None = None,
-) -> Callable[[Callable[[PointCloud], LabelledResult]], Callable[..., Any]]:
+) -> Callable[[Callable[[PointCloud], LabelledResult]], LabellingFunction]:
     r"""
     Decorator for labelling functions. Labelling functions should return
     a template pointcloud and a mapping dictionary (from labels to indices).
@@ -195,7 +215,7 @@ def labeller_func(
 
     def decorator(
         labelling_method: Callable[[PointCloud], LabelledResult],
-    ) -> Callable[..., Any]:
+    ) -> LabellingFunction:
         # Shadowing parent scope variables inside a nested function
         # kills the scope of the parent variable, so we need a unique alias
         # for the group name
@@ -223,12 +243,14 @@ def labeller_func(
             else:
                 return new_pcloud
 
-        return wrapper
+        return cast(LabellingFunction, wrapper)
 
     return decorator
 
 
-def labeller(landmarkable: Landmarkable, group: str, label_func: Any) -> Landmarkable:
+def labeller(
+    landmarkable: Landmarkable, group: str, label_func: LabellingFunction
+) -> Landmarkable:
     """
     Re-label an existing landmark group on a :map:`Landmarkable` object with a
     new label set.
