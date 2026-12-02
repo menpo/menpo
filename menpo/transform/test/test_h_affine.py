@@ -96,3 +96,9 @@ def test_affine_pseudoinverse():
     b = Affine(s.h_matrix)
     i = b.pseudoinverse()
     assert_allclose(i.h_matrix, inv_man.h_matrix)
+
+
+def test_from_vector_with_a_wrong_number_of_parameters_is_a_value_error():
+    # it used to build the ValueError without raising it, and then fail on a missing matrix
+    with raises(ValueError, match="6 parameters"):
+        Affine.init_identity(2).from_vector(np.zeros(5))
