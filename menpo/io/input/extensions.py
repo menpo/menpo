@@ -41,7 +41,7 @@ image_types: dict[str, Callable[..., Any]] = {
 ffmpeg_video_types = ffmpeg_types()
 ffmpeg_video_types[".gif"] = ffmpeg_importer
 
-image_landmark_types = {
+image_landmark_types: dict[str, Callable[..., Any]] = {
     ".asf": asf_image_importer,
     ".lm2": lm2_importer,
     ".pts": pts_image_importer,
@@ -50,4 +50,7 @@ image_landmark_types = {
     ".tem": tem_importer,
 }
 
-pickle_types = {".pkl": pickle_importer, ".pkl.gz": pickle_gzip_importer}
+pickle_types: dict[str, Callable[..., Any]] = {
+    ".pkl": pickle_importer,
+    ".pkl.gz": pickle_gzip_importer,
+}

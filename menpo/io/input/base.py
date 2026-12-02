@@ -655,7 +655,7 @@ def import_pickles(
 @overload
 def import_images(
     pattern: str | Path,
-    max_images: float | None = None,
+    max_images: int | None = None,
     shuffle: bool = False,
     landmark_resolver: ImageLandmarkResolver | None = same_name,
     normalize: bool | None = None,
@@ -666,7 +666,7 @@ def import_images(
 @overload
 def import_images(
     pattern: str | Path,
-    max_images: float | None = None,
+    max_images: int | None = None,
     shuffle: bool = False,
     landmark_resolver: ImageLandmarkResolver | None = same_name,
     normalize: bool | None = None,
@@ -678,7 +678,7 @@ def import_images(
 @overload
 def import_images(
     pattern: str | Path,
-    max_images: float | None = None,
+    max_images: int | None = None,
     shuffle: bool = False,
     landmark_resolver: ImageLandmarkResolver | None = same_name,
     normalize: bool | None = None,
@@ -688,7 +688,7 @@ def import_images(
 ) -> LazyList[Image] | Iterator[Image]: ...
 def import_images(
     pattern: str | Path,
-    max_images: float | None = None,
+    max_images: int | None = None,
     shuffle: bool = False,
     landmark_resolver: ImageLandmarkResolver | None = same_name,
     normalize: bool | None = None,
@@ -1035,16 +1035,16 @@ def import_landmark_files(
 
 def _import_glob_lazy_list(
     pattern: Path | str,
-    extension_map: Any,
-    max_assets: Any = None,
+    extension_map: Mapping[str, Callable[..., Any]],
+    max_assets: int | None = None,
     landmark_resolver: ImageLandmarkResolver | VideoLandmarkResolver | None = same_name,
-    shuffle: Any = False,
-    as_generator: Any = False,
-    landmark_ext_map: Any = None,
-    landmark_attach_func: Any = None,
-    importer_kwargs: Any = None,
+    shuffle: bool = False,
+    as_generator: bool = False,
+    landmark_ext_map: Mapping[str, Any] | None = None,
+    landmark_attach_func: Callable[..., None] | None = None,
+    importer_kwargs: dict[str, Any] | None = None,
     verbose: bool = False,
-) -> Any:
+) -> LazyList[Any] | Iterator[Any]:
     filepaths = list(glob_with_suffix(pattern, extension_map, sort=(not shuffle)))
     if shuffle:
         random.shuffle(filepaths)
@@ -1135,10 +1135,10 @@ def _import_lazylist_attach_landmarks(
 
 def _import(
     filepath: Path | str,
-    extensions_map: dict[str, Any],
-    landmark_resolver: Any = same_name,
-    landmark_ext_map: dict[str, Any] | None = None,
-    landmark_attach_func: Any = None,
+    extensions_map: Mapping[str, Callable[..., Any]],
+    landmark_resolver: ImageLandmarkResolver | VideoLandmarkResolver | None = same_name,
+    landmark_ext_map: Mapping[str, Any] | None = None,
+    landmark_attach_func: Callable[..., None] | None = None,
     asset: object | None = None,
     importer_kwargs: dict[str, Any] | None = None,
 ) -> Any:
