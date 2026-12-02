@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Self
+from typing import TYPE_CHECKING, Any, Self, cast
 from warnings import warn
 
 import numpy as np
@@ -29,7 +29,7 @@ class HomogFamilyAlignment(Alignment):
 
         def _h_matrix_pseudoinverse(self) -> NDArray[Any]: ...
 
-    def as_non_alignment(self) -> Any:
+    def as_non_alignment(self) -> Homogeneous:
         r"""
         Returns a copy of this transform without its alignment nature.
 
@@ -323,7 +323,9 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         return Homogeneous
 
     # noinspection PyProtectedMember
-    def _compose_before(self, t: Any) -> Rotation | Similarity | Homogeneous:
+    def _compose_before(
+        self, t: ComposableTransform
+    ) -> Rotation | Similarity | Homogeneous:
         r"""
         Chains an Homogeneous family transform with another transform of the
         same family, producing a new transform that is the composition of
@@ -361,7 +363,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
             new_self._compose_before_inplace(t)
         elif isinstance(self, type(t)):
             # I am a subclass of him - he can swallow me
-            new_self = t._compose_after(self)
+            new_self = cast("Homogeneous", t._compose_after(self))
         elif isinstance(self, Similarity) and isinstance(t, Similarity):
             # we're both in the Similarity family
             new_self = Similarity(self.h_matrix)
@@ -377,7 +379,9 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         return new_self
 
     # noinspection PyProtectedMember
-    def _compose_after(self, t: Any) -> Similarity | Affine | Homogeneous:
+    def _compose_after(
+        self, t: ComposableTransform
+    ) -> Similarity | Affine | Homogeneous:
         r"""
         Chains an Homogeneous family transform with another transform of the
         same family, producing a new transform that is the composition of
@@ -416,7 +420,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
             new_self._compose_after_inplace(t)
         elif isinstance(self, type(t)):
             # I am a subclass of him - he can swallow me
-            new_self = t._compose_before(self)
+            new_self = cast("Homogeneous", t._compose_before(self))
         elif isinstance(self, Similarity) and isinstance(t, Similarity):
             # we're both in the Similarity family
             new_self = Similarity(self.h_matrix)
@@ -431,20 +435,24 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
             new_self._compose_after_inplace(t)
         return new_self
 
-    def _compose_before_inplace(self, transform: Any) -> None:
+    def _compose_before_inplace(self, transform: ComposableTransform) -> None:
         # Compose machinery will guarantee this is only invoked in the right
         # circumstances (e.g. the types will match) so we don't need to block
         # the setting of the matrix
         self._set_h_matrix(
-            np.dot(transform.h_matrix, self.h_matrix), copy=False, skip_checks=True
+            np.dot(cast("Homogeneous", transform).h_matrix, self.h_matrix),
+            copy=False,
+            skip_checks=True,
         )
 
-    def _compose_after_inplace(self, transform: Any) -> None:
+    def _compose_after_inplace(self, transform: ComposableTransform) -> None:
         # Compose machinery will guarantee this is only invoked in the right
         # circumstances (e.g. the types will match) so we don't need to block
         # the setting of the matrix
         self._set_h_matrix(
-            np.dot(self.h_matrix, transform.h_matrix), copy=False, skip_checks=True
+            np.dot(self.h_matrix, cast("Homogeneous", transform).h_matrix),
+            copy=False,
+            skip_checks=True,
         )
 
     @property
