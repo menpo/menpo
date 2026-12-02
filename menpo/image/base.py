@@ -44,6 +44,7 @@ if TYPE_CHECKING:
 
     from numpy.typing import DTypeLike, NDArray
 
+    from menpo._typing import ScaleFunc
     from menpo.image.boolean import BooleanImage
     from menpo.image.masked import MaskedImage
     from menpo.transform.base import Transform
@@ -3834,12 +3835,14 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             MenpoDeprecationWarning,
         )
 
-        def scale_func(pixels: NDArray[Any], axis: int | None = None) -> Any:
+        def scale_func(
+            pixels: NDArray[Any], axis: int | None = None
+        ) -> float | NDArray[Any]:
             return np.linalg.norm(pixels, axis=axis, **kwargs)
 
         return self._normalize(scale_func, mode=mode)
 
-    def _normalize(self, scale_func: Any, mode: str = "all") -> Self:
+    def _normalize(self, scale_func: ScaleFunc, mode: str = "all") -> Self:
         from menpo.feature import normalize
 
         return cast("Self", normalize(self, scale_func=scale_func, mode=mode))

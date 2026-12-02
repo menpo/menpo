@@ -18,6 +18,7 @@ if TYPE_CHECKING:
 
     from numpy.typing import DTypeLike, NDArray
 
+    from menpo._typing import ScaleFunc
     from menpo.shape.pointcloud import PointCloud
     from menpo.transform.base import Transform
     from menpo.visualize.base import Renderer
@@ -1417,13 +1418,15 @@ class MaskedImage(Image):
             MenpoDeprecationWarning,
         )
 
-        def scale_func(pixels: NDArray[Any], axis: int | None = None) -> Any:
+        def scale_func(
+            pixels: NDArray[Any], axis: int | None = None
+        ) -> float | NDArray[Any]:
             return np.linalg.norm(pixels, axis=axis, **kwargs)
 
         return self._normalize(scale_func, mode=mode, limit_to_mask=limit_to_mask)
 
     def _normalize(
-        self, scale_func: Any, mode: str = "all", limit_to_mask: bool = True
+        self, scale_func: ScaleFunc, mode: str = "all", limit_to_mask: bool = True
     ) -> Self:
         from menpo.feature import normalize
 

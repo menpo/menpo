@@ -15,7 +15,9 @@ Coordinates: TypeAlias = Sequence[float] | NDArray[np.generic]
 Points: TypeAlias = NDArray[np.float64]
 #: ``(n_channels, *shape)`` pixels of an image.
 Pixels: TypeAlias = NDArray[np.generic]
+#: the scale of the pixels of an image, as it is passed to ``normalize``: a function of the pixels and the ``axis`` to reduce.
+ScaleFunc: TypeAlias = Callable[..., float | NDArray[Any]]
 #: what is passed to ``_transform``: a function from the spatial data of an object to its transformed data.
 TransformFunc: TypeAlias = Callable[[NDArray[Any]], NDArray[Any]]
 
-__all__ = ["Coordinates", "Pixels", "Points", "TransformFunc", "override"]
+__all__ = ["Coordinates", "Pixels", "Points", "ScaleFunc", "TransformFunc", "override"]
