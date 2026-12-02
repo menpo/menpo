@@ -10,7 +10,7 @@ readme = "README.md"
 license = "BSD-3-Clause"
 license-files = ["LICENSE.txt", "AUTHORS.txt"]
 authors = [{ name = "The Menpo Team" }]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = ["numpy>=1.14", "scipy>=1.0", "matplotlib>=3.0", "pillow>=4.0"]
 
 [project.optional-dependencies]
@@ -60,7 +60,7 @@ known-first-party = ["menpo"]
 "**/__init__.py" = ["I001"]
 
 [tool.mypy]
-python_version = "3.10"
+python_version = "3.11"
 
 [[tool.mypy.overrides]]
 module = ["cv2.*", "cyvlfeat.*", "imageio.*", "menpo3d.*", "menpowidgets.*", "matplotlib.*", "numpy.*", "PIL.*", "pytest.*", "scipy.*"]
