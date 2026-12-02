@@ -1233,7 +1233,7 @@ class Tree(DirectedGraph):
         self.predecessors_list = self._get_predecessors_list()
 
     @classmethod
-    def init_from_edges(
+    def init_from_edges(  # type: ignore[override]  # constructors take what their class needs
         cls, edges, n_vertices, root_vertex, copy=True, skip_checks=False
     ):
         r"""
@@ -1615,7 +1615,7 @@ class PointGraph(Graph, PointCloud):
         PointCloud.__init__(self, points, copy=copy)
 
     @classmethod
-    def init_from_edges(cls, points, edges, copy=True, skip_checks=False):
+    def init_from_edges(cls, points, edges, copy=True, skip_checks=False):  # type: ignore[override]  # constructors take what their class needs
         r"""
         Construct a PointGraph from edges array.
 
@@ -1834,7 +1834,7 @@ class PointGraph(Graph, PointCloud):
         json_dict["landmarks"]["connectivity"] = self.edges.tolist()
         return json_dict
 
-    def _view_2d(
+    def _view_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
         self,
         figure_id=None,
         new_figure=False,
@@ -2033,7 +2033,7 @@ class PointGraph(Graph, PointCloud):
         )
         return renderer
 
-    def _view_landmarks_2d(
+    def _view_landmarks_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
         self,
         group=None,
         with_labels=None,
@@ -2409,7 +2409,7 @@ class PointGraph(Graph, PointCloud):
 
         return landmark_view
 
-    def _view_3d(
+    def _view_3d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
         self,
         figure_id=None,
         new_figure=True,
@@ -2647,7 +2647,7 @@ class PointUndirectedGraph(PointGraph, UndirectedGraph):
         )
 
     @classmethod
-    def init_from_edges(cls, points, edges, copy=True, skip_checks=False):
+    def init_from_edges(cls, points, edges, copy=True, skip_checks=False):  # type: ignore[override]  # constructors take what their class needs
         r"""
         Construct a :map:`PointUndirectedGraph` from edges array.
 
@@ -3152,7 +3152,7 @@ class PointTree(PointDirectedGraph, Tree):
         )
 
     @classmethod
-    def init_from_edges(cls, points, edges, root_vertex, copy=True, skip_checks=False):
+    def init_from_edges(cls, points, edges, root_vertex, copy=True, skip_checks=False):  # type: ignore[override]  # constructors take what their class needs
         r"""
         Construct a :map:`PointTree` from edges array.
 
@@ -3202,7 +3202,7 @@ class PointTree(PointDirectedGraph, Tree):
         )
 
     @classmethod
-    def init_2d_grid(
+    def init_2d_grid(  # type: ignore[override]  # constructors take what their class needs
         cls,
         shape,
         spacing=None,
@@ -3272,7 +3272,7 @@ class PointTree(PointDirectedGraph, Tree):
             )
 
     @classmethod
-    def init_from_depth_image(
+    def init_from_depth_image(  # type: ignore[override]  # constructors take what their class needs
         cls,
         depth_image,
         spacing=None,

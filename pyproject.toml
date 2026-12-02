@@ -61,6 +61,19 @@ known-first-party = ["menpo"]
 
 [tool.mypy]
 python_version = "3.11"
+# look inside functions that have no annotations too: that is where most of the code is
+check_untyped_defs = true
+warn_unused_ignores = true
+
+[[tool.mypy.overrides]]
+# tests poke at internals and swap methods out on purpose
+module = ["menpo.*.test.*", "menpo.test.*"]
+check_untyped_defs = false
+
+[[tool.mypy.overrides]]
+# builds modules at import time
+module = ["menpo.testing"]
+ignore_errors = true
 
 [[tool.mypy.overrides]]
 module = ["cv2.*", "cyvlfeat.*", "imageio.*", "menpo3d.*", "menpowidgets.*", "matplotlib.*", "numpy.*", "PIL.*", "pytest.*", "scipy.*"]

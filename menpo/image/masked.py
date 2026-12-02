@@ -155,7 +155,7 @@ class MaskedImage(Image):
         return MaskedImage(im.pixels, mask=mask, copy=False)
 
     @classmethod
-    def init_from_pointcloud(
+    def init_from_pointcloud(  # type: ignore[override]  # constructors take what their class needs
         cls,
         pointcloud,
         group=None,
@@ -397,7 +397,7 @@ class MaskedImage(Image):
         else:
             return self.masked_pixels().ravel()
 
-    def from_vector(self, vector, n_channels=None):
+    def from_vector(self, vector, n_channels=None):  # type: ignore[override]  # differs from the base class on purpose
         r"""
         Takes a flattened vector and returns a new image formed by reshaping
         the vector to the correct pixels and channels. Note that the only
@@ -461,7 +461,7 @@ class MaskedImage(Image):
         """
         self._set_masked_pixels(vector.reshape((self.n_channels, -1)), copy=copy)
 
-    def _view_2d(
+    def _view_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
         self,
         figure_id=None,
         new_figure=False,
@@ -578,7 +578,7 @@ class MaskedImage(Image):
             figure_size=figure_size,
         )
 
-    def _view_landmarks_2d(
+    def _view_landmarks_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
         self,
         channels=None,
         masked=True,
@@ -1203,7 +1203,7 @@ class MaskedImage(Image):
         else:
             return masked_warped_image
 
-    def normalize_std(self, mode="all", limit_to_mask=True):
+    def normalize_std(self, mode="all", limit_to_mask=True):  # type: ignore[override]  # differs from the base class on purpose
         r"""
         Returns a copy of this image normalized such that it's pixel values
         have zero mean and unit variance.
