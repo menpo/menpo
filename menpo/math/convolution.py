@@ -211,14 +211,14 @@ def log_gabor(
 
 def __log_gabor_3d(
     image: NDArray[Any],
-    num_scales: Any = 4,
-    num_phi_orientations: Any = 6,
-    num_theta_orientations: Any = 4,
-    min_wavelength: Any = 3,
-    scaling_constant: Any = 2,
-    center_sigma: Any = 0.65,
-    d_theta_sigma: Any = 1.5,
-    d_phi_sigma: Any = 1.5,
+    num_scales: int = 4,
+    num_phi_orientations: int = 6,
+    num_theta_orientations: int = 4,
+    min_wavelength: float = 3,
+    scaling_constant: float = 2,
+    center_sigma: float = 0.65,
+    d_theta_sigma: float = 1.5,
+    d_phi_sigma: float = 1.5,
 ) -> tuple[NDArray[Any], NDArray[Any], NDArray[Any]]:
     # Pre-compute sigma values
     theta_sigma = np.pi / num_theta_orientations / d_theta_sigma
@@ -325,12 +325,12 @@ def __log_gabor_3d(
 
 def __log_gabor_2d(
     image: NDArray[Any],
-    num_scales: Any = 4,
-    num_orientations: Any = 6,
-    min_wavelength: Any = 3,
-    scaling_constant: Any = 2,
-    center_sigma: Any = 0.65,
-    d_phi_sigma: Any = 1.3,
+    num_scales: int = 4,
+    num_orientations: int = 6,
+    min_wavelength: float = 3,
+    scaling_constant: float = 2,
+    center_sigma: float = 0.65,
+    d_phi_sigma: float = 1.3,
 ) -> tuple[NDArray[Any], NDArray[Any], NDArray[Any]]:
     # Allocate space for return structures
     bandpass = np.empty([num_scales, image.shape[0], image.shape[1]], dtype=complex)
