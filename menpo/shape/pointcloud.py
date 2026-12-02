@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 
     from numpy.typing import ArrayLike, NDArray
 
-    from menpo._typing import Coordinates
+    from menpo._typing import Coordinates, TransformFunc
     from menpo.image.base import Image
     from menpo.shape.graph import PointDirectedGraph
     from menpo.shape.labelled import LabelledPointUndirectedGraph
@@ -1301,9 +1301,7 @@ class PointCloud(Shape):
 
         return landmark_view
 
-    def _transform_self_inplace(
-        self, transform: Any
-    ) -> PointCloud | LabelledPointUndirectedGraph | PointDirectedGraph:
+    def _transform_self_inplace(self, transform: TransformFunc) -> Self:
         self.points = transform(self.points)
         return self
 

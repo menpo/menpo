@@ -281,7 +281,7 @@ class Transformable(Copyable):
     This allows for the object to define how it should transform itself.
     """
 
-    def _transform_inplace(self, transform: Any) -> Self:
+    def _transform_inplace(self, transform: TransformFunc) -> Self:
         r"""
         Apply the given transform function to ``self`` inplace.
 
@@ -297,7 +297,7 @@ class Transformable(Copyable):
         """
         raise NotImplementedError()
 
-    def _transform(self, transform: Any) -> Self:
+    def _transform(self, transform: TransformFunc) -> Self:
         r"""
         Apply the :map:`Transform` given in a non destructive manner -
         returning the transformed object and leaving this object as it was.
@@ -323,4 +323,5 @@ from .composable import TransformChain, ComposableTransform, VComposable
 from .invertible import Invertible, VInvertible
 
 if TYPE_CHECKING:
+    from menpo._typing import TransformFunc
     from numpy.typing import NDArray
