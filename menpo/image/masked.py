@@ -507,7 +507,7 @@ class MaskedImage(Image):
 
     def _view_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
         self,
-        figure_id: Any = None,
+        figure_id: int | str | None = None,
         new_figure: bool = False,
         channels: int | Sequence[int] | str | None = None,
         masked: bool = True,

@@ -51,7 +51,7 @@ class Renderer(object):
         be rendered on.
     """
 
-    def __init__(self, figure_id: Any, new_figure: bool) -> None:
+    def __init__(self, figure_id: int | str | None, new_figure: bool) -> None:
         if figure_id is not None and new_figure:
             raise ValueError(
                 "Conflicting arguments. figure_id cannot be "
@@ -268,7 +268,7 @@ class ImageViewer(object):
         self,
         figure_id: object,
         new_figure: bool,
-        dimensions: Any,
+        dimensions: int,
         pixels: NDArray[Any],
         channels: int | Sequence[int] | str | None = None,
         mask: NDArray[Any] | None = None,
@@ -592,9 +592,9 @@ def view_image_landmarks(
 class MultipleImageViewer(ImageViewer):
     def __init__(
         self,
-        figure_id: Any,
+        figure_id: int | str | None,
         new_figure: bool,
-        dimensions: Any,
+        dimensions: int,
         pixels_list: Any,
         channels: int | Sequence[int] | str | None = None,
         mask: Any = None,

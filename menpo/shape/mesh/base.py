@@ -714,7 +714,7 @@ class TriMesh(PointCloud):
 
     def _view_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
         self,
-        figure_id: Any = None,
+        figure_id: int | str | None = None,
         new_figure: bool = False,
         image_view: bool = True,
         render_lines: bool = True,

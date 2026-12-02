@@ -900,7 +900,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
 
     def _view_2d(
         self,
-        figure_id: Any = None,
+        figure_id: int | str | None = None,
         new_figure: bool = False,
         channels: int | Sequence[int] | str | None = None,
         interpolation: str = "bilinear",

@@ -864,7 +864,7 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
         with_labels: str | list[str] | None = None,
         without_labels: str | list[str] | None = None,
         group: str | None = "group",
-        figure_id: Any = None,
+        figure_id: int | str | None = None,
         new_figure: bool = False,
         render_lines: bool = True,
         line_colour: Colours | None = None,

@@ -526,7 +526,7 @@ class PointCloud(Shape):
 
     def _view_2d(
         self,
-        figure_id: Any = None,
+        figure_id: int | str | None = None,
         new_figure: bool = False,
         image_view: bool = True,
         render_markers: bool = True,
