@@ -680,11 +680,10 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         """
         return np.array(self.shape, dtype=np.double) / 2
 
-    def _str_shape(self) -> Any:
+    def _str_shape(self) -> str:
         if self.n_dims > 2:
             return " x ".join(str(dim) for dim in self.shape)
-        elif self.n_dims == 2:
-            return "{}W x {}H".format(self.width, self.height)
+        return "{}W x {}H".format(self.width, self.height)
 
     def indices(self) -> NDArray[Any]:
         r"""

@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from numpy.typing import DTypeLike, NDArray
+    from scipy.sparse import spmatrix
 
 
 def stencil_grid(
@@ -27,7 +28,7 @@ def stencil_grid(
     shape: Sequence[Any],
     dtype: DTypeLike | None = None,
     format: str | None = None,
-) -> Any:
+) -> spmatrix:
     """Construct a sparse matrix form a local matrix stencil
 
     This function is useful for building sparse adjacency matrices according
@@ -204,14 +205,16 @@ def stencil_grid(
     return sparse.dia_matrix((data, diags), shape=(N_v, N_v)).asformat(format)  # type: ignore[call-overload]  # a format name that scipy knows
 
 
-def _get_points_and_number_of_vertices(shape: Any) -> Any:
+def _get_points_and_number_of_vertices(shape: Any) -> tuple[NDArray[Any], int]:
     if isinstance(shape, PointCloud):
         return shape.points, shape.n_points
     else:
         raise ValueError("shape must be PointCloud instance.")
 
 
-def _get_star_graph_edges(vertices_list: Sequence[int], root_vertex: int) -> Any:
+def _get_star_graph_edges(
+    vertices_list: Sequence[int], root_vertex: int
+) -> list[list[int]]:
     edges = []
     for v in vertices_list:
         if v != root_vertex:
@@ -219,7 +222,7 @@ def _get_star_graph_edges(vertices_list: Sequence[int], root_vertex: int) -> Any
     return edges
 
 
-def _get_complete_graph_edges(vertices_list: Sequence[int]) -> Any:
+def _get_complete_graph_edges(vertices_list: Sequence[int]) -> list[list[int]]:
     n_vertices = len(vertices_list)
     edges = []
     for i in range(n_vertices - 1):
@@ -231,7 +234,9 @@ def _get_complete_graph_edges(vertices_list: Sequence[int]) -> Any:
     return edges
 
 
-def _get_chain_graph_edges(vertices_list: Sequence[int], closed: bool) -> Any:
+def _get_chain_graph_edges(
+    vertices_list: Sequence[int], closed: bool
+) -> list[list[int]]:
     n_vertices = len(vertices_list)
     edges = []
     for i in range(n_vertices - 1):
@@ -276,9 +281,7 @@ def empty_graph(
 
     # return graph
     if return_pointgraph:
-        return PointUndirectedGraph.init_from_edges(
-            points, edges, n_vertices, skip_checks=True
-        )
+        return PointUndirectedGraph.init_from_edges(points, edges, skip_checks=True)
     else:
         return UndirectedGraph.init_from_edges(edges, n_vertices, skip_checks=True)
 

@@ -117,7 +117,7 @@ def bytes_str(num: float) -> str:
     return "{0:3.2f} {1:s}".format(num, "TB")
 
 
-def _eta_str(seconds: Any) -> Any:
+def _eta_str(seconds: Any) -> str:
     # hours:minutes:seconds. Not through datetime: utcfromtimestamp is deprecated, and
     # a datetime shows 25 hours as 01:00:00. A negative time (more items than
     # n_items said) is 0.

@@ -54,7 +54,7 @@ class CatmullRom(Spline):
         self.alpha = alpha
         super(CatmullRom, self).__init__(points, closed=closed, resolution=resolution)
 
-    def _sample_dense(self) -> Any:
+    def _sample_dense(self) -> tuple[NDArray[Any], NDArray[Any]]:
         r"""
         Sample the spline, one segment at a time.
 
