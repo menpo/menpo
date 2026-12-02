@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from functools import partial
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal, cast, overload
 
 import numpy as np
 from scipy.sparse import bsr_matrix
@@ -12,7 +12,7 @@ from menpo.shape import UndirectedGraph
 from menpo.visualize import bytes_str, print_dynamic, print_progress
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Sequence
+    from collections.abc import Callable, Iterable, Sequence
 
     from numpy.typing import DTypeLike, NDArray
 
@@ -37,17 +37,49 @@ def _covariance_matrix_inverse(
             return np.linalg.inv(cov_mat)
 
 
+@overload
 def _create_sparse_precision(
-    X: Any,
-    graph: Any,
-    n_features: Any,
-    n_features_per_vertex: Any,
-    mode: Any = "concatenation",
-    dtype: Any = np.float32,
-    n_components: Any = None,
-    bias: Any = 0,
-    return_covariances: Any = False,
-    verbose: Any = False,
+    X: NDArray[Any],
+    graph: UndirectedGraph | DirectedGraph | Tree,
+    n_features: int,
+    n_features_per_vertex: int,
+    mode: str = "concatenation",
+    dtype: DTypeLike = np.float32,
+    n_components: int | None = None,
+    bias: float = 0,
+    *,
+    return_covariances: Literal[True],
+    verbose: bool = False,
+) -> tuple[bsr_matrix[Any], NDArray[Any]]: ...
+
+
+@overload
+def _create_sparse_precision(
+    X: NDArray[Any],
+    graph: UndirectedGraph | DirectedGraph | Tree,
+    n_features: int,
+    n_features_per_vertex: int,
+    mode: str = "concatenation",
+    dtype: DTypeLike = np.float32,
+    n_components: int | None = None,
+    bias: float = 0,
+    *,
+    return_covariances: Literal[False] = False,
+    verbose: bool = False,
+) -> bsr_matrix[Any]: ...
+
+
+def _create_sparse_precision(
+    X: NDArray[Any],
+    graph: UndirectedGraph | DirectedGraph | Tree,
+    n_features: int,
+    n_features_per_vertex: int,
+    mode: str = "concatenation",
+    dtype: DTypeLike = np.float32,
+    n_components: int | None = None,
+    bias: float = 0,
+    return_covariances: bool = False,
+    verbose: bool = False,
 ) -> Any:
     # check mode argument
     if mode not in ["concatenation", "subtraction"]:
@@ -104,7 +136,7 @@ def _create_sparse_precision(
             edge_data = X[:, v1_from:v1_to] - X[:, v2_from:v2_to]
 
         # compute covariance matrix
-        covmat = np.cov(edge_data, rowvar=False, bias=bias)
+        covmat = np.cov(edge_data, rowvar=False, bias=bool(bias))
         if return_covariances:
             all_covariances[e] = covmat
 
@@ -188,17 +220,49 @@ def _create_sparse_precision(
         )
 
 
+@overload
 def _create_dense_precision(
-    X: Any,
-    graph: Any,
-    n_features: Any,
-    n_features_per_vertex: Any,
-    mode: Any = "concatenation",
-    dtype: Any = np.float32,
-    n_components: Any = None,
-    bias: Any = 0,
-    return_covariances: Any = False,
-    verbose: Any = False,
+    X: NDArray[Any],
+    graph: UndirectedGraph | DirectedGraph | Tree,
+    n_features: int,
+    n_features_per_vertex: int,
+    mode: str = "concatenation",
+    dtype: DTypeLike = np.float32,
+    n_components: int | None = None,
+    bias: float = 0,
+    *,
+    return_covariances: Literal[True],
+    verbose: bool = False,
+) -> tuple[NDArray[Any], NDArray[Any]]: ...
+
+
+@overload
+def _create_dense_precision(
+    X: NDArray[Any],
+    graph: UndirectedGraph | DirectedGraph | Tree,
+    n_features: int,
+    n_features_per_vertex: int,
+    mode: str = "concatenation",
+    dtype: DTypeLike = np.float32,
+    n_components: int | None = None,
+    bias: float = 0,
+    *,
+    return_covariances: Literal[False] = False,
+    verbose: bool = False,
+) -> NDArray[Any]: ...
+
+
+def _create_dense_precision(
+    X: NDArray[Any],
+    graph: UndirectedGraph | DirectedGraph | Tree,
+    n_features: int,
+    n_features_per_vertex: int,
+    mode: str = "concatenation",
+    dtype: DTypeLike = np.float32,
+    n_components: int | None = None,
+    bias: float = 0,
+    return_covariances: bool = False,
+    verbose: bool = False,
 ) -> Any:
     # check mode argument
     if mode not in ["concatenation", "subtraction"]:
@@ -253,7 +317,7 @@ def _create_dense_precision(
             edge_data = X[:, v1_from:v1_to] - X[:, v2_from:v2_to]
 
         # compute covariance matrix
-        covmat = np.cov(edge_data, rowvar=False, bias=bias)
+        covmat = np.cov(edge_data, rowvar=False, bias=bool(bias))
         if return_covariances:
             all_covariances[e] = covmat
 
@@ -295,16 +359,46 @@ def _create_dense_precision(
         return precision
 
 
+@overload
 def _create_sparse_diagonal_precision(
-    X: Any,
-    graph: Any,
-    n_features: Any,
-    n_features_per_vertex: Any,
-    dtype: Any = np.float32,
-    n_components: Any = None,
-    bias: Any = 0,
-    return_covariances: Any = False,
-    verbose: Any = False,
+    X: NDArray[Any],
+    graph: UndirectedGraph | DirectedGraph | Tree,
+    n_features: int,
+    n_features_per_vertex: int,
+    dtype: DTypeLike = np.float32,
+    n_components: int | None = None,
+    bias: float = 0,
+    *,
+    return_covariances: Literal[True],
+    verbose: bool = False,
+) -> tuple[bsr_matrix[Any], NDArray[Any]]: ...
+
+
+@overload
+def _create_sparse_diagonal_precision(
+    X: NDArray[Any],
+    graph: UndirectedGraph | DirectedGraph | Tree,
+    n_features: int,
+    n_features_per_vertex: int,
+    dtype: DTypeLike = np.float32,
+    n_components: int | None = None,
+    bias: float = 0,
+    *,
+    return_covariances: Literal[False] = False,
+    verbose: bool = False,
+) -> bsr_matrix[Any]: ...
+
+
+def _create_sparse_diagonal_precision(
+    X: NDArray[Any],
+    graph: UndirectedGraph | DirectedGraph | Tree,
+    n_features: int,
+    n_features_per_vertex: int,
+    dtype: DTypeLike = np.float32,
+    n_components: int | None = None,
+    bias: float = 0,
+    return_covariances: bool = False,
+    verbose: bool = False,
 ) -> Any:
     # initialize covariances matrix
     all_blocks = np.zeros(
@@ -336,7 +430,7 @@ def _create_sparse_diagonal_precision(
         i_to = (v + 1) * n_features_per_vertex
 
         # compute covariance
-        covmat = np.cov(X[:, i_from:i_to], rowvar=False, bias=bias)
+        covmat = np.cov(X[:, i_from:i_to], rowvar=False, bias=bool(bias))
         if return_covariances:
             all_covariances[v] = covmat
 
@@ -380,16 +474,46 @@ def _create_sparse_diagonal_precision(
         )
 
 
+@overload
 def _create_dense_diagonal_precision(
-    X: Any,
-    graph: Any,
-    n_features: Any,
-    n_features_per_vertex: Any,
-    dtype: Any = np.float32,
-    n_components: Any = None,
-    bias: Any = 0,
-    return_covariances: Any = False,
-    verbose: Any = False,
+    X: NDArray[Any],
+    graph: UndirectedGraph | DirectedGraph | Tree,
+    n_features: int,
+    n_features_per_vertex: int,
+    dtype: DTypeLike = np.float32,
+    n_components: int | None = None,
+    bias: float = 0,
+    *,
+    return_covariances: Literal[True],
+    verbose: bool = False,
+) -> tuple[NDArray[Any], NDArray[Any]]: ...
+
+
+@overload
+def _create_dense_diagonal_precision(
+    X: NDArray[Any],
+    graph: UndirectedGraph | DirectedGraph | Tree,
+    n_features: int,
+    n_features_per_vertex: int,
+    dtype: DTypeLike = np.float32,
+    n_components: int | None = None,
+    bias: float = 0,
+    *,
+    return_covariances: Literal[False] = False,
+    verbose: bool = False,
+) -> NDArray[Any]: ...
+
+
+def _create_dense_diagonal_precision(
+    X: NDArray[Any],
+    graph: UndirectedGraph | DirectedGraph | Tree,
+    n_features: int,
+    n_features_per_vertex: int,
+    dtype: DTypeLike = np.float32,
+    n_components: int | None = None,
+    bias: float = 0,
+    return_covariances: bool = False,
+    verbose: bool = False,
 ) -> Any:
     # Initialize precision
     precision = np.zeros((n_features, n_features), dtype=dtype)
@@ -421,7 +545,7 @@ def _create_dense_diagonal_precision(
         i_to = (v + 1) * n_features_per_vertex
 
         # compute covariance
-        covmat = np.cov(X[:, i_from:i_to], rowvar=False, bias=bias)
+        covmat = np.cov(X[:, i_from:i_to], rowvar=False, bias=bool(bias))
         if return_covariances:
             all_covariances[v] = covmat
 
@@ -977,19 +1101,32 @@ class GMRFVectorModel(object):
 
         # Compute mean vector
         self.mean_vector = np.mean(data, axis=0)
+        self.precision: bsr_matrix[Any] | NDArray[Any]
+        self._covariance_matrices: NDArray[Any] | None
 
         # Select correct method to create the precision matrix based on the
         # graph type and the sparse flag
+        constructor: Callable[..., Any]
         if self.graph.n_edges == 0:
             if self.sparse:
-                constructor = _create_sparse_diagonal_precision
+                constructor = cast(
+                    "Callable[..., Any]", _create_sparse_diagonal_precision
+                )
             else:
-                constructor = _create_dense_diagonal_precision
+                constructor = cast(
+                    "Callable[..., Any]", _create_dense_diagonal_precision
+                )
         else:
             if self.sparse:
-                constructor = partial(_create_sparse_precision, mode=self.mode)
+                constructor = cast(
+                    "Callable[..., Any]",
+                    partial(_create_sparse_precision, mode=self.mode),
+                )
             else:
-                constructor = partial(_create_dense_precision, mode=self.mode)
+                constructor = cast(
+                    "Callable[..., Any]",
+                    partial(_create_dense_precision, mode=self.mode),
+                )
 
         # Create the precision matrix and optionally store the covariance
         # matrices
@@ -1076,23 +1213,35 @@ class GMRFVectorModel(object):
 
     def _increment(self, data: NDArray[Any], verbose: bool) -> None:
         # Empty memory
-        self.precision = 0
+        self.precision = bsr_matrix((0, 0))
 
         # Select correct method to create the precision matrix based on the
         # graph type and the sparse flag
+        constructor: Callable[..., Any]
         if self.graph.n_edges == 0:
             if self.sparse:
-                constructor = _increment_sparse_diagonal_precision
+                constructor = cast(
+                    "Callable[..., Any]", _increment_sparse_diagonal_precision
+                )
             else:
-                constructor = _increment_dense_diagonal_precision
+                constructor = cast(
+                    "Callable[..., Any]", _increment_dense_diagonal_precision
+                )
         else:
             if self.sparse:
-                constructor = partial(_increment_sparse_precision, mode=self.mode)
+                constructor = cast(
+                    "Callable[..., Any]",
+                    partial(_increment_sparse_precision, mode=self.mode),
+                )
             else:
-                constructor = partial(_increment_dense_precision, mode=self.mode)
+                constructor = cast(
+                    "Callable[..., Any]",
+                    partial(_increment_dense_precision, mode=self.mode),
+                )
 
         # Create the precision matrix and optionally store the covariance
         # matrices
+        assert self._covariance_matrices is not None  # only incremental models
         self.precision, self._covariance_matrices = constructor(
             data,
             self.mean_vector,
@@ -1197,7 +1346,7 @@ class GMRFVectorModel(object):
         from .pca import PCAVectorModel
 
         return PCAVectorModel.init_from_covariance_matrix(
-            C=self.precision,
+            C=cast("NDArray[Any]", self.precision),  # sparse works too
             mean=self.mean_vector,
             n_samples=self.n_samples,
             centred=True,
@@ -1454,7 +1603,7 @@ class GMRFModel(GMRFVectorModel):
         from .pca import PCAModel
 
         return PCAModel.init_from_covariance_matrix(
-            C=self.precision,
+            C=cast("NDArray[Any]", self.precision),  # sparse works too
             mean=self.mean(),
             n_samples=self.n_samples,
             centred=True,
