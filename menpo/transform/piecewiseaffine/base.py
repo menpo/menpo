@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from copy import deepcopy
 from itertools import chain
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 import numpy as np
 from scipy.spatial import cKDTree
@@ -318,7 +318,7 @@ class AbstractPWA(Alignment, Transform, Invertible):
 
         :type: `int`
         """
-        return self.source.n_tris  # type: ignore[attr-defined]  # the source of a PWA is a TriMesh
+        return cast(TriMesh, self.source).n_tris  # the source of a PWA is a TriMesh
 
     @property
     def trilist(self) -> NDArray[Any]:
@@ -327,7 +327,7 @@ class AbstractPWA(Alignment, Transform, Invertible):
 
         :type: ``(n_tris, 3)`` `ndarray`
         """
-        return self.source.trilist  # type: ignore[attr-defined]  # the source of a PWA is a TriMesh
+        return cast(TriMesh, self.source).trilist  # the source of a PWA is a TriMesh
 
     def _rebuild_target_vectors(self) -> None:
         r"""
@@ -462,7 +462,7 @@ class AbstractPWA(Alignment, Transform, Invertible):
 
         new_source = TriMesh(
             self.target.points,
-            self.source.trilist,  # type: ignore[attr-defined]  # the source of a PWA is a TriMesh
+            cast(TriMesh, self.source).trilist,
             skip_checks=True,
         )
         new_target = PointCloud(self.source.points)

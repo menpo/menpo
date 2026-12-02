@@ -288,11 +288,13 @@ class Graph(object):
         # as for the other Menpo objects: the notebook shows str (see issue #752)
         return self.__str__()
 
-    def _graph_fields(self, count_key: str, with_dims: bool = False) -> dict[str, Any]:
+    def _graph_fields(
+        self, count_key: str, n_dims: int | None = None
+    ) -> dict[str, Any]:
         # the summary of str() for every kind of graph
         fields = {count_key: self.n_vertices}
-        if with_dims:
-            fields["n_dims"] = self.n_dims  # type: ignore[attr-defined]  # PointGraph has it
+        if n_dims is not None:
+            fields["n_dims"] = n_dims
         fields["n_edges"] = self.n_edges
         if self.has_isolated_vertices():
             fields["n_isolated_vertices"] = len(self.isolated_vertices())
@@ -2930,7 +2932,7 @@ class PointUndirectedGraph(PointGraph, UndirectedGraph):
         )
 
     def __str__(self) -> str:
-        return describe(self, self._graph_fields("n_points", with_dims=True))
+        return describe(self, self._graph_fields("n_points", n_dims=self.n_dims))
 
 
 class PointDirectedGraph(PointGraph, DirectedGraph):
@@ -3150,7 +3152,7 @@ class PointDirectedGraph(PointGraph, DirectedGraph):
             )
 
     def __str__(self) -> str:
-        return describe(self, self._graph_fields("n_points", with_dims=True))
+        return describe(self, self._graph_fields("n_points", n_dims=self.n_dims))
 
 
 class PointTree(PointDirectedGraph, Tree):

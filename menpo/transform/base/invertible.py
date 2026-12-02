@@ -1,9 +1,23 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Self
+from typing import TYPE_CHECKING, Any, Protocol, Self, cast
 
 if TYPE_CHECKING:
     from numpy.typing import NDArray
+
+
+class _Vectorized(Protocol):
+    def as_vector(self) -> NDArray[Any]: ...
+
+
+class _InvertibleVectorized(Protocol):
+    def pseudoinverse(self) -> _Vectorized: ...
+
+
+class _VectorizableInvertible(Protocol):
+    """What a VInvertible is mixed into: a Vectorizable that is Invertible."""
+
+    def from_vector(self, vector: NDArray[Any]) -> _InvertibleVectorized: ...
 
 
 class Invertible(object):
@@ -66,4 +80,5 @@ class VInvertible(Invertible):
             The pseudoinverse of the vector provided
         """
         # from_vector comes from the Vectorizable this is mixed into
-        return self.from_vector(vector).pseudoinverse().as_vector()  # type: ignore[attr-defined]
+        host = cast(_VectorizableInvertible, self)
+        return host.from_vector(vector).pseudoinverse().as_vector()
