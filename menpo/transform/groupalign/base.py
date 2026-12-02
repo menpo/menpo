@@ -35,5 +35,10 @@ class MultipleAlignment(object):
                 sum([s.points for s in self.sources]) / self.n_sources
             )
         else:
-            assert self.n_dims, self.n_points == target.shape
+            if (target.n_points, target.n_dims) != (self.n_points, self.n_dims):
+                raise ValueError(
+                    "The target has {} points in {}D, the sources have {} in {}D.".format(
+                        target.n_points, target.n_dims, self.n_points, self.n_dims
+                    )
+                )
             self.target = target

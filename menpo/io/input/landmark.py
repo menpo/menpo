@@ -368,10 +368,12 @@ def _parse_ljson_v3(lms_dict):
                 labels_to_mask[label["label"]] = mask
 
         # Note that we can pass connectivity as None here and the edges will be empty.
-        graph_cls = (
-            LabelledPointUndirectedGraph if labels_to_mask else PointUndirectedGraph
-        )
-        all_lms[key] = graph_cls.init_from_edges(points, connectivity, labels_to_mask)
+        if labels_to_mask:
+            all_lms[key] = LabelledPointUndirectedGraph.init_from_edges(
+                points, connectivity, labels_to_mask
+            )
+        else:
+            all_lms[key] = PointUndirectedGraph.init_from_edges(points, connectivity)
 
     return all_lms
 

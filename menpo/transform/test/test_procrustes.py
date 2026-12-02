@@ -53,3 +53,13 @@ def test_procrustes_with_target():
     assert_allclose(np.around(aligned_2.points, decimals=1), res_2)
     mean = np.array([[2.0, -0.5], [4.5, 1.8], [6.0, 0.5], [3.5, -1.8]])
     assert_allclose(np.around(gpa.mean_aligned_shape().points, decimals=1), mean)
+
+
+def test_procrustes_target_of_the_wrong_size_is_a_value_error():
+    from pytest import raises
+
+    sources = [PointCloud(np.random.rand(5, 2)), PointCloud(np.random.rand(5, 2))]
+    with raises(ValueError):
+        GeneralizedProcrustesAnalysis(sources, target=PointCloud(np.random.rand(7, 2)))
+    with raises(ValueError):
+        GeneralizedProcrustesAnalysis(sources, target=PointCloud(np.random.rand(5, 3)))
