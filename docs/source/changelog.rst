@@ -159,6 +159,7 @@ Github Pull Requests
 - `#913`_ Narrow the Any annotations outside the viewers (@patricksnape)
 - `#915`_ BooleanImage and MaskedImage take the arguments of Image (@patricksnape)
 - `#916`_ Type the options of the viewers (@patricksnape)
+- `#917`_ Type the views, the predefined graphs and ``FigureId``; ``star_graph`` and the like no longer pass ``n_vertices`` as ``copy``, and the 3D ``Rotation.from_vector`` of a zero quaternion is the identity (@patricksnape)
 
 .. _#886: https://github.com/menpo/menpo/pull/886
 .. _#887: https://github.com/menpo/menpo/pull/887
@@ -187,6 +188,7 @@ Github Pull Requests
 .. _#913: https://github.com/menpo/menpo/pull/913
 .. _#915: https://github.com/menpo/menpo/pull/915
 .. _#916: https://github.com/menpo/menpo/pull/916
+.. _#917: https://github.com/menpo/menpo/pull/917
 
 0.12.1 (2026/11/19)
 -------------------
