@@ -477,7 +477,7 @@ class Rotation(DiscreteAffine, Similarity):
                 "Only 2D and 3D Rotations are vectorizable, not {}D".format(self.n_dims)
             )
 
-    def _from_vector_inplace(self, p: Any) -> Any:
+    def _from_vector_inplace(self, p: NDArray[Any]) -> Any:
         r"""
         Sets the transform from the given parameters: the counter-clockwise
         angle, in radians, for a 2D rotation, and a quaternion for a 3D one.

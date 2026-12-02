@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 # can not change it and is not changed by it.
 
 
-def _read_only(array: Any) -> NDArray[Any]:
+def _read_only(array: NDArray[Any]) -> NDArray[Any]:
     # A view of `array` that can not be written to: for handing out the memory of
     # a model (or sharing it with another model) without it being changed by
     # accident. The array itself is untouched.
@@ -26,7 +26,7 @@ def _read_only(array: Any) -> NDArray[Any]:
     return view
 
 
-def _as_components(array: NDArray[Any], like: Any) -> NDArray[Any]:
+def _as_components(array: NDArray[Any], like: NDArray[Any]) -> NDArray[Any]:
     # New components from a result (e.g. of a QR decomposition): C-contiguous,
     # as the components are everywhere else, and of the dtype of the old ones
     return np.ascontiguousarray(array, dtype=like.dtype)

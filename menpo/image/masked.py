@@ -251,7 +251,7 @@ class MaskedImage(Image):
             new_image.landmarks[group] = origin_pc
         return new_image
 
-    def as_unmasked(self, copy: bool = True, fill: Any = None) -> Image:
+    def as_unmasked(self, copy: bool = True, fill: float | None = None) -> Image:
         r"""
         Return a copy of this image without the masking behavior.
 
@@ -331,7 +331,7 @@ class MaskedImage(Image):
             return self.pixels
         return self.pixels[..., self.mask.mask]
 
-    def set_masked_pixels(self, pixels: NDArray[Any], copy: Any = True) -> None:
+    def set_masked_pixels(self, pixels: NDArray[Any], copy: bool = True) -> None:
         r"""
         Deprecated - please use the equivalent ``from_vector``
         """
@@ -1401,7 +1401,7 @@ class MaskedImage(Image):
         return self._normalize(scale_func, mode=mode, limit_to_mask=limit_to_mask)
 
     def _normalize(
-        self, scale_func: Any, mode: str = "all", limit_to_mask: Any = True
+        self, scale_func: Any, mode: str = "all", limit_to_mask: bool = True
     ) -> Any:
         from menpo.feature import normalize
 
@@ -1478,7 +1478,7 @@ class MaskedImage(Image):
         return copy
 
     def build_mask_around_landmarks(
-        self, patch_shape: Any, group: Any = None
+        self, patch_shape: tuple[int, ...], group: str | None = None
     ) -> MaskedImage:
         r"""
         Deprecated - please use the equivalent

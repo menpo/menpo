@@ -201,7 +201,7 @@ class ColouredTriMesh(TriMesh):
             ctm.colours = ctm.colours[isolated_mask, :]
             return ctm
 
-    def clip_texture(self, range: Any = (0.0, 1.0)) -> ColouredTriMesh:
+    def clip_texture(self, range: tuple[float, float] = (0.0, 1.0)) -> ColouredTriMesh:
         """
         Method that returns a copy of the object with the coloured values
         clipped in range ``(0, 1)``.

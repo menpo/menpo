@@ -210,7 +210,7 @@ def log_gabor(
 
 
 def __log_gabor_3d(
-    image: Any,
+    image: NDArray[Any],
     num_scales: Any = 4,
     num_phi_orientations: Any = 6,
     num_theta_orientations: Any = 4,
@@ -324,7 +324,7 @@ def __log_gabor_3d(
 
 
 def __log_gabor_2d(
-    image: Any,
+    image: NDArray[Any],
     num_scales: Any = 4,
     num_orientations: Any = 6,
     min_wavelength: Any = 3,

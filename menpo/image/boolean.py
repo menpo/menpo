@@ -246,7 +246,7 @@ class BooleanImage(Image):
             new_image.landmarks[group] = origin_pc
         return new_image
 
-    def as_masked(self, mask: Any = None, copy: Any = True) -> NoReturn:
+    def as_masked(self, mask: Any = None, copy: bool = True) -> NoReturn:
         r"""
         Impossible for a :map:`BooleanImage` to be transformed to a
         :map:`MaskedImage`.
@@ -419,7 +419,7 @@ class BooleanImage(Image):
         return mins, maxes
 
     def bounds_false(
-        self, boundary: Any = 0, constrain_to_bounds: bool = True
+        self, boundary: int = 0, constrain_to_bounds: bool = True
     ) -> tuple[NDArray[Any], NDArray[Any]]:
         r"""
         Returns the minimum to maximum indices along all dimensions that the

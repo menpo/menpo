@@ -51,7 +51,7 @@ def pickle_paths_as_pure() -> Any:
 
 
 def pickle_exporter(
-    obj: Any, file_handle: Any, protocol: Any = 2, **kwargs: Any
+    obj: Any, file_handle: Any, protocol: int = 2, **kwargs: Any
 ) -> None:
     with pickle_paths_as_pure():
         pickle.dump(obj, file_handle, protocol=protocol)

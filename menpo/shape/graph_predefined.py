@@ -211,7 +211,7 @@ def _get_points_and_number_of_vertices(shape: Any) -> Any:
         raise ValueError("shape must be PointCloud instance.")
 
 
-def _get_star_graph_edges(vertices_list: Any, root_vertex: Any) -> Any:
+def _get_star_graph_edges(vertices_list: Sequence[int], root_vertex: int) -> Any:
     edges = []
     for v in vertices_list:
         if v != root_vertex:
@@ -219,7 +219,7 @@ def _get_star_graph_edges(vertices_list: Any, root_vertex: Any) -> Any:
     return edges
 
 
-def _get_complete_graph_edges(vertices_list: Any) -> Any:
+def _get_complete_graph_edges(vertices_list: Sequence[int]) -> Any:
     n_vertices = len(vertices_list)
     edges = []
     for i in range(n_vertices - 1):
@@ -231,7 +231,7 @@ def _get_complete_graph_edges(vertices_list: Any) -> Any:
     return edges
 
 
-def _get_chain_graph_edges(vertices_list: Any, closed: Any) -> Any:
+def _get_chain_graph_edges(vertices_list: Sequence[int], closed: bool) -> Any:
     n_vertices = len(vertices_list)
     edges = []
     for i in range(n_vertices - 1):

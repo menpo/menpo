@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from menpo.shape.pointcloud import PointCloud
 
 
-def _centered_patch(patch_shape: Any) -> Any:
+def _centered_patch(patch_shape: tuple[int, ...] | NDArray[Any]) -> Any:
     r"""
     Helper method for generating the relative coordinates of a centered
     patch with shape (prod(patch_shape), 2). First generate a centered patch
@@ -54,7 +54,7 @@ def _centered_patch(patch_shape: Any) -> Any:
 
 def extract_patches_by_sampling(
     pixels: NDArray[Any],
-    patch_centers: Any,
+    patch_centers: NDArray[Any],
     patch_shape: tuple[Any, ...] | NDArray[Any],
     offsets: NDArray[Any] | None = None,
     order: int = 0,

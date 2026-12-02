@@ -255,7 +255,9 @@ def merge_all_dicts(dicts: list[Any]) -> dict[str, Any]:
     return new_dict
 
 
-def same_name(path: Path, paths_callable: Any = landmark_file_paths) -> dict[str, Any]:
+def same_name(
+    path: Path, paths_callable: Callable[..., Iterable[Path]] = landmark_file_paths
+) -> dict[str, Any]:
     r"""
     Default image landmark resolver. Returns all landmarks found to have
     the same stem as the asset.
@@ -269,7 +271,9 @@ def same_name(path: Path, paths_callable: Any = landmark_file_paths) -> dict[str
 
 
 def same_name_video(
-    path: Path, frame_number: float, paths_callable: Any = landmark_file_paths
+    path: Path,
+    frame_number: float,
+    paths_callable: Callable[..., Iterable[Path]] = landmark_file_paths,
 ) -> dict[str, Any]:
     r"""
     Default video landmark resolver. Returns all landmarks found to have
@@ -283,7 +287,7 @@ def same_name_video(
     return merge_all_dicts(lmarks)
 
 
-def resolve_from_paths(names_to_path: Any) -> dict[str, Any]:
+def resolve_from_paths(names_to_path: Mapping[str, Path]) -> dict[str, Any]:
     r"""Landmark Resolver
 
     Helper function for landmark resolvers which functions similarly to the
@@ -337,7 +341,7 @@ def resolve_from_paths(names_to_path: Any) -> dict[str, Any]:
 
 def import_image(
     filepath: Path | str,
-    landmark_resolver: Any = same_name,
+    landmark_resolver: Callable[..., Any] | None = same_name,
     normalize: bool | None = None,
     normalise: bool | None = None,
 ) -> BooleanImage | MaskedImage | Image:
@@ -390,7 +394,7 @@ def import_image(
 
 def import_video(
     filepath: Path | str,
-    landmark_resolver: Any = same_name_video,
+    landmark_resolver: Callable[..., Any] | None = same_name_video,
     normalize: bool | None = None,
     normalise: bool | None = None,
     importer_method: str = "ffmpeg",
@@ -542,7 +546,7 @@ def import_pickle(filepath: Path | str, **kwargs: Any) -> object:
 
 def import_pickles(
     pattern: str,
-    max_pickles: Any = None,
+    max_pickles: int | None = None,
     shuffle: bool = False,
     as_generator: bool = False,
     verbose: bool = False,
@@ -704,9 +708,9 @@ def import_images(
 
 def import_videos(
     pattern: str,
-    max_videos: Any = None,
+    max_videos: int | None = None,
     shuffle: bool = False,
-    landmark_resolver: Any = same_name_video,
+    landmark_resolver: Callable[..., Any] | None = same_name_video,
     normalize: bool | None = None,
     normalise: bool | None = None,
     importer_method: str = "ffmpeg",
@@ -830,7 +834,7 @@ def import_videos(
 
 def import_landmark_files(
     pattern: str,
-    max_landmarks: Any = None,
+    max_landmarks: int | None = None,
     shuffle: bool = False,
     as_generator: bool = False,
     verbose: bool = False,
@@ -944,7 +948,7 @@ def _import_glob_lazy_list(
 
 def _import_object_attach_landmarks(
     built_objects: Sequence[Any],
-    landmark_resolver: Any,
+    landmark_resolver: Callable[..., Any] | None,
     landmark_ext_map: dict[str, Any] | None = None,
 ) -> None:
     # handle landmarks
@@ -1194,7 +1198,7 @@ def importer_for_filepath(filepath: Path, extensions_map: Mapping[str, Any]) -> 
 # Create special callable that can both be called with a builtin asset name
 # and has dynamic methods attached that list the available builtin assets
 class BuiltinAssets(object):
-    def __init__(self, import_builtin_callable: Any) -> None:
+    def __init__(self, import_builtin_callable: Callable[..., Any]) -> None:
         self.import_builtin_asset = import_builtin_callable
         self._builtin_files = {
             asset.replace(".", "_"): partial(import_builtin_callable, asset)

@@ -796,7 +796,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         return copy
 
     def as_histogram(
-        self, keep_channels: bool = True, bins: Any = "unique"
+        self, keep_channels: bool = True, bins: int | str | NDArray[Any] = "unique"
     ) -> tuple[NDArray[Any], NDArray[Any]]:
         r"""
         Histogram binning of the values of this image.
@@ -3992,7 +3992,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         )
 
 
-def round_image_shape(shape: Any, round: Any) -> tuple[int, ...]:
+def round_image_shape(shape: Any, round: str) -> tuple[int, ...]:
     if round not in ["ceil", "round", "floor"]:
         raise ValueError("round must be either ceil, round or floor")
     # Ensure that the '+' operator means concatenate tuples

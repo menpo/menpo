@@ -7,6 +7,8 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 
 if TYPE_CHECKING:
+    from typing import IO
+
     from menpo.shape.pointcloud import PointCloud
 
 
@@ -81,7 +83,7 @@ def ljson_exporter(landmarks_object: Any, file_handle: Any, **kwargs: Any) -> No
     )
 
 
-def pts_exporter(pointcloud: PointCloud, file_handle: Any, **kwargs: Any) -> None:
+def pts_exporter(pointcloud: PointCloud, file_handle: IO[str], **kwargs: Any) -> None:
     r"""
     Given a file handle to write in to (which should act like a Python `file`
     object), write out the landmark data. No value is returned.
