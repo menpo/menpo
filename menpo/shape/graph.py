@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from numpy.typing import NDArray
 
     from menpo.image.base import Image
+    from menpo.visualize.base import Renderer
     from menpo.visualize.types import (
         Colours,
         FigureId,
@@ -1955,7 +1956,7 @@ class PointGraph(Graph, PointCloud):
         figure_size: FigureSize = (7, 7),
         label: str | None = None,
         **kwargs: Any,
-    ) -> object:
+    ) -> Renderer:
         r"""
         Visualization of the PointGraph in 2D.
 
@@ -2182,7 +2183,7 @@ class PointGraph(Graph, PointCloud):
         axes_x_ticks: list[Any] | tuple[Any, ...] | None = None,
         axes_y_ticks: list[Any] | tuple[Any, ...] | None = None,
         figure_size: tuple[float, float] | None = (7, 7),
-    ) -> Any:
+    ) -> Renderer:
         """
         Visualize the landmarks. This method will appear on the `PointGraph` as
         ``view_landmarks``.
@@ -2512,7 +2513,7 @@ class PointGraph(Graph, PointCloud):
         render_numbering: bool = False,
         numbers_colour: Colours = "k",
         numbers_size: float | None = None,
-    ) -> Any:
+    ) -> Renderer:
         r"""
         Visualization of the PointGraph in 3D.
 

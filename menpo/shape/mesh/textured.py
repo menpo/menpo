@@ -16,6 +16,7 @@ if TYPE_CHECKING:
 
     from menpo.image.base import Image
     from menpo.shape.mesh.coloured import ColouredTriMesh
+    from menpo.visualize.base import Renderer
     from menpo.visualize.types import (
         Colours,
         FigureId,
@@ -349,7 +350,7 @@ class TexturedTriMesh(TriMesh):
         step: int | None = None,
         alpha: float = 1.0,
         **kwargs: Any,
-    ) -> Any:
+    ) -> Renderer:
         r"""
         Visualize the Textured TriMesh in 3D.
 
@@ -515,7 +516,7 @@ class TexturedTriMesh(TriMesh):
         figure_size: FigureSize = (7, 7),
         label: str | None = None,
         **kwargs: Any,
-    ) -> object:
+    ) -> Renderer:
         r"""
         Visualization of the TriMesh in 2D. Currently, explicit textured TriMesh
         viewing is not supported, and therefore viewing falls back to untextured

@@ -10,6 +10,7 @@ from .base import TriMesh
 
 if TYPE_CHECKING:
     from menpo.image.base import Image
+    from menpo.visualize.base import Renderer
     from menpo.visualize.types import (
         Colours,
         FigureId,
@@ -283,7 +284,7 @@ class ColouredTriMesh(TriMesh):
         step: int | None = None,
         alpha: float = 1.0,
         **kwargs: Any,
-    ) -> Any:
+    ) -> Renderer:
         r"""
         Visualize the Coloured TriMesh in 3D.
 
@@ -444,7 +445,7 @@ class ColouredTriMesh(TriMesh):
         figure_size: FigureSize = (7, 7),
         label: str | None = None,
         **kwargs: Any,
-    ) -> object:
+    ) -> Renderer:
         r"""
         Visualization of the TriMesh in 2D. Currently, explicit coloured TriMesh
         viewing is not supported, and therefore viewing falls back to uncoloured

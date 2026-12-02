@@ -1359,7 +1359,7 @@ class GMRFModel(GMRFVectorModel):
             verbose=verbose,
         )
 
-    def mean(self) -> Any:
+    def mean(self) -> Vectorizable:  # type: ignore[override]  # the model of the instances, not the vector model
         r"""
         Return the mean of the model.
 

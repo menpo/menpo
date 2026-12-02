@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from numpy.typing import NDArray
     from scipy.sparse import csr_matrix
 
+    from menpo.visualize.base import Renderer
     from menpo.visualize.types import (
         Colours,
         FigureId,
@@ -599,7 +600,7 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
         axes_x_ticks: list[Any] | tuple[Any, ...] | None = None,
         axes_y_ticks: list[Any] | tuple[Any, ...] | None = None,
         figure_size: FigureSize = (10, 8),
-    ) -> Any:
+    ) -> Renderer:
         """
         Visualize the labelled point undirected graph.
 
@@ -880,7 +881,7 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
         render_numbering: bool = False,
         numbers_colour: Colours = "k",
         numbers_size: Any = None,
-    ) -> Any:
+    ) -> Renderer:
         try:
             from menpo3d.visualize import LandmarkViewer3d
 

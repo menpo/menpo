@@ -16,17 +16,17 @@ from . import (
     UndirectedGraph,
 )
 
-#: the graphs the predefined graphs can be made as
-G = TypeVar(
-    "G",
-    bound="UndirectedGraph | DirectedGraph | PointUndirectedGraph | PointDirectedGraph",
-)
-
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from numpy.typing import DTypeLike, NDArray
     from scipy.sparse import spmatrix
+
+#: the graphs the predefined graphs can be made as
+G = TypeVar(
+    "G",
+    bound="UndirectedGraph | DirectedGraph | PointUndirectedGraph | PointDirectedGraph",
+)
 
 
 def stencil_grid(

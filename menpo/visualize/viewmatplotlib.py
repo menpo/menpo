@@ -11,6 +11,7 @@ if TYPE_CHECKING:
 
     from matplotlib.figure import Figure
 
+    from menpo.shape import PointCloud
     from menpo.visualize.types import (
         Colours,
         Curve,
@@ -909,7 +910,7 @@ class MatplotlibLandmarkViewer2d(MatplotlibRenderer):
 
         return self
 
-    def _build_sub_pointclouds(self) -> Any:
+    def _build_sub_pointclouds(self) -> list[tuple[str, PointCloud]]:
         return [
             (label, self.landmark_group.get_label(label))
             for label in self.landmark_group.labels

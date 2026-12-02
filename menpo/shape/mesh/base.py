@@ -20,6 +20,7 @@ if TYPE_CHECKING:
 
     from menpo.image.base import Image
     from menpo.shape.graph import PointUndirectedGraph
+    from menpo.visualize.base import Renderer
     from menpo.visualize.types import (
         Colours,
         FigureId,
@@ -748,7 +749,7 @@ class TriMesh(PointCloud):
         figure_size: FigureSize = (7, 7),
         label: str | None = None,
         **kwargs: Any,
-    ) -> object:
+    ) -> Renderer:
         r"""
         Visualization of the TriMesh in 2D.
 
@@ -975,7 +976,7 @@ class TriMesh(PointCloud):
         axes_x_ticks: list[Any] | tuple[Any, ...] | None = None,
         axes_y_ticks: list[Any] | tuple[Any, ...] | None = None,
         figure_size: tuple[float, float] | None = (7, 7),
-    ) -> Any:
+    ) -> Renderer:
         """
         Visualize the landmarks. This method will appear on the `TriMesh` as
         ``view_landmarks``.
@@ -1306,7 +1307,7 @@ class TriMesh(PointCloud):
         normals_marker_size: float | None = None,
         step: int | None = None,
         alpha: float = 1.0,
-    ) -> Any:
+    ) -> Renderer:
         r"""
         Visualization of the TriMesh in 3D.
 
