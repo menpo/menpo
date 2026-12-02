@@ -102,7 +102,7 @@ def asf_importer(filepath, asset=None, **kwargs):
         if path and path_type == "0":
             connectivity.append((int(path[-1].point_num), int(path[0].point_num)))
 
-    connectivity = np.vstack(connectivity)
+    connectivity_array = np.vstack(connectivity)
     points = np.hstack([ys, xs])
     if asset is not None:
         # we've been given an asset. As ASF files are normalized,
@@ -112,7 +112,7 @@ def asf_importer(filepath, asset=None, **kwargs):
     labels_to_masks = OrderedDict([("all", np.ones(points.shape[0], dtype=bool))])
     return {
         "ASF": LabelledPointUndirectedGraph.init_from_edges(
-            points, connectivity, labels_to_masks
+            points, connectivity_array, labels_to_masks
         )
     }
 
@@ -159,16 +159,16 @@ def pts_importer(filepath, image_origin=True, **kwargs):
     while not line.startswith("{"):
         line = lines.pop(0)
 
-    xs = []
-    ys = []
+    x_strings: list[str] = []
+    y_strings: list[str] = []
     for line in lines:
         if not line.strip().startswith("}"):
             xpos, ypos = line.split()[:2]
-            xs.append(xpos)
-            ys.append(ypos)
+            x_strings.append(xpos)
+            y_strings.append(ypos)
 
-    xs = np.array(xs, dtype=float).reshape((-1, 1))
-    ys = np.array(ys, dtype=float).reshape((-1, 1))
+    xs = np.array(x_strings, dtype=float).reshape((-1, 1))
+    ys = np.array(y_strings, dtype=float).reshape((-1, 1))
 
     # PTS landmarks are 1-based, need to convert to 0-based (subtract 1)
     if image_origin:
@@ -261,23 +261,22 @@ def lm2_importer(filepath, **kwargs):
             "'2D Image coordinates:' "
             "but found '{0}'".format(coords_str)
         )
-    xs = []
-    ys = []
+    x_values: list[float] = []
+    y_values: list[float] = []
     for i in range(num_points):
         p = landmark_text.pop(0).split()
-        xs.append(float(p[0]))
-        ys.append(float(p[1]))
+        x_values.append(float(p[0]))
+        y_values.append(float(p[1]))
 
-    xs = np.array(xs, dtype=float).reshape((-1, 1))
-    ys = np.array(ys, dtype=float).reshape((-1, 1))
+    xs = np.array(x_values, dtype=float).reshape((-1, 1))
+    ys = np.array(y_values, dtype=float).reshape((-1, 1))
 
     # Flip the x and y
     points = np.hstack([ys, xs])
     # Create the mask whereby there is one landmark per label
     # (identity matrix)
-    masks = np.eye(num_points).astype(bool)
-    masks = np.vsplit(masks, num_points)
-    masks = [np.squeeze(m) for m in masks]
+    identity = np.eye(num_points).astype(bool)
+    masks = [np.squeeze(m) for m in np.vsplit(identity, num_points)]
     labels_to_masks = OrderedDict(zip(labels, masks))
 
     empty_adj_matrix = csr_matrix((num_points, num_points))
@@ -480,7 +479,7 @@ def tem_importer(filepath, **kwargs):
     if points.shape != (n_points, 2):
         raise fail("expected {} rows of 'x y' coordinates".format(n_points))
 
-    edges = []
+    edges: list[tuple[int, int]] = []
     first_line_row = n_points + 2
     for k in range(n_lines):
         row = first_line_row + 3 * k

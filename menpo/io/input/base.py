@@ -227,7 +227,7 @@ def merge_all_dicts(dicts):
     new_dict : `dict`
         New single dictionary formed from merging the list of dictionaries
     """
-    new_dict = OrderedDict()
+    new_dict: OrderedDict[Any, Any] = OrderedDict()
     for d in dicts:
         intersection = set(d.keys()) & set(new_dict.keys())
         # Are there any overlapping keys?
@@ -1085,9 +1085,7 @@ def _pathlib_glob_for_pattern(pattern, sort=True):
         pattern = pattern_prefix + pattern
     p = Path(preglob)
     paths = p.glob(str(pattern))
-    if sort:
-        paths = sorted(paths)
-    return paths
+    return sorted(paths) if sort else paths
 
 
 def glob_with_suffix(pattern, extensions_map, sort=True):

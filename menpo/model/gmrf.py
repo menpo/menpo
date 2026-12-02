@@ -90,7 +90,7 @@ def _create_sparse_precision(
             edge_data = X[:, v1_from:v1_to] - X[:, v2_from:v2_to]
 
         # compute covariance matrix
-        covmat = np.cov(edge_data, rowvar=0, bias=bias)
+        covmat = np.cov(edge_data, rowvar=False, bias=bias)
         if return_covariances:
             all_covariances[e] = covmat
 
@@ -239,7 +239,7 @@ def _create_dense_precision(
             edge_data = X[:, v1_from:v1_to] - X[:, v2_from:v2_to]
 
         # compute covariance matrix
-        covmat = np.cov(edge_data, rowvar=0, bias=bias)
+        covmat = np.cov(edge_data, rowvar=False, bias=bias)
         if return_covariances:
             all_covariances[e] = covmat
 
@@ -322,7 +322,7 @@ def _create_sparse_diagonal_precision(
         i_to = (v + 1) * n_features_per_vertex
 
         # compute covariance
-        covmat = np.cov(X[:, i_from:i_to], rowvar=0, bias=bias)
+        covmat = np.cov(X[:, i_from:i_to], rowvar=False, bias=bias)
         if return_covariances:
             all_covariances[v] = covmat
 
@@ -407,7 +407,7 @@ def _create_dense_diagonal_precision(
         i_to = (v + 1) * n_features_per_vertex
 
         # compute covariance
-        covmat = np.cov(X[:, i_from:i_to], rowvar=0, bias=bias)
+        covmat = np.cov(X[:, i_from:i_to], rowvar=False, bias=bias)
         if return_covariances:
             all_covariances[v] = covmat
 
