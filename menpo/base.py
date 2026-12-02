@@ -9,7 +9,18 @@ from collections.abc import Callable, Iterable, Mapping
 from functools import partial, wraps
 from itertools import chain
 from pathlib import Path, PurePath
-from typing import TYPE_CHECKING, Any, Self, SupportsIndex, TypeVar, cast, overload
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    Concatenate,
+    Generic,
+    ParamSpec,
+    Self,
+    SupportsIndex,
+    TypeVar,
+    cast,
+    overload,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -21,6 +32,9 @@ if TYPE_CHECKING:
 
 T = TypeVar("T")
 U = TypeVar("U")
+R = TypeVar("R")
+P = ParamSpec("P")
+F = TypeVar("F", bound=Callable[..., Any])
 
 
 def _pairs(
@@ -576,44 +590,54 @@ class doc_inherit(object):
     def __init__(self, name: str | None = None) -> None:
         self.name = name
 
-    def __call__(self, mthd: Callable[..., Any]) -> Self:
+    def __call__(self, mthd: Callable[Concatenate[Any, P], R]) -> _InheritedDoc[P, R]:
         # Implementing the call method on a decorator allows the decorator
         # to recieve arguments in the constructor (__init__). Therefore,
         # the argument to the call method is always the method being wrapped.
-        self.mthd = mthd
         # If name is None then default to the name of the method being wrapped.
-        if self.name is None:
-            self.name = self.mthd.__name__
-        return self
+        return _InheritedDoc(mthd, self.name or mthd.__name__)
 
-    def __get__(self, obj: object, cls: type) -> Callable[..., Any]:
+
+class _InheritedDoc(Generic[P, R]):
+    """The descriptor :class:`doc_inherit` returns: the wrapped method, with
+    its signature, and the documentation of the method of the same name on the
+    ``super`` chain."""
+
+    def __init__(self, mthd: Callable[Concatenate[Any, P], R], name: str) -> None:
+        self.mthd = mthd
+        self.name = name
+
+    @overload
+    def __get__(self, obj: None, cls: type) -> Callable[Concatenate[Any, P], R]: ...
+    @overload
+    def __get__(self, obj: object, cls: type) -> Callable[P, R]: ...
+    def __get__(
+        self, obj: object | None, cls: type
+    ) -> Callable[Concatenate[Any, P], R] | Callable[P, R]:
         # Implement the descriptor protocol. There are two different calling
         # strategies that involve whether the wrapped method has been passed
         # an instance or not.
-        if obj:
+        if obj is not None:
             return self._get_with_instance(obj, cls)
         else:
             return self._get_with_no_instance(cls)
 
-    def _get_with_instance(self, obj: object, cls: type) -> Callable[..., Any]:
+    def _get_with_instance(self, obj: object, cls: type) -> Callable[P, R]:
         # An instance was passed, so lookup the name on the super chain
-        assert self.name is not None  # set by __call__ before the descriptor is used
         overridden = getattr(super(cls, obj), self.name, None)
 
         # Return the wrapped method, passing through the arguments and the
         # object instance.
         @wraps(self.mthd, assigned=("__name__", "__module__"))
-        def f(*args: Any, **kwargs: Any) -> Any:
+        def f(*args: P.args, **kwargs: P.kwargs) -> R:
             return self.mthd(obj, *args, **kwargs)
 
         return self._use_parent_doc(f, overridden)
 
-    def _get_with_no_instance(self, cls: type) -> Callable[..., Any]:
-
+    def _get_with_no_instance(self, cls: type) -> Callable[Concatenate[Any, P], R]:
         # This case is more complicated (than when an instance is passed). Here
         # we use reflection to try and lookup the method. When found, we drop
         # out the loop.
-        assert self.name is not None  # set by __call__ before the descriptor is used
         for parent in cls.__mro__[1:]:
             overridden = getattr(parent, self.name, None)
             if overridden:
@@ -622,14 +646,12 @@ class doc_inherit(object):
         # Return the wrapped method, passing through the arguments and the
         # object instance.
         @wraps(self.mthd, assigned=("__name__", "__module__"))
-        def f(*args: Any, **kwargs: Any) -> Any:
-            return self.mthd(*args, **kwargs)
+        def f(instance: Any, *args: P.args, **kwargs: P.kwargs) -> R:
+            return self.mthd(instance, *args, **kwargs)
 
         return self._use_parent_doc(f, overridden)
 
-    def _use_parent_doc(
-        self, func: Callable[..., Any], source: object | None
-    ) -> Callable[..., Any]:
+    def _use_parent_doc(self, func: F, source: object | None) -> F:
         # Attach the documentation (unless the method was not found on the
         # super chain).
         if source is None:

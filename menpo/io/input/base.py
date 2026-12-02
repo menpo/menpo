@@ -8,7 +8,7 @@ from collections import OrderedDict
 from collections.abc import Callable
 from functools import partial
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal, cast, overload
+from typing import TYPE_CHECKING, Any, Literal, Protocol, cast, overload
 
 from menpo.base import (
     LazyList,
@@ -33,7 +33,11 @@ if TYPE_CHECKING:
     from menpo.image.base import Image
     from menpo.image.boolean import BooleanImage
     from menpo.image.masked import MaskedImage
-    from menpo.io.types import ImageLandmarkResolver, VideoLandmarkResolver
+    from menpo.io.types import (
+        ImageLandmarkResolver,
+        LandmarkGroups,
+        VideoLandmarkResolver,
+    )
     from menpo.shape import PointCloud
 
 
@@ -1350,9 +1354,51 @@ def importer_for_filepath(
     return importer_callable
 
 
+# The builtin assets that ship in ``menpo/data``. They are listed here so that
+# the type checker knows which of them are images and which are landmarks;
+# ``test_builtin_asset_names_match_the_data_directory`` keeps the list honest.
+_ImageAssetName = Literal[
+    "breakingbad.jpg",
+    "einstein.jpg",
+    "lenna.png",
+    "menpo_thumbnail.jpg",
+    "takeo.ppm",
+    "tongue.jpg",
+]
+_LandmarkAssetName = Literal[
+    "breakingbad.pts",
+    "einstein.pts",
+    "lenna.ljson",
+    "takeo.pts",
+    "tongue.pts",
+]
+
+
+class _ImageAsset(Protocol):
+    def __call__(self, *, normalize: bool = True) -> Image: ...
+
+
+class _LandmarkAsset(Protocol):
+    def __call__(self) -> LandmarkGroups: ...
+
+
 # Create special callable that can both be called with a builtin asset name
 # and has dynamic methods attached that list the available builtin assets
 class BuiltinAssets(object):
+    # ``import_builtin_asset.lenna_png()`` and friends are resolved by
+    # ``__getattr__``; they are declared here for the type checker.
+    breakingbad_jpg: _ImageAsset
+    einstein_jpg: _ImageAsset
+    lenna_png: _ImageAsset
+    menpo_thumbnail_jpg: _ImageAsset
+    takeo_ppm: _ImageAsset
+    tongue_jpg: _ImageAsset
+    breakingbad_pts: _LandmarkAsset
+    einstein_pts: _LandmarkAsset
+    lenna_ljson: _LandmarkAsset
+    takeo_pts: _LandmarkAsset
+    tongue_pts: _LandmarkAsset
+
     def __init__(self, import_builtin_callable: Callable[..., Any]) -> None:
         self.import_builtin_asset = import_builtin_callable
         self._builtin_files = {
@@ -1360,8 +1406,18 @@ class BuiltinAssets(object):
             for asset in menpo_ls_builtin_assets()
         }
 
-    def __call__(self, asset_name: str, **kwargs: Any) -> Any:
-        return self.import_builtin_asset(asset_name, **kwargs)
+    @overload
+    def __call__(
+        self, asset_name: _ImageAssetName, *, normalize: bool = True
+    ) -> Image: ...
+    @overload
+    def __call__(self, asset_name: _LandmarkAssetName) -> LandmarkGroups: ...
+    @overload
+    def __call__(self, asset_name: str, **kwargs: Any) -> Image | LandmarkGroups: ...
+    def __call__(self, asset_name: str, **kwargs: Any) -> Image | LandmarkGroups:
+        return cast(
+            "Image | LandmarkGroups", self.import_builtin_asset(asset_name, **kwargs)
+        )
 
     def __getattr__(self, file_name: str) -> Callable[..., Any]:
         return self._builtin_files[file_name]
