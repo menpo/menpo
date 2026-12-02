@@ -183,3 +183,9 @@ def test_rotation3d_init_from_3d_ccw_angle_around_z():
         np.array([-1, 0, 0]),
         atol=1e-6,
     )
+
+
+def test_from_vector_of_a_zero_quaternion_is_the_identity():
+    r = Rotation.init_from_3d_ccw_angle_around_x(0.7)
+    r._from_vector_inplace(np.zeros(4))
+    assert_allclose(r.h_matrix, np.eye(4), atol=1e-12)
