@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
+    from typing import IO
 
 
 # -------------- Custom pickle behavior for pathlib.Path objects ------------ #
@@ -54,7 +55,7 @@ def pickle_paths_as_pure() -> Iterator[None]:
 
 
 def pickle_exporter(
-    obj: Any, file_handle: Any, protocol: int = 2, **kwargs: Any
+    obj: object, file_handle: IO[bytes], protocol: int = 2, **kwargs: Any
 ) -> None:
     with pickle_paths_as_pure():
         pickle.dump(obj, file_handle, protocol=protocol)

@@ -34,10 +34,10 @@ class WithDims(Transform):
         [0, 1] could be provided or np.array([True, True, False]).
     """
 
-    def __init__(self, dims: float | Sequence[Any]) -> None:
+    def __init__(self, dims: int | Sequence[int] | NDArray[Any]) -> None:
         self.dims = dims
 
-    def _apply(self, x: Any, **kwargs: Any) -> NDArray[Any]:
+    def _apply(self, x: NDArray[Any], **kwargs: Any) -> NDArray[Any]:
         # if self.dims is a single number we will return an array with the
         # spatial dimension missing - always reshape to avoid this case.
         return x[:, self.dims].reshape([x.shape[0], -1]).copy()

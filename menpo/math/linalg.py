@@ -1,14 +1,14 @@
 from __future__ import annotations
 
 from itertools import islice
-from typing import TYPE_CHECKING, Any, Literal, overload
+from typing import TYPE_CHECKING, Any, Literal, cast, overload
 
 import numpy as np
 
 from menpo.visualize import bytes_str, print_dynamic, print_progress
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Iterable, Iterator, Sequence
 
     from numpy.typing import NDArray
 
@@ -104,14 +104,14 @@ def dot_inplace_right(
 
 @overload
 def as_matrix(
-    vectorizables: Any,
+    vectorizables: Sequence[Vectorizable] | Iterator[Vectorizable],
     length: int | None = None,
     return_template: Literal[False] = False,
     verbose: bool = False,
 ) -> NDArray[Any]: ...
 @overload
 def as_matrix(
-    vectorizables: Any,
+    vectorizables: Sequence[Vectorizable] | Iterator[Vectorizable],
     length: int | None = None,
     *,
     return_template: Literal[True],
@@ -119,13 +119,13 @@ def as_matrix(
 ) -> tuple[NDArray[Any], Vectorizable]: ...
 @overload
 def as_matrix(
-    vectorizables: Any,
+    vectorizables: Sequence[Vectorizable] | Iterator[Vectorizable],
     length: int | None = None,
     return_template: bool = False,
     verbose: bool = False,
 ) -> NDArray[Any] | tuple[NDArray[Any], Vectorizable]: ...
 def as_matrix(
-    vectorizables: Any,
+    vectorizables: Sequence[Vectorizable] | Iterator[Vectorizable],
     length: int | None = None,
     return_template: bool = False,
     verbose: bool = False,
@@ -168,12 +168,15 @@ def as_matrix(
     # data matrix
     if length is None:
         # samples is a list
-        length = len(vectorizables)
-        template = vectorizables[0]
-        vectorizables = vectorizables[1:]
+        samples = cast("Sequence[Vectorizable]", vectorizables)
+        length = len(samples)
+        template = samples[0]
+        rest: Iterable[Vectorizable] = samples[1:]
     else:
         # samples is an iterator
-        template = next(vectorizables)
+        iterator = cast("Iterator[Vectorizable]", vectorizables)
+        template = next(iterator)
+        rest = iterator
     n_features = template.n_parameters
     template_vector = template.as_vector()
 
@@ -190,11 +193,11 @@ def as_matrix(
     del template_vector
 
     # ensure we take at most the remaining length - 1 elements
-    vectorizables = islice(vectorizables, length - 1)
+    rest = islice(rest, length - 1)
 
     if verbose:
-        vectorizables = print_progress(
-            vectorizables,
+        rest = print_progress(
+            rest,
             n_items=length,
             offset=1,
             prefix="Building data matrix",
@@ -203,7 +206,7 @@ def as_matrix(
 
     # 1-based as we have the template vector set already
     i = 0
-    for i, sample in enumerate(vectorizables, 1):
+    for i, sample in enumerate(rest, 1):
         data[i] = sample.as_vector()
 
     # we have exhausted the iterable, but did we get enough items?
