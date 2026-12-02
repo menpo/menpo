@@ -286,7 +286,7 @@ def _set_axes_options(
     axes_y_ticks: Ticks | None = None,
     axes_x_label: Any = None,
     axes_y_label: Any = None,
-    title: Any = None,
+    title: str | None = None,
 ) -> None:
     if render_axes:
         # render axes
@@ -1217,7 +1217,7 @@ class MatplotlibMultiImageViewer2d(MatplotlibRenderer):
         super(MatplotlibMultiImageViewer2d, self).__init__(figure_id, new_figure)
         self.image_list = image_list
 
-    def render(self, interval: Any = 50, **kwargs: Any) -> Any:
+    def render(self, interval: float = 50, **kwargs: Any) -> Any:
         import matplotlib.animation as animation
         import matplotlib.cm as cm
         import matplotlib.pyplot as plt
@@ -1255,7 +1255,7 @@ class MatplotlibMultiImageSubplotsViewer2d(MatplotlibRenderer, MatplotlibSubplot
         self.num_subplots = self.image_list[0].shape[2]
         self.plot_layout = self._subplot_layout(self.num_subplots)
 
-    def render(self, interval: Any = 50, **kwargs: Any) -> Any:
+    def render(self, interval: float = 50, **kwargs: Any) -> Any:
         import matplotlib.animation as animation
         import matplotlib.cm as cm
         import matplotlib.pyplot as plt
