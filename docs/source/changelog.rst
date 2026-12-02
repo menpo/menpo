@@ -111,9 +111,10 @@ holds the names annotations share.
 **Type annotations** (`#911`_). Every function of Menpo is annotated and ``mypy`` fails on one that
 is not. ``copy()`` and ``from_vector()`` return ``Self`` (a ``PointCloud`` copies to a ``PointCloud``),
 ``LazyList`` is generic, the feature decorators keep the type of what they are given (an ``Image`` in, an
-``Image`` out; an array in, an array out), and ``PointCloud`` takes anything array-like. Many parameters are
-still ``Any`` where the docstrings did not say more, and the methods with ``return_transform`` return ``Any``
-(an image, or an image and a transform): both are to be narrowed. Along the way:
+``Image`` out; an array in, an array out), and ``PointCloud`` takes anything array-like. The methods of ``Image`` that take
+``return_transform`` are overloaded (an image, or an image and a transform, `#913`_), and outside the viewers
+83% of the parameters and 90% of the return types are typed; the rest, and the options of the viewers, are still
+``Any``. Along the way:
 ``Landmarkable.n_dims`` is a property in the base class too, ``LandmarkManager.n_dims`` is ``None`` with no
 groups, and ``Affine.from_vector`` with a wrong number of parameters raises its ``ValueError`` (`#912`_).
 
@@ -143,6 +144,7 @@ Github Pull Requests
 - `#910`_ mypy: check inside unannotated functions, and fix what it finds (@patricksnape)
 - `#911`_ Annotate Menpo: every function has type annotations (@patricksnape)
 - `#912`_ Fix three argument slips the type checker found (@patricksnape)
+- `#913`_ Narrow the Any annotations outside the viewers (@patricksnape)
 
 .. _#886: https://github.com/menpo/menpo/pull/886
 .. _#887: https://github.com/menpo/menpo/pull/887
@@ -168,6 +170,7 @@ Github Pull Requests
 .. _#910: https://github.com/menpo/menpo/pull/910
 .. _#911: https://github.com/menpo/menpo/pull/911
 .. _#912: https://github.com/menpo/menpo/pull/912
+.. _#913: https://github.com/menpo/menpo/pull/913
 
 0.12.1 (2026/11/19)
 -------------------
