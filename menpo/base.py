@@ -767,7 +767,7 @@ class LazyList(collections_abc.Sequence[T], Copyable):
 
         # We need this delayed helper function in order to ensure that f
         # is passed the actual instantiated object and not the callable itself.
-        def delayed(delay_f: Callable[[Any], Any], delay_x: Callable[[], Any]) -> Any:
+        def delayed(delay_f: Callable[[T], U], delay_x: Callable[[], T]) -> U:
             return delay_f(delay_x())
 
         if isinstance(f, collections_abc.Iterable) and callable(f):
