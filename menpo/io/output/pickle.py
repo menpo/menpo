@@ -28,7 +28,7 @@ from typing import Any
 # pickled objects on other platforms. We do this using a context manager, so
 # don't effect the pickle behavior of these objects globally.
 #
-def _pure_path_reduce(self: Path) -> Any:
+def _pure_path_reduce(self: Path) -> tuple[Any, ...]:
     # Pickled paths should go to pure paths so pickles are
     # useful across different OSes
     return PurePath(self).__class__, tuple(self.parts)

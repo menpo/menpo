@@ -1477,7 +1477,9 @@ class MaskedImage(Image):
         )
         return copy
 
-    def build_mask_around_landmarks(self, patch_shape: Any, group: Any = None) -> Any:
+    def build_mask_around_landmarks(
+        self, patch_shape: Any, group: Any = None
+    ) -> MaskedImage:
         r"""
         Deprecated - please use the equivalent
         `constrain_mask_to_patches_around_landmarks` method.

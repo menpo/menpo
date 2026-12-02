@@ -16,7 +16,7 @@ class _UTF8Encoder(json.JSONEncoder):
             yield chunk.encode("utf8")
 
 
-def ljson_exporter(landmarks_object: Any, file_handle: Any, **kwargs: Any) -> Any:
+def ljson_exporter(landmarks_object: Any, file_handle: Any, **kwargs: Any) -> None:
     r"""
     Given a file handle to write in to (which should act like a Python `file`
     object), write out the landmark data. No value is returned.

@@ -19,6 +19,7 @@ from .tcoords import image_coords_to_tcoords, tcoords_to_image_coords
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+    from numpy.typing import NDArray
 
 
 class WithDims(Transform):
@@ -36,7 +37,7 @@ class WithDims(Transform):
     def __init__(self, dims: float | Sequence[Any]) -> None:
         self.dims = dims
 
-    def _apply(self, x: Any, **kwargs: Any) -> Any:
+    def _apply(self, x: Any, **kwargs: Any) -> NDArray[Any]:
         # if self.dims is a single number we will return an array with the
         # spatial dimension missing - always reshape to avoid this case.
         return x[:, self.dims].reshape([x.shape[0], -1]).copy()

@@ -46,7 +46,7 @@ def lm_centres_correction(centres: NDArray[Any]) -> ComposableTransform:
     return t.compose_before(s)
 
 
-def sample_mask_for_centres(mask: Any, centres: NDArray[Any]) -> Any:
+def sample_mask_for_centres(mask: Any, centres: NDArray[Any]) -> BooleanImage:
     r"""
     Sample a mask at the centres
 
@@ -90,7 +90,7 @@ def rebuild_feature_image(image: Image, f_pixels: NDArray[Any]) -> Image:
 
 def rebuild_feature_image_with_centres(
     image: Image, f_pixels: Any, centres: NDArray[Any]
-) -> Any:
+) -> Image:
     if hasattr(image, "mask"):
         mask = sample_mask_for_centres(image.mask.mask, centres)
         new_image: Image = MaskedImage(f_pixels, mask=mask, copy=False)

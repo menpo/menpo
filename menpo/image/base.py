@@ -795,7 +795,9 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         copy.pixels = self.pixels[channels]
         return copy
 
-    def as_histogram(self, keep_channels: bool = True, bins: Any = "unique") -> Any:
+    def as_histogram(
+        self, keep_channels: bool = True, bins: Any = "unique"
+    ) -> tuple[NDArray[Any], NDArray[Any]]:
         r"""
         Histogram binning of the values of this image.
 
@@ -1894,7 +1896,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         patch_centers: PointCloud,
         offset: list[Any] | tuple[Any, ...] | NDArray[Any] | None = None,
         offset_index: int | None = None,
-    ) -> Any:
+    ) -> Self:
         r"""
         Set the values of a group of patches into the correct regions of a copy
         of this image. Given an array of patches and a set of patch centers,
@@ -3658,7 +3660,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             pixels = channels_to_back(self.pixels)
         return denormalize_pixels_range(pixels, out_dtype)
 
-    def pixels_range(self) -> Any:
+    def pixels_range(self) -> tuple[Any, Any]:
         r"""
         The range of the pixel values (min and max pixel values).
 
@@ -3669,7 +3671,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         """
         return self.pixels.min(), self.pixels.max()
 
-    def rolled_channels(self) -> Any:
+    def rolled_channels(self) -> NDArray[Any]:
         r"""
         Deprecated - please use the equivalent ``pixels_with_channels_at_back`` method.
         """
@@ -3711,7 +3713,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
     def __str__(self) -> str:
         return describe(self, {"shape": self.shape, "n_channels": self.n_channels})
 
-    def has_landmarks_outside_bounds(self) -> Any:
+    def has_landmarks_outside_bounds(self) -> bool:
         """
         Indicates whether there are landmarks located outside the image bounds.
 
@@ -3990,7 +3992,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         )
 
 
-def round_image_shape(shape: Any, round: Any) -> Any:
+def round_image_shape(shape: Any, round: Any) -> tuple[int, ...]:
     if round not in ["ceil", "round", "floor"]:
         raise ValueError("round must be either ceil, round or floor")
     # Ensure that the '+' operator means concatenate tuples
