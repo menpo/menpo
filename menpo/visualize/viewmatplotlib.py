@@ -9,6 +9,8 @@ from menpo.visualize.base import Renderer
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from numpy.typing import NDArray
+
     from menpo.visualize.types import (
         Colours,
         FigureId,
@@ -993,10 +995,10 @@ class MatplotlibGraphPlotter(MatplotlibRenderer):
         self,
         figure_id: FigureId,
         new_figure: bool,
-        x_axis: Any,
-        y_axis: Any,
-        title: Any = None,
-        legend_entries: Any = None,
+        x_axis: Sequence[float] | NDArray[Any],
+        y_axis: Sequence[float] | NDArray[Any],
+        title: str | None = None,
+        legend_entries: Sequence[str] | None = None,
         x_label: Any = None,
         y_label: Any = None,
         x_axis_limits: Any = None,
