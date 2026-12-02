@@ -72,7 +72,7 @@ class Alignment(Targetable, Viewable):
         :type: :map:`PointCloud`
         """
         # Note that here we have the dependency that we are a Transform
-        return self.apply(self.source)
+        return self.apply(self.source)  # type: ignore[attr-defined]
 
     def alignment_error(self):
         r"""

@@ -305,6 +305,7 @@ class ImageViewer(object):
                 use_subplots = False
         elif channels != "all":
             if isinstance(channels, Iterable):
+                channels = list(channels)
                 if len(channels) == 1:
                     pixels = pixels[channels[0], ...]
                     use_subplots = False
@@ -1636,6 +1637,6 @@ def plot_gaussian_ellipses(
             style=axes_font_style,
             family=axes_font_name,
         )
-        text.set_font_properties(font)
+        text.set_fontproperties(font)
 
     return renderer

@@ -28,7 +28,7 @@ def curves_from_edges(edges, n_points):
         For each curve, the indices of its points in order and whether it is a
         loop.
     """
-    neighbours = [set() for _ in range(n_points)]
+    neighbours: list[set[int]] = [set() for _ in range(n_points)]
     for a, b in np.asarray(edges, dtype=int).reshape(-1, 2):
         if a != b:
             neighbours[a].add(int(b))

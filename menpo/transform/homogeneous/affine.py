@@ -393,4 +393,4 @@ class DiscreteAffine(object):
         transform : :class:`DiscreteAffine`
             Deep copy of `self`.
         """
-        return [self.copy()]
+        return [self.copy()]  # type: ignore[attr-defined]

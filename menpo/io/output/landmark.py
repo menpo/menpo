@@ -1,5 +1,6 @@
 import itertools
 import json
+from typing import Any
 
 import numpy as np
 
@@ -36,7 +37,7 @@ def ljson_exporter(landmarks_object, file_handle, **kwargs):
         landmark_dict = landmarks_object
 
     # Add version string
-    ljson = {"version": 3}
+    ljson: dict[str, Any] = {"version": 3}
     groups = {}
     for key, pointcloud in landmark_dict.items():
         lg_json = pointcloud.tojson()

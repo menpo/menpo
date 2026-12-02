@@ -201,9 +201,9 @@ def print_progress(
         bar_length = 20
     n = n_items if n_items is not None else len(iterable)
 
-    timings = deque([], 100)
+    timings: deque[float] = deque([], 100)
     time1 = time()
-    last_update_time = 0
+    last_update_time = 0.0
     for i, x in enumerate(iterable, 1 + offset):
         yield x
         time2 = time()

@@ -57,4 +57,5 @@ class VInvertible(Invertible):
         pseudoinverse_vector : ``(n_parameters,)`` `ndarray`
             The pseudoinverse of the vector provided
         """
-        return self.from_vector(vector).pseudoinverse().as_vector()
+        # from_vector comes from the Vectorizable this is mixed into
+        return self.from_vector(vector).pseudoinverse().as_vector()  # type: ignore[attr-defined]

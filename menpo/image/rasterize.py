@@ -42,6 +42,7 @@ def check_param(n, types, param_name, param):
         raise ValueError(error_msg)
 
     # Must be an iterable object
+    param = list(param)
     len_param = len(param)
     isinstance_all_in_param = all(isinstance(p, types) for p in param)
 
@@ -103,7 +104,7 @@ def _rasterize_matplotlib(
         # Make sure the layout is tight so that the image is of the original size
         f.tight_layout(pad=0)
         # Get the pixels directly from the canvas buffer which is fast
-        c_buffer, shape = f.canvas.print_to_buffer()
+        c_buffer, shape = f.canvas.print_to_buffer()  # type: ignore[attr-defined]  # Agg canvas
         # Turn buffer into numpy array and reshape to image
         shape = shape[::-1] + (-1,)
         pixels_buffer = np.frombuffer(c_buffer, dtype=np.uint8).reshape(shape)
