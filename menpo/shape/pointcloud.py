@@ -1,3 +1,13 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any, Self
+
+if TYPE_CHECKING:
+    from numpy.typing import ArrayLike, NDArray
+
+    from menpo._typing import Coordinates
+    from menpo.image.base import Image
+    from menpo.shape.graph import PointDirectedGraph
 import collections.abc as collections_abc
 import numbers
 import warnings
@@ -13,7 +23,9 @@ from menpo.transform import WithDims
 from .base import Shape
 
 
-def bounding_box(closest_to_origin, opposite_corner):
+def bounding_box(
+    closest_to_origin: Coordinates, opposite_corner: Coordinates
+) -> PointDirectedGraph:
     r"""
     Return a bounding box from two corner points as a directed graph.
     The the first point (0) should be nearest the origin.
@@ -73,7 +85,10 @@ def bounding_box(closest_to_origin, opposite_corner):
     return PointDirectedGraph(box, adjacency_matrix, copy=False)
 
 
-def bounding_cuboid(near_closest_to_origin, far_opposite_corner):
+def bounding_cuboid(
+    near_closest_to_origin: Coordinates,
+    far_opposite_corner: Coordinates,
+) -> PointDirectedGraph:
     r"""
     Return a bounding cuboid from the near closest and far opposite
     corners as a directed graph.
@@ -156,21 +171,24 @@ class PointCloud(Shape):
         In general this should only be used if you know what you are doing.
     """
 
-    def __init__(self, points, copy=True):
+    def __init__(self, points: ArrayLike, copy: bool = True) -> None:
         super(PointCloud, self).__init__()
+        array = np.asarray(points)
         if not copy:
-            if not points.flags.c_contiguous:
+            if not array.flags.c_contiguous:
                 warn(
                     "The copy flag was NOT honoured. A copy HAS been made. "
                     "Please ensure the data you pass is C-contiguous."
                 )
-                points = np.array(points, copy=True, order="C")
+                array = np.array(array, copy=True, order="C")
         else:
-            points = np.array(points, copy=True, order="C")
-        self.points = points
+            array = np.array(array, copy=True, order="C")
+        self.points: NDArray[Any] = array
 
     @classmethod
-    def init_2d_grid(cls, shape, spacing=None):
+    def init_2d_grid(
+        cls, shape: tuple[int, ...], spacing: int | tuple[int, ...] | None = None
+    ) -> Self:
         r"""
         Create a pointcloud that exists on a regular 2D grid. The first
         dimension is the number of rows in the grid and the second dimension
@@ -223,7 +241,7 @@ class PointCloud(Shape):
         return cls(points, copy=False)
 
     @classmethod
-    def init_from_depth_image(cls, depth_image):
+    def init_from_depth_image(cls, depth_image: Image) -> Self:
         r"""
         Return a 3D point cloud from the given depth image. The depth image
         is assumed to represent height/depth values and the XY coordinates
@@ -245,7 +263,7 @@ class PointCloud(Shape):
         """
         from menpo.image import MaskedImage
 
-        new_pcloud = cls.init_2d_grid(depth_image.shape)
+        new_pcloud: PointCloud = cls.init_2d_grid(depth_image.shape)
         if isinstance(depth_image, MaskedImage):
             new_pcloud = new_pcloud.from_mask(depth_image.mask.as_vector())
         return cls(
@@ -253,7 +271,7 @@ class PointCloud(Shape):
             copy=False,
         )
 
-    def with_dims(self, dims):
+    def with_dims(self, dims: Any) -> Any:
         r"""
         Return a copy of this shape with only particular dimensions retained.
 
@@ -271,7 +289,7 @@ class PointCloud(Shape):
         return WithDims(dims).apply(self)
 
     @property
-    def lms(self):
+    def lms(self) -> Any:
         """Deprecated.
         Maintained for compatibility, will be removed in a future version.
         Returns a copy of this object, which previously would have held
@@ -292,7 +310,7 @@ class PointCloud(Shape):
         return self.copy()
 
     @property
-    def n_points(self):
+    def n_points(self) -> int:
         r"""
         The number of points in the pointcloud.
 
@@ -301,7 +319,7 @@ class PointCloud(Shape):
         return self.points.shape[0]
 
     @property
-    def n_dims(self):
+    def n_dims(self) -> int:
         r"""
         The number of dimensions in the pointcloud.
 
@@ -309,7 +327,7 @@ class PointCloud(Shape):
         """
         return self.points.shape[1]
 
-    def h_points(self):
+    def h_points(self) -> Any:
         r"""
         Convert poincloud to a homogeneous array: ``(n_dims + 1, n_points)``
 
@@ -319,7 +337,7 @@ class PointCloud(Shape):
             (self.points.T, np.ones(self.n_points, dtype=self.points.dtype)[None, :])
         )
 
-    def centre(self):
+    def centre(self) -> NDArray[Any]:
         r"""
         The mean of all the points in this PointCloud (centre of mass).
 
@@ -330,7 +348,7 @@ class PointCloud(Shape):
         """
         return np.mean(self.points, axis=0)
 
-    def centre_of_bounds(self):
+    def centre_of_bounds(self) -> NDArray[Any]:
         r"""
         The centre of the absolute bounds of this PointCloud. Contrast with
         :meth:`centre`, which is the mean point position.
@@ -343,7 +361,7 @@ class PointCloud(Shape):
         min_b, max_b = self.bounds()
         return (min_b + max_b) / 2.0
 
-    def _as_vector(self):
+    def _as_vector(self) -> NDArray[Any]:
         r"""
         Returns a flattened representation of the pointcloud.
         Note that the flattened representation is of the form
@@ -356,7 +374,7 @@ class PointCloud(Shape):
         """
         return self.points.ravel()
 
-    def tojson(self):
+    def tojson(self) -> dict[str, Any]:
         r"""
         Convert this :map:`PointCloud` to a dictionary representation suitable
         for inclusion in the LJSON landmark format.
@@ -368,7 +386,7 @@ class PointCloud(Shape):
         """
         return {"labels": [], "landmarks": {"points": self.points.tolist()}}
 
-    def _from_vector_inplace(self, vector):
+    def _from_vector_inplace(self, vector: NDArray[Any]) -> None:
         r"""
         Updates the points of this PointCloud in-place with the reshaped points
         from the provided vector. Note that the vector should have the form
@@ -381,10 +399,10 @@ class PointCloud(Shape):
         """
         self.points = vector.reshape([-1, self.n_dims])
 
-    def __str__(self):
+    def __str__(self) -> str:
         return describe(self, {"n_points": self.n_points, "n_dims": self.n_dims})
 
-    def as_pointcloud(self, copy=True):
+    def as_pointcloud(self, copy: bool = True) -> PointCloud:
         r"""
         Convert this shape to a plain :map:`PointCloud` with the same points,
         dropping whatever else it is (the triangles of a mesh, the edges of a
@@ -407,7 +425,7 @@ class PointCloud(Shape):
         """
         return copy_landmarks_and_path(self, PointCloud(self.points, copy=copy))
 
-    def bounds(self, boundary=0):
+    def bounds(self, boundary: float = 0) -> tuple[NDArray[Any], NDArray[Any]]:
         r"""
         The minimum to maximum extent of the PointCloud. An optional boundary
         argument can be provided to expand the bounds by a constant margin.
@@ -432,7 +450,7 @@ class PointCloud(Shape):
         max_b = np.max(self.points, axis=0) + boundary
         return min_b, max_b
 
-    def range(self, boundary=0):
+    def range(self, boundary: float = 0) -> NDArray[Any]:
         r"""
         The range of the extent of the PointCloud.
 
@@ -451,7 +469,7 @@ class PointCloud(Shape):
         min_b, max_b = self.bounds(boundary)
         return max_b - min_b
 
-    def bounding_box(self):
+    def bounding_box(self) -> PointDirectedGraph:
         r"""
         Return a bounding box from two corner points as a directed graph.
         In the case of a 2D pointcloud, first point (0) should be nearest the
@@ -491,41 +509,40 @@ class PointCloud(Shape):
         min_p, max_p = self.bounds()
         if self.n_dims == 2:
             return bounding_box(min_p, max_p)
-        elif self.n_dims == 3:
-            return bounding_cuboid(min_p, max_p)
+        return bounding_cuboid(min_p, max_p)
 
     def _view_2d(
         self,
-        figure_id=None,
-        new_figure=False,
-        image_view=True,
-        render_markers=True,
-        marker_style="o",
-        marker_size=5,
-        marker_face_colour="r",
-        marker_edge_colour="k",
-        marker_edge_width=1.0,
-        render_numbering=False,
-        numbers_horizontal_align="center",
-        numbers_vertical_align="bottom",
-        numbers_font_name="sans-serif",
-        numbers_font_size=10,
-        numbers_font_style="normal",
-        numbers_font_weight="normal",
-        numbers_font_colour="k",
-        render_axes=True,
-        axes_font_name="sans-serif",
-        axes_font_size=10,
-        axes_font_style="normal",
-        axes_font_weight="normal",
-        axes_x_limits=None,
-        axes_y_limits=None,
-        axes_x_ticks=None,
-        axes_y_ticks=None,
-        figure_size=(7, 7),
-        label=None,
-        **kwargs,
-    ):
+        figure_id: Any = None,
+        new_figure: Any = False,
+        image_view: Any = True,
+        render_markers: Any = True,
+        marker_style: Any = "o",
+        marker_size: Any = 5,
+        marker_face_colour: Any = "r",
+        marker_edge_colour: Any = "k",
+        marker_edge_width: Any = 1.0,
+        render_numbering: Any = False,
+        numbers_horizontal_align: Any = "center",
+        numbers_vertical_align: Any = "bottom",
+        numbers_font_name: Any = "sans-serif",
+        numbers_font_size: Any = 10,
+        numbers_font_style: Any = "normal",
+        numbers_font_weight: Any = "normal",
+        numbers_font_colour: Any = "k",
+        render_axes: Any = True,
+        axes_font_name: Any = "sans-serif",
+        axes_font_size: Any = 10,
+        axes_font_style: Any = "normal",
+        axes_font_weight: Any = "normal",
+        axes_x_limits: Any = None,
+        axes_y_limits: Any = None,
+        axes_x_ticks: Any = None,
+        axes_y_ticks: Any = None,
+        figure_size: Any = (7, 7),
+        label: Any = None,
+        **kwargs: Any,
+    ) -> object:
         r"""
         Visualization of the PointCloud in 2D.
 
@@ -680,64 +697,64 @@ class PointCloud(Shape):
 
     def _view_landmarks_2d(
         self,
-        group=None,
-        with_labels=None,
-        without_labels=None,
-        figure_id=None,
-        new_figure=False,
-        image_view=True,
-        render_markers=True,
-        marker_style="s",
-        marker_size=7,
-        marker_face_colour="k",
-        marker_edge_colour="k",
-        marker_edge_width=1.0,
-        render_lines_lms=True,
-        line_colour_lms=None,
-        line_style_lms="-",
-        line_width_lms=1,
-        render_markers_lms=True,
-        marker_style_lms="o",
-        marker_size_lms=5,
-        marker_face_colour_lms=None,
-        marker_edge_colour_lms=None,
-        marker_edge_width_lms=1.0,
-        render_numbering=False,
-        numbers_horizontal_align="center",
-        numbers_vertical_align="bottom",
-        numbers_font_name="sans-serif",
-        numbers_font_size=10,
-        numbers_font_style="normal",
-        numbers_font_weight="normal",
-        numbers_font_colour="k",
-        render_legend=False,
-        legend_title="",
-        legend_font_name="sans-serif",
-        legend_font_style="normal",
-        legend_font_size=10,
-        legend_font_weight="normal",
-        legend_marker_scale=None,
-        legend_location=2,
-        legend_bbox_to_anchor=(1.05, 1.0),
-        legend_border_axes_pad=None,
-        legend_n_columns=1,
-        legend_horizontal_spacing=None,
-        legend_vertical_spacing=None,
-        legend_border=True,
-        legend_border_padding=None,
-        legend_shadow=False,
-        legend_rounded_corners=False,
-        render_axes=False,
-        axes_font_name="sans-serif",
-        axes_font_size=10,
-        axes_font_style="normal",
-        axes_font_weight="normal",
-        axes_x_limits=None,
-        axes_y_limits=None,
-        axes_x_ticks=None,
-        axes_y_ticks=None,
-        figure_size=(7, 7),
-    ):
+        group: Any = None,
+        with_labels: None | str | list[str] = None,
+        without_labels: None | str | list[str] = None,
+        figure_id: object | None = None,
+        new_figure: bool = False,
+        image_view: bool = True,
+        render_markers: bool = True,
+        marker_style: Any = "s",
+        marker_size: int = 7,
+        marker_face_colour: Any = "k",
+        marker_edge_colour: Any = "k",
+        marker_edge_width: float = 1.0,
+        render_lines_lms: bool = True,
+        line_colour_lms: Any = None,
+        line_style_lms: str = "-",
+        line_width_lms: float = 1,
+        render_markers_lms: Any = True,
+        marker_style_lms: Any = "o",
+        marker_size_lms: Any = 5,
+        marker_face_colour_lms: Any = None,
+        marker_edge_colour_lms: Any = None,
+        marker_edge_width_lms: Any = 1.0,
+        render_numbering: bool = False,
+        numbers_horizontal_align: str = "center",
+        numbers_vertical_align: str = "bottom",
+        numbers_font_name: Any = "sans-serif",
+        numbers_font_size: int = 10,
+        numbers_font_style: str = "normal",
+        numbers_font_weight: Any = "normal",
+        numbers_font_colour: Any = "k",
+        render_legend: bool = False,
+        legend_title: str = "",
+        legend_font_name: Any = "sans-serif",
+        legend_font_style: str = "normal",
+        legend_font_size: int = 10,
+        legend_font_weight: Any = "normal",
+        legend_marker_scale: float | None = None,
+        legend_location: int = 2,
+        legend_bbox_to_anchor: tuple[float, float] = (1.05, 1.0),
+        legend_border_axes_pad: float | None = None,
+        legend_n_columns: int = 1,
+        legend_horizontal_spacing: float | None = None,
+        legend_vertical_spacing: float | None = None,
+        legend_border: bool = True,
+        legend_border_padding: float | None = None,
+        legend_shadow: bool = False,
+        legend_rounded_corners: bool = False,
+        render_axes: bool = False,
+        axes_font_name: Any = "sans-serif",
+        axes_font_size: int = 10,
+        axes_font_style: str = "normal",
+        axes_font_weight: Any = "normal",
+        axes_x_limits: float | tuple[float, float] | None = None,
+        axes_y_limits: tuple[float, float] | None = None,
+        axes_x_ticks: list[Any] | tuple[Any, ...] | None = None,
+        axes_y_ticks: list[Any] | tuple[Any, ...] | None = None,
+        figure_size: tuple[float, float] | None = (7, 7),
+    ) -> Any:
         """
         Visualize the landmarks. This method will appear on the `PointCloud` as
         ``view_landmarks``.
@@ -1034,20 +1051,20 @@ class PointCloud(Shape):
 
     def _view_3d(
         self,
-        figure_id=None,
-        new_figure=True,
-        render_markers=True,
-        marker_style="sphere",
-        marker_size=None,
-        marker_colour="r",
-        marker_resolution=8,
-        step=None,
-        alpha=1.0,
-        render_numbering=False,
-        numbers_colour="k",
-        numbers_size=None,
-        **kwargs,
-    ):
+        figure_id: object | None = None,
+        new_figure: bool = True,
+        render_markers: bool = True,
+        marker_style: str = "sphere",
+        marker_size: float | None = None,
+        marker_colour: Any = "r",
+        marker_resolution: int = 8,
+        step: int | None = None,
+        alpha: float = 1.0,
+        render_numbering: bool = False,
+        numbers_colour: Any = "k",
+        numbers_size: float | None = None,
+        **kwargs: Any,
+    ) -> Any:
         r"""
         Visualization of the PointCloud in 3D.
 
@@ -1135,25 +1152,25 @@ class PointCloud(Shape):
 
     def _view_landmarks_3d(
         self,
-        group=None,
-        with_labels=None,
-        without_labels=None,
-        figure_id=None,
-        new_figure=True,
-        render_lines=True,
-        line_colour=None,
-        line_width=4,
-        render_markers=True,
-        marker_style="sphere",
-        marker_size=None,
-        marker_colour=None,
-        marker_resolution=8,
-        step=None,
-        alpha=1.0,
-        render_numbering=False,
-        numbers_colour="k",
-        numbers_size=None,
-    ):
+        group: Any = None,
+        with_labels: None | str | list[str] = None,
+        without_labels: None | str | list[str] = None,
+        figure_id: object | None = None,
+        new_figure: bool = True,
+        render_lines: bool = True,
+        line_colour: Any = None,
+        line_width: float = 4,
+        render_markers: bool = True,
+        marker_style: str = "sphere",
+        marker_size: float | None = None,
+        marker_colour: Any = None,
+        marker_resolution: int = 8,
+        step: int | None = None,
+        alpha: float = 1.0,
+        render_numbering: bool = False,
+        numbers_colour: Any = "k",
+        numbers_size: float | None = None,
+    ) -> Any:
         r"""
         Visualization of the PointCloud landmarks in 3D.
 
@@ -1269,11 +1286,11 @@ class PointCloud(Shape):
 
         return landmark_view
 
-    def _transform_self_inplace(self, transform):
+    def _transform_self_inplace(self, transform: Any) -> Any:
         self.points = transform(self.points)
         return self
 
-    def distance_to(self, pointcloud, **kwargs):
+    def distance_to(self, pointcloud: PointCloud, **kwargs: Any) -> NDArray[Any]:
         r"""
         Returns a distance matrix between this PointCloud and another.
         By default the Euclidean distance is calculated - see
@@ -1298,7 +1315,7 @@ class PointCloud(Shape):
             raise ValueError("The two PointClouds must be of the same dimensionality.")
         return cdist(self.points, pointcloud.points, **kwargs)
 
-    def norm(self, **kwargs):
+    def norm(self, **kwargs: Any) -> float:
         r"""
         Returns the norm of this PointCloud. This is a translation and
         rotation invariant measure of the point cloud's intrinsic size - in
@@ -1314,7 +1331,7 @@ class PointCloud(Shape):
         """
         return np.linalg.norm(self.points - self.centre(), **kwargs)
 
-    def from_mask(self, mask):
+    def from_mask(self, mask: NDArray[Any]) -> PointCloud:
         """
         A 1D boolean array with the same number of elements as the number of
         points in the PointCloud. This is then broadcast across the dimensions
@@ -1345,7 +1362,7 @@ class PointCloud(Shape):
         pc.points = pc.points[mask, :]
         return pc
 
-    def constrain_to_bounds(self, bounds):
+    def constrain_to_bounds(self, bounds: Any) -> PointCloud:
         r"""
         Returns a copy of this PointCloud, constrained to lie exactly within
         the given bounds. Any points outside the bounds will be 'snapped'
