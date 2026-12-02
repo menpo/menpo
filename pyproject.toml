@@ -67,7 +67,7 @@ warn_unused_ignores = true
 
 [[tool.mypy.overrides]]
 # modules that are fully annotated: a new function without annotations fails the check
-module = ["menpo.base", "menpo._typing"]
+module = ["menpo.base", "menpo._typing", "menpo.shape.pointcloud"]
 disallow_untyped_defs = true
 disallow_incomplete_defs = true
 
