@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 import numpy as np
 
@@ -9,6 +9,7 @@ from menpo.visualize.base import Viewable
 
 if TYPE_CHECKING:
     from menpo.shape.pointcloud import PointCloud
+    from menpo.transform.base import Transform
 
 
 class Alignment(Targetable, Viewable):
@@ -79,7 +80,7 @@ class Alignment(Targetable, Viewable):
         :type: :map:`PointCloud`
         """
         # Note that here we have the dependency that we are a Transform
-        return self.apply(self.source)  # type: ignore[attr-defined]
+        return cast(Transform, self).apply(self.source)
 
     def alignment_error(self) -> float:
         r"""

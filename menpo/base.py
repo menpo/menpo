@@ -16,6 +16,7 @@ if TYPE_CHECKING:
 
     from numpy.typing import NDArray
 
+    from menpo.landmark.base import Landmarkable
     from menpo.shape import PointCloud
 
 T = TypeVar("T")
@@ -895,7 +896,7 @@ def partial_doc(func: Callable[..., T], *args: Any, **kwargs: Any) -> partial[T]
     return p
 
 
-def copy_landmarks_and_path(source: Any, target: T) -> T:
+def copy_landmarks_and_path(source: Landmarkable, target: T) -> T:
     r"""
     Transfers over the landmarks and path, if any, from one object to another.
     This should be called in conversion and copy functions.
@@ -915,7 +916,7 @@ def copy_landmarks_and_path(source: Any, target: T) -> T:
         The updated target.
     """
     if source.has_landmarks:
-        target.landmarks = source.landmarks  # type: ignore[attr-defined]  # a Landmarkable
+        cast(Landmarkable, target).landmarks = source.landmarks
     if hasattr(source, "path"):
-        target.path = source.path  # type: ignore[attr-defined]  # set by the importers
+        setattr(target, "path", getattr(source, "path"))  # set by the importers
     return target

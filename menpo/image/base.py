@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Iterable, Literal, Optional, Self, overload
+from typing import TYPE_CHECKING, Any, Iterable, Literal, Optional, Self, cast, overload
 from warnings import warn
 
 import numpy as np
@@ -48,10 +48,16 @@ if TYPE_CHECKING:
     from menpo.image.masked import MaskedImage
     from menpo.transform.base import Transform
     from menpo.transform.base.composable import ComposableTransform
+    from menpo.transform.base.invertible import Invertible
     from menpo.transform.homogeneous.similarity import Similarity
 
 # Cache the greyscale luminosity coefficients as they are invariant.
 _greyscale_luminosity_coef: Optional[np.ndarray] = None
+
+
+def _pseudoinverse(transform: Transform) -> Transform:
+    """The pseudoinverse of a transform that is Invertible (every one an image is warped with is)."""
+    return cast("Transform", cast("Invertible", transform).pseudoinverse())
 
 
 class ImageBoundaryError(ValueError):
@@ -2142,9 +2148,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         warped_image = self._build_warp_to_mask(template_mask, sampled)
         if warp_landmarks and self.has_landmarks:
             warped_image.landmarks = self.landmarks
-            transform.pseudoinverse()._apply_inplace(  # type: ignore[attr-defined]  # an Invertible transform
-                warped_image.landmarks
-            )
+            _pseudoinverse(transform)._apply_inplace(warped_image.landmarks)
         if hasattr(self, "path"):
             warped_image.path = self.path
         # optionally return the transform
@@ -3312,7 +3316,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         # Warp image
         return self.warp_to_shape(
             shape,
-            applied_transform.pseudoinverse(),  # type: ignore[attr-defined]  # an Invertible transform
+            _pseudoinverse(applied_transform),
             order=order,
             warp_landmarks=warp_landmarks,
             mode=mode,
@@ -3424,7 +3428,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         # Warp image
         return self.warp_to_shape(
             self.shape,
-            trans.pseudoinverse(),  # type: ignore[attr-defined]  # an Invertible transform
+            _pseudoinverse(trans),
             mode="nearest",
             order=order,
             warp_landmarks=warp_landmarks,
