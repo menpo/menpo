@@ -136,7 +136,7 @@ class ThinPlateSplines(Alignment, Transform, Invertible):
         return f_affine + f_affine_free
 
     @property
-    def has_true_inverse(self) -> Any:
+    def has_true_inverse(self) -> bool:
         r"""
         :type: ``False``
         """

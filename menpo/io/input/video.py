@@ -16,6 +16,8 @@ from menpo.image.base import normalize_pixels_range
 from ..utils import _call_subprocess
 
 if TYPE_CHECKING:
+    from typing import IO
+
     from numpy.typing import NDArray
 
 _FFMPEG_CMD = lambda: str(Path(os.environ.get("MENPO_FFMPEG_CMD", "ffmpeg")))
@@ -230,7 +232,7 @@ class FFMpegVideoReader(object):
 
         return self._read_one_frame()
 
-    def _stdout(self) -> Any:
+    def _stdout(self) -> IO[bytes]:
         r"""
         The output of the opened pipe.
         """

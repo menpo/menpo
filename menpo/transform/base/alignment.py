@@ -72,7 +72,7 @@ class Alignment(Targetable, Viewable):
         """
         return self._source
 
-    def aligned_source(self) -> Any:
+    def aligned_source(self) -> PointCloud:
         r"""
         The result of applying ``self`` to :attr:`source`
 

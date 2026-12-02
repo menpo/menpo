@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 # can not change it and is not changed by it.
 
 
-def _read_only(array: Any) -> Any:
+def _read_only(array: Any) -> NDArray[Any]:
     # A view of `array` that can not be written to: for handing out the memory of
     # a model (or sharing it with another model) without it being changed by
     # accident. The array itself is untouched.

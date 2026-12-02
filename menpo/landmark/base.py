@@ -9,6 +9,8 @@ from menpo.base import Copyable, describe
 from menpo.transform.base import Transformable
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from menpo.shape.labelled import LabelledPointUndirectedGraph
     from menpo.shape.pointcloud import PointCloud
     from menpo.transform.base import Transform
@@ -140,7 +142,7 @@ class LandmarkManager(MutableMapping, Transformable):
             new._landmark_groups[k] = v.copy()
         return new
 
-    def __iter__(self) -> Any:
+    def __iter__(self) -> Iterator[str]:
         """
         Iterate over the internal landmark group dictionary.
         """
@@ -236,7 +238,7 @@ class LandmarkManager(MutableMapping, Transformable):
 
         self.__dict__ = state
 
-    def _ipython_key_completions_(self) -> Any:
+    def _ipython_key_completions_(self) -> list[str]:
         # Opt in to IPython tab completion - see
         # https://github.com/ipython/ipython/blob/5.2.2/docs/source/config/integrating.rst
         return list(self)
@@ -270,7 +272,7 @@ class LandmarkManager(MutableMapping, Transformable):
         # is a generator in Python 3
         return list(self._landmark_groups.keys())
 
-    def keys_matching(self, glob_pattern: str) -> Any:
+    def keys_matching(self, glob_pattern: str) -> Iterator[str]:
         r"""
         Yield only landmark group names (keys) matching a given glob.
 
@@ -286,7 +288,7 @@ class LandmarkManager(MutableMapping, Transformable):
         for key in fnmatch.filter(self.keys(), glob_pattern):
             yield key
 
-    def items_matching(self, glob_pattern: str) -> Any:
+    def items_matching(self, glob_pattern: str) -> Iterator[tuple[str, Any]]:
         r"""
         Yield only items ``(group, PointCloud)`` where the key matches a
         given glob.

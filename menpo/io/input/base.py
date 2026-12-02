@@ -27,7 +27,7 @@ from .extensions import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Iterable, Mapping, Sequence
 
     from menpo.image.base import Image
     from menpo.image.boolean import BooleanImage
@@ -197,21 +197,21 @@ _menpo_import_builtin_asset = partial_doc(
 )
 
 
-def image_paths(pattern: Path | str) -> Any:
+def image_paths(pattern: Path | str) -> Iterable[Path]:
     r"""
     Return image filepaths that Menpo can import that match the glob pattern.
     """
     return glob_with_suffix(pattern, image_types)
 
 
-def video_paths(pattern: str) -> Any:
+def video_paths(pattern: str) -> Iterable[Path]:
     r"""
     Return video filepaths that Menpo can import that match the glob pattern.
     """
     return glob_with_suffix(pattern, ffmpeg_video_types)
 
 
-def landmark_file_paths(pattern: Path) -> Any:
+def landmark_file_paths(pattern: Path) -> Iterable[Path]:
     r"""
     Return landmark file filepaths that Menpo can import that match the glob
     pattern.
@@ -219,7 +219,7 @@ def landmark_file_paths(pattern: Path) -> Any:
     return glob_with_suffix(pattern, image_landmark_types)
 
 
-def pickle_paths(pattern: Path | str) -> Any:
+def pickle_paths(pattern: Path | str) -> Iterable[Path]:
     r"""
     Return pickle filepaths that Menpo can import that match the glob
     pattern.

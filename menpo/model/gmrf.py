@@ -1032,7 +1032,7 @@ class GMRFVectorModel(object):
             data = np.array(data)[:n_samples]
         return data, n_samples
 
-    def mean(self) -> Any:
+    def mean(self) -> NDArray[Any]:
         r"""
         Return the mean of the model. For this model, returns the same result
         as ``mean_vector``.
@@ -1118,7 +1118,7 @@ class GMRFVectorModel(object):
         samples: NDArray[Any],
         subtract_mean: bool = True,
         square_root: bool = False,
-    ) -> Any:
+    ) -> NDArray[Any]:
         r"""
         Compute the mahalanobis distance given a sample :math:`\mathbf{x}` or an
         array of samples :math:`\mathbf{X}`, i.e.
@@ -1146,7 +1146,7 @@ class GMRFVectorModel(object):
 
     def _mahalanobis_distance(
         self, samples: Any, subtract_mean: Any, square_root: Any
-    ) -> Any:
+    ) -> NDArray[Any]:
         # we assume that samples is an ndarray of n_samples x n_features
 
         # create data matrix
