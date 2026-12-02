@@ -61,7 +61,7 @@ class Similarity(Affine):
             String representation of transform.
         """
         header = "Similarity decomposing into:"
-        list_str = [t._transform_str() for t in self.decompose()]  # type: ignore[attr-defined]
+        list_str = [t._transform_str() for t in self.decompose()]
         return header + reduce(lambda x, y: x + "\n" + "  " + y, list_str, "  ")
 
     @property

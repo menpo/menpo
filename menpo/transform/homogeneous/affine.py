@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from functools import reduce
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Self
 
 import numpy as np
 
@@ -180,7 +180,7 @@ class Affine(Homogeneous):
             String representation of transform.
         """
         header = "Affine decomposing into:"
-        list_str = [t._transform_str() for t in self.decompose()]  # type: ignore[attr-defined]
+        list_str = [t._transform_str() for t in self.decompose()]
         return header + reduce(lambda x, y: x + "\n" + "  " + y, list_str, "  ")
 
     def _apply(self, x: NDArray[Any], **kwargs: Any) -> NDArray[Any]:
@@ -399,6 +399,11 @@ class DiscreteAffine(object):
     `decompose()` behavior.
     """
 
+    if TYPE_CHECKING:
+        # the Transform this is mixed into has these
+        def copy(self) -> Self: ...
+        def _transform_str(self) -> str: ...
+
     def decompose(self) -> list[Any]:
         r"""
         A :class:`DiscreteAffine` is already maximally decomposed -
@@ -409,4 +414,4 @@ class DiscreteAffine(object):
         transform : :class:`DiscreteAffine`
             Deep copy of `self`.
         """
-        return [self.copy()]  # type: ignore[attr-defined]
+        return [self.copy()]

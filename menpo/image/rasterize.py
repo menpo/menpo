@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 import collections.abc
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 import numpy as np
 
 from menpo.image import Image
 from menpo.shape import TriMesh
+
+if TYPE_CHECKING:
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
 
 
 def check_param(n: int, types: Any, param_name: str, param: object) -> Any:
@@ -107,7 +110,7 @@ def _rasterize_matplotlib(
         # Make sure the layout is tight so that the image is of the original size
         f.tight_layout(pad=0)
         # Get the pixels directly from the canvas buffer which is fast
-        c_buffer, shape = f.canvas.print_to_buffer()  # type: ignore[attr-defined]  # Agg canvas
+        c_buffer, shape = cast("FigureCanvasAgg", f.canvas).print_to_buffer()
         # Turn buffer into numpy array and reshape to image
         shape = shape[::-1] + (-1,)
         pixels_buffer = np.frombuffer(c_buffer, dtype=np.uint8).reshape(shape)
