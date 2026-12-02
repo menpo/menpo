@@ -1,9 +1,17 @@
+from __future__ import annotations
+
 import sys
 from collections import deque
 from time import time
+from typing import Any
 
 
-def progress_bar_str(percentage, bar_length=20, bar_marker="=", show_bar=True):
+def progress_bar_str(
+    percentage: float,
+    bar_length: int = 20,
+    bar_marker: str = "=",
+    show_bar: bool = True,
+) -> str:
     r"""
     Returns an `str` of the specified progress percentage. The percentage is
     represented either in the form of a progress bar or in the form of a
@@ -69,7 +77,7 @@ def progress_bar_str(percentage, bar_length=20, bar_marker="=", show_bar=True):
         return "%d%%" % (percentage * 100)
 
 
-def print_dynamic(str_to_print):
+def print_dynamic(str_to_print: str) -> None:
     r"""
     Prints dynamically the provided `str`, i.e. the `str` is printed and then
     the buffer gets flushed.
@@ -83,7 +91,7 @@ def print_dynamic(str_to_print):
     sys.stdout.flush()
 
 
-def bytes_str(num):
+def bytes_str(num: float) -> str:
     r"""
     Converts bytes to a human readable format. For example: ::
 
@@ -109,7 +117,7 @@ def bytes_str(num):
     return "{0:3.2f} {1:s}".format(num, "TB")
 
 
-def _eta_str(seconds):
+def _eta_str(seconds: Any) -> Any:
     # hours:minutes:seconds. Not through datetime: utcfromtimestamp is deprecated, and
     # a datetime shows 25 hours as 01:00:00. A negative time (more items than
     # n_items said) is 0.
@@ -119,16 +127,16 @@ def _eta_str(seconds):
 
 
 def print_progress(
-    iterable,
-    prefix="",
-    n_items=None,
-    offset=0,
-    show_bar=True,
-    show_count=True,
-    show_eta=True,
-    end_with_newline=True,
-    min_seconds_between_updates=0.1,
-):
+    iterable: Any,
+    prefix: str = "",
+    n_items: int | None = None,
+    offset: int = 0,
+    show_bar: bool = True,
+    show_count: bool = True,
+    show_eta: bool = True,
+    end_with_newline: bool = True,
+    min_seconds_between_updates: float = 0.1,
+) -> Any:
     r"""
     Print the remaining time needed to compute over an iterable.
 

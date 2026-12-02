@@ -1,7 +1,11 @@
+from __future__ import annotations
+
 import itertools
 import json
 import warnings
 from collections import OrderedDict, namedtuple
+from pathlib import Path
+from typing import Any
 
 import numpy as np
 from scipy.sparse import csr_matrix
@@ -23,7 +27,7 @@ ASFPath = namedtuple(
 )
 
 
-def asf_importer(filepath, asset=None, **kwargs):
+def asf_importer(filepath: Path, asset: Any = None, **kwargs: Any) -> Any:
     r"""
     Importer for the ASF file format.
 
@@ -60,10 +64,10 @@ def asf_importer(filepath, asset=None, **kwargs):
     .. [1] http://www2.imm.dtu.dk/~aam/datasets/datasets.html
     """
     with filepath.open("r") as f:
-        landmarks = f.read()
+        text = f.read()
 
     # Remove comments and blank lines
-    landmarks = [l for l in landmarks.splitlines() if (l.rstrip() and not "#" in l)]
+    landmarks = [l for l in text.splitlines() if (l.rstrip() and not "#" in l)]
 
     # Pop the front of the list for the number of landmarks
     count = int(landmarks.pop(0))
@@ -117,7 +121,7 @@ def asf_importer(filepath, asset=None, **kwargs):
     }
 
 
-def pts_importer(filepath, image_origin=True, **kwargs):
+def pts_importer(filepath: Path, image_origin: bool = True, **kwargs: Any) -> Any:
     r"""
     Importer for the PTS file format. Assumes version 1 of the format.
 
@@ -179,7 +183,7 @@ def pts_importer(filepath, image_origin=True, **kwargs):
     return {"PTS": PointCloud(points, copy=False)}
 
 
-def lm2_importer(filepath, **kwargs):
+def lm2_importer(filepath: Path, **kwargs: Any) -> Any:
     r"""
     Importer for the LM2 file format from the bosphorus dataset. This is a 2D
     landmark type and so it is assumed it only applies to images.
@@ -285,14 +289,14 @@ def lm2_importer(filepath, **kwargs):
     }
 
 
-def _ljson_parse_null_values(points_list):
+def _ljson_parse_null_values(points_list: Any) -> Any:
     filtered_points = [
         np.nan if x is None else x for x in itertools.chain(*points_list)
     ]
     return np.array(filtered_points, dtype=float).reshape([-1, len(points_list[0])])
 
 
-def _parse_ljson_v1(lms_dict):
+def _parse_ljson_v1(lms_dict: Any) -> Any:
     all_points = []
     labels = []  # label per group
     labels_slices = []  # slices into the full pointcloud per label
@@ -329,7 +333,7 @@ def _parse_ljson_v1(lms_dict):
     return {"LJSON": lmarks}
 
 
-def _parse_ljson_v2(lms_dict):
+def _parse_ljson_v2(lms_dict: Any) -> Any:
     points = _ljson_parse_null_values(lms_dict["landmarks"]["points"])
     connectivity = lms_dict["landmarks"].get("connectivity")
 
@@ -351,7 +355,7 @@ def _parse_ljson_v2(lms_dict):
     return {"LJSON": lmarks}
 
 
-def _parse_ljson_v3(lms_dict):
+def _parse_ljson_v3(lms_dict: Any) -> Any:
     all_lms = {}
     for key, lms_dict_group in lms_dict["groups"].items():
         points = _ljson_parse_null_values(lms_dict_group["landmarks"]["points"])
@@ -381,7 +385,7 @@ def _parse_ljson_v3(lms_dict):
 _ljson_parser_for_version = {1: _parse_ljson_v1, 2: _parse_ljson_v2, 3: _parse_ljson_v3}
 
 
-def ljson_importer(filepath, **kwargs):
+def ljson_importer(filepath: Path, **kwargs: Any) -> Any:
     r"""
     Importer for the Menpo JSON format. This is an n-dimensional
     landmark type for both images and meshes that encodes semantic labels in
@@ -427,7 +431,7 @@ def ljson_importer(filepath, **kwargs):
     return parser(lms_dict)
 
 
-def tem_importer(filepath, **kwargs):
+def tem_importer(filepath: Path, **kwargs: Any) -> Any:
     r"""
     Importer for the PsychoMorph ``.tem`` template (landmark) format.
 
@@ -465,7 +469,7 @@ def tem_importer(filepath, **kwargs):
         rows = [line.strip() for line in f]
     rows = [row for row in rows if row and not row.startswith("#")]
 
-    def fail(reason):
+    def fail(reason: str) -> ValueError:
         return ValueError(
             "{} is not a PsychoMorph template: {}".format(filepath, reason)
         )

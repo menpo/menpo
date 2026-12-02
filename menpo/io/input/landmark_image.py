@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from menpo.base import partial_doc
 
 from .landmark import asf_importer, pts_importer

@@ -1,17 +1,22 @@
+from __future__ import annotations
+
 import itertools
 import json
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
+if TYPE_CHECKING:
+    from menpo.shape.pointcloud import PointCloud
+
 
 class _UTF8Encoder(json.JSONEncoder):
-    def iterencode(self, obj, **kwargs):  # type: ignore[override]  # yields bytes, for a binary file
+    def iterencode(self, obj: Any, **kwargs: Any) -> Any:  # type: ignore[override]  # yields bytes, for a binary file
         for chunk in json.JSONEncoder.iterencode(self, obj, **kwargs):
             yield chunk.encode("utf8")
 
 
-def ljson_exporter(landmarks_object, file_handle, **kwargs):
+def ljson_exporter(landmarks_object: Any, file_handle: Any, **kwargs: Any) -> Any:
     r"""
     Given a file handle to write in to (which should act like a Python `file`
     object), write out the landmark data. No value is returned.
@@ -76,7 +81,7 @@ def ljson_exporter(landmarks_object, file_handle, **kwargs):
     )
 
 
-def pts_exporter(pointcloud, file_handle, **kwargs):
+def pts_exporter(pointcloud: PointCloud, file_handle: Any, **kwargs: Any) -> None:
     r"""
     Given a file handle to write in to (which should act like a Python `file`
     object), write out the landmark data. No value is returned.

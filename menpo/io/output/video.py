@@ -1,7 +1,10 @@
+from __future__ import annotations
+
 import os
 import subprocess as sp
 import warnings
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
@@ -9,20 +12,23 @@ from menpo.visualize import print_progress
 
 from ..utils import _call_subprocess
 
+if TYPE_CHECKING:
+    from menpo.image.base import Image
+
 _FFMPEG_CMD = lambda: str(Path(os.environ.get("MENPO_FFMPEG_CMD", "ffmpeg")))
 
 
 def ffmpeg_video_exporter(
-    images,
-    out_path,
-    fps=30,
-    codec="libx264",
-    preset="medium",
-    bitrate=None,
-    out_pix_fmt="yuv420p",
-    verbose=False,
-    **kwargs,
-):
+    images: list[Image],
+    out_path: Path,
+    fps: int = 30,
+    codec: str | None = "libx264",
+    preset: str = "medium",
+    bitrate: str | None = None,
+    out_pix_fmt: str = "yuv420p",
+    verbose: bool = False,
+    **kwargs: Any,
+) -> None:
     r"""
     Uses subprocess PIPE to export the images using FFMPEG.
 
@@ -147,15 +153,15 @@ def ffmpeg_video_exporter(
 
 
 def imageio_video_exporter(
-    images,
-    out_path,
-    fps=30,
-    codec="libx264",
-    quality=None,
-    bitrate=None,
-    pixelformat="yuv420p",
-    **kwargs,
-):
+    images: list[Image],
+    out_path: Path,
+    fps: int = 30,
+    codec: str | None = "libx264",
+    quality: Any = None,
+    bitrate: Any = None,
+    pixelformat: str = "yuv420p",
+    **kwargs: Any,
+) -> None:
     r"""
     Uses imageio to export the images using FFMPEG. Please see the imageio
     documentation for more information.
@@ -197,13 +203,19 @@ def imageio_video_exporter(
         pixelformat=pixelformat,
     )
 
-    for v in images:
-        v = v.pixels_with_channels_at_back(out_dtype=np.uint8)
-        writer.append_data(v)
+    for image in images:
+        writer.append_data(image.pixels_with_channels_at_back(out_dtype=np.uint8))
     writer.close()
 
 
-def image_gif_exporter(images, out_path, fps=30, loop=0, duration=None, **kwargs):
+def image_gif_exporter(
+    images: list[Image],
+    out_path: Path,
+    fps: float = 30,
+    loop: int = 0,
+    duration: Any = None,
+    **kwargs: Any,
+) -> None:
     r"""
     Uses imageio to export the images to a GIF. Please see the imageio
     documentation for more information.
@@ -229,7 +241,6 @@ def image_gif_exporter(images, out_path, fps=30, loop=0, duration=None, **kwargs
         str(out_path), mode="I", fps=fps, loop=loop, duration=duration
     )
 
-    for v in images:
-        v = v.pixels_with_channels_at_back(out_dtype=np.uint8)
-        writer.append_data(v)
+    for image in images:
+        writer.append_data(image.pixels_with_channels_at_back(out_dtype=np.uint8))
     writer.close()

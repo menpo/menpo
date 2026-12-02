@@ -1,6 +1,9 @@
+from __future__ import annotations
+
 import pickle
 from contextlib import contextmanager
 from pathlib import Path, PurePath
+from typing import Any
 
 
 # -------------- Custom pickle behavior for pathlib.Path objects ------------ #
@@ -25,21 +28,21 @@ from pathlib import Path, PurePath
 # pickled objects on other platforms. We do this using a context manager, so
 # don't effect the pickle behavior of these objects globally.
 #
-def _pure_path_reduce(self):
+def _pure_path_reduce(self: Path) -> Any:
     # Pickled paths should go to pure paths so pickles are
     # useful across different OSes
     return PurePath(self).__class__, tuple(self.parts)
 
 
 @contextmanager
-def pickle_paths_as_pure():
+def pickle_paths_as_pure() -> Any:
     r"""
     Pickle pathlib.Path subclasses as their corresponding pathlib.PurePath
     """
     # save out the original method
     default_reduce = Path.__reduce__
     # switch out to our PurePath varient
-    Path.__reduce__ = _pure_path_reduce  # type: ignore[method-assign]
+    Path.__reduce__ = _pure_path_reduce  # type: ignore[method-assign,assignment]
     try:
         yield
     finally:
@@ -47,6 +50,8 @@ def pickle_paths_as_pure():
         Path.__reduce__ = default_reduce  # type: ignore[method-assign]
 
 
-def pickle_exporter(obj, file_handle, protocol=2, **kwargs):
+def pickle_exporter(
+    obj: Any, file_handle: Any, protocol: Any = 2, **kwargs: Any
+) -> None:
     with pickle_paths_as_pure():
         pickle.dump(obj, file_handle, protocol=protocol)

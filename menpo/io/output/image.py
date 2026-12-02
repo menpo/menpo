@@ -1,4 +1,11 @@
-def pil_exporter(image, file_handle, extension="", **kwargs):
+from __future__ import annotations
+
+from typing import Any
+
+
+def pil_exporter(
+    image: Any, file_handle: Any, extension: str = "", **kwargs: Any
+) -> None:
     r"""
     Given a file handle to write in to (which should act like a Python `file`
     object), write out the image data. No value is returned.

@@ -1,9 +1,12 @@
+from __future__ import annotations
+
 import contextlib
 import os
 from pathlib import Path
+from typing import Any
 
 
-def _norm_path(filepath):
+def _norm_path(filepath: Any) -> Any:
     r"""
     Uses all the tricks in the book to expand a path out to an absolute one.
     """
@@ -14,7 +17,7 @@ def _norm_path(filepath):
     )
 
 
-def _possible_extensions_from_filepath(filepath):
+def _possible_extensions_from_filepath(filepath: Path) -> list[str]:
     r"""
     Generate a list of possible extensions from the given filepath. Since
     filenames can contain '.' characters and some extensions are compound
@@ -36,7 +39,7 @@ def _possible_extensions_from_filepath(filepath):
     return ["".join(suffixes[i:]).lower() for i in range(len(suffixes))]
 
 
-def _normalize_extension(extension):
+def _normalize_extension(extension: str | None) -> str | None:
     r"""
     Simple function that takes a given extension string and ensures that it
     is lower case and contains the leading period e.g. ('.jpg')
@@ -61,7 +64,7 @@ def _normalize_extension(extension):
 
 
 @contextlib.contextmanager
-def _call_subprocess(process):
+def _call_subprocess(process: Any) -> Any:
     r"""
     Call a subprocess and automatically clean up/wait for the various
     pipe interfaces, {stderr, stdout, stdin}.

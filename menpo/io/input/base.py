@@ -1,11 +1,14 @@
+from __future__ import annotations
+
 import collections.abc as collections_abc
 import os
 import random
 import warnings
 from collections import OrderedDict
+from collections.abc import Callable
 from functools import partial
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from menpo.base import (
     LazyList,
@@ -23,9 +26,12 @@ from .extensions import (
     pickle_types,
 )
 
+if TYPE_CHECKING:
+    from menpo.image.base import Image
+
 
 # TODO: Remove once deprecated
-def _parse_deprecated_normalise(normalise, normalize):
+def _parse_deprecated_normalise(normalise: Any, normalize: Any) -> Any:
     if normalise is not None and normalize is not None:
         raise ValueError(
             "normalise is now deprecated, do not set both normalize and normalise."
@@ -42,7 +48,7 @@ def _parse_deprecated_normalise(normalise, normalize):
     return normalize
 
 
-def _data_dir_path(base_path):
+def _data_dir_path(base_path: Any) -> Any:
     r"""A path to the built in ./data folder on this machine.
 
     Returns
@@ -53,7 +59,7 @@ def _data_dir_path(base_path):
     return base_path() / "data"
 
 
-def _data_path_to(data_dir_path, builtin_assets, asset_filename):
+def _data_path_to(data_dir_path: Any, builtin_assets: Any, asset_filename: str) -> Path:
     r"""
     The path to a builtin asset in the ./data folder on this machine.
 
@@ -82,8 +88,12 @@ def _data_path_to(data_dir_path, builtin_assets, asset_filename):
 
 
 def _import_builtin_asset(
-    data_path_to, object_types, landmark_types, asset_name, **kwargs
-):
+    data_path_to: Any,
+    object_types: Any,
+    landmark_types: Any,
+    asset_name: str,
+    **kwargs: Any,
+) -> Any:
     r"""Single builtin asset (landmark or image) importer.
 
     Imports the relevant builtin asset from the ``./data`` directory that
@@ -124,7 +134,7 @@ def _import_builtin_asset(
         return _import(asset_path, landmark_types, importer_kwargs=kwargs)
 
 
-def _ls_builtin_assets(data_dir_path):
+def _ls_builtin_assets(data_dir_path: Any) -> Any:
     r"""List all the builtin asset examples provided.
 
     Returns
@@ -136,7 +146,9 @@ def _ls_builtin_assets(data_dir_path):
     return [p.name for p in data_dir_path().glob("*") if not p.is_dir()]
 
 
-def _register_importer(ext_map, extension, callable):
+def _register_importer(
+    ext_map: Any, extension: str, callable: Callable[..., Any]
+) -> None:
     r"""
     Register a new importer for the given extension.
 
@@ -181,21 +193,21 @@ _menpo_import_builtin_asset = partial_doc(
 )
 
 
-def image_paths(pattern):
+def image_paths(pattern: Any) -> Any:
     r"""
     Return image filepaths that Menpo can import that match the glob pattern.
     """
     return glob_with_suffix(pattern, image_types)
 
 
-def video_paths(pattern):
+def video_paths(pattern: Any) -> Any:
     r"""
     Return video filepaths that Menpo can import that match the glob pattern.
     """
     return glob_with_suffix(pattern, ffmpeg_video_types)
 
 
-def landmark_file_paths(pattern):
+def landmark_file_paths(pattern: Any) -> Any:
     r"""
     Return landmark file filepaths that Menpo can import that match the glob
     pattern.
@@ -203,7 +215,7 @@ def landmark_file_paths(pattern):
     return glob_with_suffix(pattern, image_landmark_types)
 
 
-def pickle_paths(pattern):
+def pickle_paths(pattern: Any) -> Any:
     r"""
     Return pickle filepaths that Menpo can import that match the glob
     pattern.
@@ -211,7 +223,7 @@ def pickle_paths(pattern):
     return glob_with_suffix(pattern, pickle_types)
 
 
-def merge_all_dicts(dicts):
+def merge_all_dicts(dicts: list[Any]) -> dict[str, Any]:
     """
     Use dict.update to build a single dictionary from a list of dictionaries.
     If any keys will be overwritten as the dictionary is built then a warning
@@ -239,7 +251,7 @@ def merge_all_dicts(dicts):
     return new_dict
 
 
-def same_name(path, paths_callable=landmark_file_paths):
+def same_name(path: Any, paths_callable: Any = landmark_file_paths) -> Any:
     r"""
     Default image landmark resolver. Returns all landmarks found to have
     the same stem as the asset.
@@ -252,7 +264,9 @@ def same_name(path, paths_callable=landmark_file_paths):
     return merge_all_dicts(lmarks)
 
 
-def same_name_video(path, frame_number, paths_callable=landmark_file_paths):
+def same_name_video(
+    path: Any, frame_number: Any, paths_callable: Any = landmark_file_paths
+) -> Any:
     r"""
     Default video landmark resolver. Returns all landmarks found to have
     the same stem as the asset.
@@ -265,7 +279,7 @@ def same_name_video(path, frame_number, paths_callable=landmark_file_paths):
     return merge_all_dicts(lmarks)
 
 
-def resolve_from_paths(names_to_path):
+def resolve_from_paths(names_to_path: Any) -> Any:
     r"""Landmark Resolver
 
     Helper function for landmark resolvers which functions similarly to the
@@ -317,7 +331,12 @@ def resolve_from_paths(names_to_path):
     return merge_all_dicts(dicts_to_merge)
 
 
-def import_image(filepath, landmark_resolver=same_name, normalize=None, normalise=None):
+def import_image(
+    filepath: Path | str,
+    landmark_resolver: Any = same_name,
+    normalize: bool | None = None,
+    normalise: bool | None = None,
+) -> Any:
     r"""Single image (and associated landmarks) importer.
 
     If an image file is found at `filepath`, returns an :map:`Image` or
@@ -366,13 +385,13 @@ def import_image(filepath, landmark_resolver=same_name, normalize=None, normalis
 
 
 def import_video(
-    filepath,
-    landmark_resolver=same_name_video,
-    normalize=None,
-    normalise=None,
-    importer_method="ffmpeg",
-    exact_frame_count=True,
-):
+    filepath: Path | str,
+    landmark_resolver: Any = same_name_video,
+    normalize: bool | None = None,
+    normalise: bool | None = None,
+    importer_method: str = "ffmpeg",
+    exact_frame_count: bool = True,
+) -> LazyList:
     r"""Single video (and associated landmarks) importer.
 
     Animated GIFs are videos: they are imported here, not with
@@ -458,7 +477,9 @@ def import_video(
     )
 
 
-def import_landmark_file(filepath, group=None, asset=None):
+def import_landmark_file(
+    filepath: Path | str, group: str | None = None, asset: Any = None
+) -> Any:
     r"""Single landmark file importer.
 
     If a landmark file is found at ``filepath``, returns a dictionary
@@ -492,7 +513,7 @@ def import_landmark_file(filepath, group=None, asset=None):
         return lmark_dict
 
 
-def import_pickle(filepath, **kwargs):
+def import_pickle(filepath: Path | str, **kwargs: Any) -> object:
     r"""Import a pickle file of arbitrary Python objects.
 
     Menpo unambiguously uses ``.pkl`` as it's choice of extension for Pickle
@@ -516,13 +537,13 @@ def import_pickle(filepath, **kwargs):
 
 
 def import_pickles(
-    pattern,
-    max_pickles=None,
-    shuffle=False,
-    as_generator=False,
-    verbose=False,
-    **kwargs,
-):
+    pattern: str,
+    max_pickles: Any = None,
+    shuffle: bool = False,
+    as_generator: bool = False,
+    verbose: bool = False,
+    **kwargs: Any,
+) -> Any:
     r"""Multiple pickle importer.
 
     Menpo unambiguously uses ``.pkl`` as it's choice of extension for Pickle
@@ -581,15 +602,15 @@ def import_pickles(
 
 
 def import_images(
-    pattern,
-    max_images=None,
-    shuffle=False,
-    landmark_resolver=same_name,
-    normalize=None,
-    normalise=None,
-    as_generator=False,
-    verbose=False,
-):
+    pattern: str,
+    max_images: Any = None,
+    shuffle: bool = False,
+    landmark_resolver: Any = same_name,
+    normalize: bool | None = None,
+    normalise: bool | None = None,
+    as_generator: bool = False,
+    verbose: bool = False,
+) -> Any:
     r"""Multiple image (and associated landmarks) importer.
 
     For each image found creates an importer than returns a :map:`Image` or
@@ -678,17 +699,17 @@ def import_images(
 
 
 def import_videos(
-    pattern,
-    max_videos=None,
-    shuffle=False,
-    landmark_resolver=same_name_video,
-    normalize=None,
-    normalise=None,
-    importer_method="ffmpeg",
-    exact_frame_count=True,
-    as_generator=False,
-    verbose=False,
-):
+    pattern: str,
+    max_videos: Any = None,
+    shuffle: bool = False,
+    landmark_resolver: Any = same_name_video,
+    normalize: bool | None = None,
+    normalise: bool | None = None,
+    importer_method: str = "ffmpeg",
+    exact_frame_count: bool = True,
+    as_generator: bool = False,
+    verbose: bool = False,
+) -> Any:
     r"""Multiple video (and associated landmarks) importer.
 
     For each video found yields a :map:`LazyList`. By default, landmark files
@@ -804,8 +825,12 @@ def import_videos(
 
 
 def import_landmark_files(
-    pattern, max_landmarks=None, shuffle=False, as_generator=False, verbose=False
-):
+    pattern: str,
+    max_landmarks: Any = None,
+    shuffle: bool = False,
+    as_generator: bool = False,
+    verbose: bool = False,
+) -> Any:
     r"""Import Multiple landmark files.
 
     For each landmark file found returns an importer then
@@ -859,17 +884,17 @@ def import_landmark_files(
 
 
 def _import_glob_lazy_list(
-    pattern,
-    extension_map,
-    max_assets=None,
-    landmark_resolver=same_name,
-    shuffle=False,
-    as_generator=False,
-    landmark_ext_map=None,
-    landmark_attach_func=None,
-    importer_kwargs=None,
-    verbose=False,
-):
+    pattern: Any,
+    extension_map: Any,
+    max_assets: Any = None,
+    landmark_resolver: Any = same_name,
+    shuffle: Any = False,
+    as_generator: Any = False,
+    landmark_ext_map: Any = None,
+    landmark_attach_func: Any = None,
+    importer_kwargs: Any = None,
+    verbose: Any = False,
+) -> Any:
     filepaths = list(glob_with_suffix(pattern, extension_map, sort=(not shuffle)))
     if shuffle:
         random.shuffle(filepaths)
@@ -914,8 +939,8 @@ def _import_glob_lazy_list(
 
 
 def _import_object_attach_landmarks(
-    built_objects, landmark_resolver, landmark_ext_map=None
-):
+    built_objects: Any, landmark_resolver: Any, landmark_ext_map: Any = None
+) -> None:
     # handle landmarks
     if landmark_ext_map is not None and landmark_resolver is not None:
         for x in built_objects:
@@ -928,8 +953,8 @@ def _import_object_attach_landmarks(
 
 
 def _import_lazylist_attach_landmarks(
-    built_objects, landmark_resolver, landmark_ext_map=None
-):
+    built_objects: Any, landmark_resolver: Any, landmark_ext_map: Any = None
+) -> None:
     # handle landmarks
     if landmark_ext_map is not None and landmark_resolver is not None:
         for k, x in enumerate(built_objects):
@@ -940,7 +965,7 @@ def _import_lazylist_attach_landmarks(
                 partial(landmark_resolver, x.path, i) for i in range(len(x))
             ]
 
-            def wrap_landmarks(lm_resolver, obj):
+            def wrap_landmarks(lm_resolver: Callable[[], Any], obj: Any) -> None:
                 lm_dict = lm_resolver()
                 if lm_dict is not None:
                     for group_name, lm_obj in lm_dict.items():
@@ -955,14 +980,14 @@ def _import_lazylist_attach_landmarks(
 
 
 def _import(
-    filepath,
-    extensions_map,
-    landmark_resolver=same_name,
-    landmark_ext_map=None,
-    landmark_attach_func=None,
-    asset=None,
-    importer_kwargs=None,
-):
+    filepath: Path | str,
+    extensions_map: Any,
+    landmark_resolver: Any = same_name,
+    landmark_ext_map: Any = None,
+    landmark_attach_func: Any = None,
+    asset: Any = None,
+    importer_kwargs: dict[str, Any] | None = None,
+) -> Any:
     r"""
     Finds an importer for the filepath passed in and then calls it with the
     filepath and optionally an asset, returning either a list of assets or a
@@ -1012,7 +1037,7 @@ def _import(
         built_objects = [built_objects]
 
     # attach path if there is no x.path already.
-    def attach_path(obj):
+    def attach_path(obj: Any) -> None:
         if not hasattr(obj, "path"):
             try:
                 obj.path = path
@@ -1041,7 +1066,7 @@ def _import(
     return built_objects
 
 
-def _pathlib_glob_for_pattern(pattern, sort=True):
+def _pathlib_glob_for_pattern(pattern: str, sort: bool = True) -> Any:
     r"""Generator for glob matching a string path pattern
 
     Splits the provided ``pattern`` into a root path for pathlib and a
@@ -1088,7 +1113,7 @@ def _pathlib_glob_for_pattern(pattern, sort=True):
     return sorted(paths) if sort else paths
 
 
-def glob_with_suffix(pattern, extensions_map, sort=True):
+def glob_with_suffix(pattern: Any, extensions_map: Any, sort: bool = True) -> Any:
     r"""
     Filters the results from the glob pattern passed in to only those files
     that have an importer given in `extensions_map`.
@@ -1116,7 +1141,7 @@ def glob_with_suffix(pattern, extensions_map, sort=True):
             yield path
 
 
-def importer_for_filepath(filepath, extensions_map):
+def importer_for_filepath(filepath: Path, extensions_map: Any) -> Any:
     r"""
     Given a filepath, return the appropriate importer as mapped by the
     extension map.
@@ -1163,20 +1188,20 @@ def importer_for_filepath(filepath, extensions_map):
 # Create special callable that can both be called with a builtin asset name
 # and has dynamic methods attached that list the available builtin assets
 class BuiltinAssets(object):
-    def __init__(self, import_builtin_callable):
+    def __init__(self, import_builtin_callable: Any) -> None:
         self.import_builtin_asset = import_builtin_callable
         self._builtin_files = {
             asset.replace(".", "_"): partial(import_builtin_callable, asset)
             for asset in menpo_ls_builtin_assets()
         }
 
-    def __call__(self, asset_name, **kwargs):
+    def __call__(self, asset_name: Any, **kwargs: Any) -> Any:
         return self.import_builtin_asset(asset_name, **kwargs)
 
-    def __getattr__(self, file_name) -> Any:
+    def __getattr__(self, file_name: Any) -> Any:
         return self._builtin_files[file_name]
 
-    def __dir__(self):
+    def __dir__(self) -> Any:
         return dir(super()) + list(self._builtin_files)
 
 
