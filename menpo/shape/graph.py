@@ -134,6 +134,8 @@ class Graph(object):
                                       shape=(6, 6))
     """
 
+    _directed: bool  # set by UndirectedGraph and DirectedGraph
+
     def __init__(self, adjacency_matrix, copy=True, skip_checks=False):
         # check if adjacency_matrix is numpy.ndarray or scipy.sparse.csr_matrix
         if isinstance(adjacency_matrix, np.ndarray):
@@ -277,7 +279,7 @@ class Graph(object):
         # the summary of str() for every kind of graph
         fields = {count_key: self.n_vertices}
         if with_dims:
-            fields["n_dims"] = self.n_dims
+            fields["n_dims"] = self.n_dims  # type: ignore[attr-defined]  # PointGraph has it
         fields["n_edges"] = self.n_edges
         if self.has_isolated_vertices():
             fields["n_isolated_vertices"] = len(self.isolated_vertices())
@@ -348,7 +350,7 @@ class Graph(object):
             The adjacency list of the graph.
         """
         # initialize list with empty lists
-        adjacency_list = [[] for _ in range(self.n_vertices)]
+        adjacency_list: list[list[int]] = [[] for _ in range(self.n_vertices)]
 
         # get rows/columns of edges
         rows, cols = self.adjacency_matrix.nonzero()

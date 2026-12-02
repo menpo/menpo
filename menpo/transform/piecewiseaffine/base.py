@@ -286,7 +286,9 @@ class AbstractPWA(Alignment, Transform, Invertible):
         Alignment.__init__(self, source, target)
         if self.n_dims != 2:
             raise ValueError("source and target must be 2 dimensional")
-        self.ti, self.tij, self.tik = None, None, None
+        self.ti: np.ndarray = None  # type: ignore[assignment]  # set right after, before anything reads it
+        self.tij: np.ndarray = None  # type: ignore[assignment]  # set right after, before anything reads it
+        self.tik: np.ndarray = None  # type: ignore[assignment]  # set right after, before anything reads it
         self._rebuild_target_vectors()
 
     def __str__(self):

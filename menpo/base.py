@@ -735,6 +735,7 @@ class LazyList(collections_abc.Sequence, Copyable):
 
         new = self.copy()
         if isinstance(f, collections_abc.Iterable):
+            f = list(f)
             if len(f) != len(new):
                 raise ValueError(
                     "A callable per element of the LazyList must be passed."

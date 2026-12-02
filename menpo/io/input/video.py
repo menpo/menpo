@@ -217,12 +217,21 @@ class FFMpegVideoReader(object):
 
         return self._read_one_frame()
 
+    def _stdout(self):
+        r"""
+        The output of the opened pipe.
+        """
+        if self._pipe is None or self._pipe.stdout is None:
+            raise ValueError("The video is not open.")
+        return self._pipe.stdout
+
     def _trash_frames(self, n_frames):
         r"""
         Reads and trashes the data corresponding to ``n_frames``
         """
-        _ = self._pipe.stdout.read(self.height * self.width * 3 * n_frames)
-        self._pipe.stdout.flush()
+        stdout = self._stdout()
+        _ = stdout.read(self.height * self.width * 3 * n_frames)
+        stdout.flush()
         self.index += n_frames
 
     def _read_one_frame(self):
@@ -235,10 +244,11 @@ class FFMpegVideoReader(object):
         image : :map:`Image`
             Image of shape ``(self.height, self.width, 3)``
         """
-        raw_data = self._pipe.stdout.read(self.height * self.width * 3)
+        stdout = self._stdout()
+        raw_data = stdout.read(self.height * self.width * 3)
         frame = np.frombuffer(raw_data, dtype=np.uint8)
         frame = frame.reshape((self.height, self.width, 3))
-        self._pipe.stdout.flush()
+        stdout.flush()
         self.index += 1
 
         if self.normalize:
@@ -279,11 +289,14 @@ def video_infos_ffmpeg(filepath):
         raw_infos = pipe.stderr.read().decode()
 
     # Note: we use '\d+\.?\d*' so we can match both int and float for the fps
-    video_info = re.search(
+    video_match = re.search(
         r"Video:.*(?P<width> \d+)x(?P<height>\d+).*(?P<fps> \d+\.?\d*) fps",
         raw_infos,
         re.DOTALL,
-    ).groupdict()
+    )
+    if video_match is None:
+        raise ValueError(f"ffmpeg found no video stream in {filepath}.")
+    video_info = video_match.groupdict()
 
     # Some videos don't have a valid duration
     time = re.search(

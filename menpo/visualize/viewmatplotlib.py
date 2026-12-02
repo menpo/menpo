@@ -607,7 +607,7 @@ class MatplotlibPointGraphViewer2d(MatplotlibRenderer):
         # won't have any edges)
         if render_lines and np.array(self.edges).shape[0] > 0:
             # Get edges to be rendered
-            lines = zip(points[self.edges[:, 0], :], points[self.edges[:, 1], :])
+            lines = list(zip(points[self.edges[:, 0], :], points[self.edges[:, 1], :]))
 
             # Draw line objects
             lc = mc.LineCollection(
@@ -914,26 +914,25 @@ class MatplotlibAlignmentViewer2d(MatplotlibRenderer):
         warped_points = self.alignment_transform.apply(sample_points)
         delta = warped_points - sample_points
         # plot the sample points result
-        (
-            x,
-            y,
-        ) = (
-            0,
-            1,
-        )
+        x_dim, y_dim = 0, 1
         if image:
             # if we are overlaying points onto an image,
             # we have to account for the fact that axis 0 is typically
             # called 'y' and axis 1 is typically called 'x'. Flip them here
-            x, y = y, x
-        plt.quiver(sample_points[:, x], sample_points[:, y], delta[:, x], delta[:, y])
+            x_dim, y_dim = y_dim, x_dim
+        plt.quiver(
+            sample_points[:, x_dim],
+            sample_points[:, y_dim],
+            delta[:, x_dim],
+            delta[:, y_dim],
+        )
         delta = target - source
         # plot how the landmarks move from source to target
         plt.quiver(
-            source[:, x],
-            source[:, y],
-            delta[:, x],
-            delta[:, y],
+            source[:, x_dim],
+            source[:, y_dim],
+            delta[:, x_dim],
+            delta[:, y_dim],
             angles="xy",
             scale_units="xy",
             scale=1,

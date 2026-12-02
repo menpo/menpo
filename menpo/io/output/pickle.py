@@ -39,12 +39,12 @@ def pickle_paths_as_pure():
     # save out the original method
     default_reduce = Path.__reduce__
     # switch out to our PurePath varient
-    Path.__reduce__ = _pure_path_reduce
+    Path.__reduce__ = _pure_path_reduce  # type: ignore[method-assign]
     try:
         yield
     finally:
         # always clean up - restore to default behavior
-        Path.__reduce__ = default_reduce
+        Path.__reduce__ = default_reduce  # type: ignore[method-assign]
 
 
 def pickle_exporter(obj, file_handle, protocol=2, **kwargs):

@@ -44,7 +44,7 @@ class HomogFamilyAlignment(Alignment):
         new = self.__class__.__new__(self.__class__)
         # Shallow copy everything except the h_matrix
         new.__dict__ = self.__dict__.copy()
-        new._h_matrix = new._h_matrix.copy()
+        new._h_matrix = new._h_matrix.copy()  # type: ignore[attr-defined]
         return new
 
     def pseudoinverse(self):
@@ -60,7 +60,7 @@ class HomogFamilyAlignment(Alignment):
             The inverse of this transform.
         """
         selfcopy = self.copy()
-        selfcopy._h_matrix = self._h_matrix_pseudoinverse()
+        selfcopy._h_matrix = self._h_matrix_pseudoinverse()  # type: ignore[attr-defined]
         selfcopy._source, selfcopy._target = selfcopy._target, selfcopy._source
         return selfcopy
 
@@ -88,7 +88,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
     """
 
     def __init__(self, h_matrix, copy=True, skip_checks=False):
-        self._h_matrix = None
+        self._h_matrix: np.ndarray = None  # type: ignore[assignment]  # set right after, before anything reads it
         # Delegate setting to the most specialized setter method possible
         self._set_h_matrix(h_matrix, copy=copy, skip_checks=skip_checks)
 
