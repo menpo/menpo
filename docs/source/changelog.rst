@@ -133,8 +133,12 @@ of the method it wraps, the importers are an ``Importer`` protocol, ``point_in_p
 ``Image.rescale`` takes one scale or one per axis. ``Landmarkable.n_dims`` is a property in the base class too, ``LandmarkManager.n_dims`` is ``None`` with no
 groups, and ``Affine.from_vector`` with a wrong number of parameters raises its ``ValueError`` (`#912`_).
 
+The package ships ``py.typed`` (`#919`_): mypy and other type checkers use its annotations in the code that
+uses it.
+
 Github Pull Requests
 ....................
+- `#919`_ Ship ``py.typed``, so that type checkers use the annotations (@patricksnape)
 - `#886`_ Changelog: add the missing 0.12.1 entry and require an entry for every release (@patricksnape)
 - `#887`_ Add impute to the linear and PCA models (@patricksnape)
 - `#888`_ Build a PCAModel from a data matrix, and a PCAVectorModel from a LazyList without copying it twice (@patricksnape)
@@ -194,6 +198,7 @@ Github Pull Requests
 .. _#916: https://github.com/menpo/menpo/pull/916
 .. _#917: https://github.com/menpo/menpo/pull/917
 .. _#918: https://github.com/menpo/menpo/pull/918
+.. _#919: https://github.com/menpo/menpo/pull/919
 
 0.12.1 (2026/11/19)
 -------------------
