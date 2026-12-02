@@ -727,9 +727,12 @@ class BooleanImage(Image):
         else:
             return boolean_image
 
-    def _build_warp_to_mask(
-        self, template_mask: Any, sampled_pixel_values: Any, **kwargs: Any
-    ) -> Any:
+    def _build_warp_to_mask(  # type: ignore[override]  # a warped boolean image is still boolean
+        self,
+        template_mask: BooleanImage,
+        sampled_pixel_values: NDArray[Any],
+        **kwargs: Any,
+    ) -> BooleanImage:
         r"""
         Builds the warped image from the template mask and sampled pixel values.
         """
