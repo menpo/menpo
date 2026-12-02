@@ -597,7 +597,7 @@ class BooleanImage(Image):
         warp_landmarks: bool = True,
         mode: str = "constant",
         cval: float = False,
-        order: Any = None,
+        order: int | None = None,
         batch_size: int | None = None,
         return_transform: Literal[False] = False,
     ) -> Self: ...
@@ -609,7 +609,7 @@ class BooleanImage(Image):
         warp_landmarks: bool = True,
         mode: str = "constant",
         cval: float = False,
-        order: Any = None,
+        order: int | None = None,
         batch_size: int | None = None,
         *,
         return_transform: Literal[True],
@@ -622,7 +622,7 @@ class BooleanImage(Image):
         warp_landmarks: bool = True,
         mode: str = "constant",
         cval: float = False,
-        order: Any = None,
+        order: int | None = None,
         batch_size: int | None = None,
         return_transform: bool = False,
     ) -> Self | tuple[Self, Transform]: ...
@@ -633,7 +633,7 @@ class BooleanImage(Image):
         warp_landmarks: bool = True,
         mode: str = "constant",
         cval: float = False,
-        order: Any = None,
+        order: int | None = None,
         batch_size: int | None = None,
         return_transform: bool = False,
     ) -> Any:

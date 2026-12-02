@@ -19,13 +19,13 @@ from . import (
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from numpy.typing import NDArray
+    from numpy.typing import DTypeLike, NDArray
 
 
 def stencil_grid(
     stencil: NDArray[Any],
     shape: Sequence[Any],
-    dtype: Any = None,
+    dtype: DTypeLike | None = None,
     format: str | None = None,
 ) -> Any:
     """Construct a sparse matrix form a local matrix stencil

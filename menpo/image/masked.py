@@ -14,7 +14,7 @@ from .base import Image
 from .boolean import BooleanImage
 
 if TYPE_CHECKING:
-    from numpy.typing import NDArray
+    from numpy.typing import DTypeLike, NDArray
 
     from menpo.shape.pointcloud import PointCloud
     from menpo.transform.base import Transform
@@ -104,7 +104,7 @@ class MaskedImage(Image):
         shape: tuple[Any, ...] | list[Any],
         n_channels: int = 1,
         fill: int = 0,
-        dtype: Any = float,
+        dtype: DTypeLike = float,
         mask: BooleanImage | NDArray[Any] | None = None,
     ) -> MaskedImage:
         r"""Generate a blank masked image
@@ -189,7 +189,7 @@ class MaskedImage(Image):
         constrain_mask: bool = True,
         n_channels: int = 1,
         fill: int = 0,
-        dtype: Any = float,
+        dtype: DTypeLike = float,
     ) -> MaskedImage:
         r"""
         Create an Image that is big enough to contain the given pointcloud.
@@ -331,7 +331,7 @@ class MaskedImage(Image):
             return self.pixels
         return self.pixels[..., self.mask.mask]
 
-    def set_masked_pixels(self, pixels: Any, copy: Any = True) -> None:
+    def set_masked_pixels(self, pixels: NDArray[Any], copy: Any = True) -> None:
         r"""
         Deprecated - please use the equivalent ``from_vector``
         """
@@ -1401,7 +1401,7 @@ class MaskedImage(Image):
         return self._normalize(scale_func, mode=mode, limit_to_mask=limit_to_mask)
 
     def _normalize(
-        self, scale_func: Any, mode: Any = "all", limit_to_mask: Any = True
+        self, scale_func: Any, mode: str = "all", limit_to_mask: Any = True
     ) -> Any:
         from menpo.feature import normalize
 

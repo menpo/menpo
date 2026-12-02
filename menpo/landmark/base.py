@@ -11,6 +11,7 @@ from menpo.transform.base import Transformable
 if TYPE_CHECKING:
     from menpo.shape.labelled import LabelledPointUndirectedGraph
     from menpo.shape.pointcloud import PointCloud
+    from menpo.transform.base import Transform
 
 
 class Landmarkable(Copyable):
@@ -304,7 +305,7 @@ class LandmarkManager(MutableMapping, Transformable):
             if fnmatch.fnmatch(k, glob_pattern):
                 yield k, v
 
-    def _transform_inplace(self, transform: Any) -> LandmarkManager:
+    def _transform_inplace(self, transform: Transform) -> LandmarkManager:
         for group in self._landmark_groups.values():
             group._transform_inplace(transform)
         return self

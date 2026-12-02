@@ -42,7 +42,7 @@ from .patches import (
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from numpy.typing import NDArray
+    from numpy.typing import DTypeLike, NDArray
 
     from menpo.image.boolean import BooleanImage
     from menpo.image.masked import MaskedImage
@@ -325,7 +325,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         shape: tuple[Any, ...] | list[Any],
         n_channels: int = 1,
         fill: int = 0,
-        dtype: Any = float,
+        dtype: DTypeLike = float,
     ) -> Image:
         r"""
         Returns a blank image.
@@ -357,7 +357,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         return cls(pixels, copy=False)
 
     @classmethod
-    def init_from_rolled_channels(cls, pixels: Any) -> Any:
+    def init_from_rolled_channels(cls, pixels: NDArray[Any]) -> Any:
         r"""
         Deprecated - please use the equivalent ``init_from_channels_at_back`` method.
         """
@@ -419,7 +419,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         boundary: float = 0,
         n_channels: int = 1,
         fill: int = 0,
-        dtype: Any = float,
+        dtype: DTypeLike = float,
         return_transform: Literal[False] = False,
     ) -> Self: ...
     @overload
@@ -431,7 +431,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         boundary: float = 0,
         n_channels: int = 1,
         fill: int = 0,
-        dtype: Any = float,
+        dtype: DTypeLike = float,
         *,
         return_transform: Literal[True],
     ) -> tuple[Self, Transform]: ...
@@ -444,7 +444,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         boundary: float = 0,
         n_channels: int = 1,
         fill: int = 0,
-        dtype: Any = float,
+        dtype: DTypeLike = float,
         return_transform: bool = False,
     ) -> Self | tuple[Self, Transform]: ...
     @classmethod
@@ -455,7 +455,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         boundary: float = 0,
         n_channels: int = 1,
         fill: int = 0,
-        dtype: Any = float,
+        dtype: DTypeLike = float,
         return_transform: bool = False,
     ) -> Image | tuple[Any, ...]:
         r"""
@@ -3564,7 +3564,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         greyscale.pixels = pixels[None, ...].astype(greyscale.pixels.dtype, copy=False)
         return greyscale
 
-    def as_PILImage(self, out_dtype: Any = np.uint8) -> Any:
+    def as_PILImage(self, out_dtype: DTypeLike = np.uint8) -> Any:
         r"""
         Return a PIL copy of the image scaled and cast to the correct
         values for the provided ``out_dtype``.
@@ -3607,7 +3607,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         pixels = denormalize_pixels_range(pixels, out_dtype)
         return PILImage.fromarray(pixels)
 
-    def as_imageio(self, out_dtype: Any = np.uint8) -> NDArray[Any]:
+    def as_imageio(self, out_dtype: DTypeLike = np.uint8) -> NDArray[Any]:
         r"""
         Return an Imageio copy of the image scaled and cast to the correct
         values for the provided ``out_dtype``.
@@ -3681,7 +3681,9 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         )
         return self.pixels_with_channels_at_back()
 
-    def pixels_with_channels_at_back(self, out_dtype: Any = None) -> NDArray[Any]:
+    def pixels_with_channels_at_back(
+        self, out_dtype: DTypeLike | None = None
+    ) -> NDArray[Any]:
         r"""
         Returns the pixels matrix, with the channels rolled to the back axis.
         This may be required for interacting with external code bases that
