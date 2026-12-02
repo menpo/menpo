@@ -211,7 +211,10 @@ class PCAVectorModel(MeanLinearVectorModel):
             self.trim_components_inplace(max_n_components)
 
     def _data_to_matrix(
-        self, data: Any, n_samples: int | None, verbose: bool = False
+        self,
+        data: NDArray[Any] | Sequence[NDArray[Any]],
+        n_samples: int | None,
+        verbose: bool = False,
     ) -> tuple[NDArray[Any], int]:
         # data is an ndarray of (n_samples, n_features), or a list or LazyList
         # of vectors of (n_features,). The vectors are copied once, straight
@@ -790,7 +793,7 @@ class PCAVectorModel(MeanLinearVectorModel):
 
     def increment_inplace(
         self,
-        data: Any,
+        data: NDArray[Any] | Sequence[NDArray[Any]],
         n_samples: int | None = None,
         forgetting_factor: float = 1.0,
         verbose: bool = False,
@@ -1693,7 +1696,7 @@ class PCAModel(VectorizableBackedModel, PCAVectorModel):  # type: ignore[misc]  
         """
         return self.project_whitened_vector(instance.as_vector())
 
-    def increment_inplace(
+    def increment_inplace(  # type: ignore[override]  # the model of the instances, not the vector model
         self,
         samples: list[Vectorizable],
         n_samples: int | None = None,
