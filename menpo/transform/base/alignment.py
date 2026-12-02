@@ -80,7 +80,7 @@ class Alignment(Targetable, Viewable):
         :type: :map:`PointCloud`
         """
         # Note that here we have the dependency that we are a Transform
-        return cast(Transform, self).apply(self.source)
+        return cast("Transform", self).apply(self.source)
 
     def alignment_error(self) -> float:
         r"""
