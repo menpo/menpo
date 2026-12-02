@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 from numpy.testing import assert_allclose
 
 from menpo.image import Image
@@ -66,3 +67,17 @@ def test_rasterize_pillow_basic_line():
     assert_allclose(new_im.pixels[0, 1:4, 3:6], 255)
     assert_allclose(new_im.pixels[0, 7:-1, 3:6], 255)
     assert_allclose(new_im.pixels[2, 4:7, 4], 255)
+
+
+def test_check_param_takes_a_list_with_one_value_per_item():
+    from menpo.image.rasterize import check_param
+
+    assert check_param(3, int, "width", 2) == [2, 2, 2]
+    assert check_param(3, int, "width", [1, 2, 3]) == [1, 2, 3]
+    assert check_param(3, (str, tuple), "colour", ["r", (0, 0, 1), "g"]) == [
+        "r",
+        (0, 0, 1),
+        "g",
+    ]
+    with pytest.raises(ValueError):
+        check_param(3, int, "width", 1.5)
