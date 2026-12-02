@@ -33,7 +33,7 @@ else leaves it alone.
 Other breaking changes:
 
 - **Python 3.11 or newer is required** (it was 3.10). Python 3.10 reached end of life in
-  October 2026. Menpo 0.12 keeps working on Python 3.10.
+  October 2026. Menpo 0.12 keeps working on Python 3.10 (`#908`_).
 - ``.gif`` is no longer an image type (`#899`_). It is a video: ``import_image``
   of a GIF raises a ``ValueError`` that says to use ``import_video``, and
   ``import_images`` and ``image_paths`` no longer include GIFs (a folder with a
@@ -93,6 +93,11 @@ Fixes:
   ``warp_to_mask`` / ``warp_to_shape`` put the landmarks of a warped image in the wrong place
   (the landmarks of an AAM ``instance()`` landed outside the image for any shape but the mean).
   The warped pixels were never affected. It also keeps ``min_singular_val``. Thanks to @chenyangsu.
+- ``check_param`` (the options of ``rasterize_landmarks_2d``) used ``collections.Iterable``, which is
+  gone since Python 3.10: any list of options raised ``AttributeError`` (`#909`_). ``render_grid=False``
+  left the grid on, because ``plt.grid("off")`` is a truthy string (`#909`_).
+- ``LazyList.map`` with a generator of callables raised ``TypeError``, and importing a video with no
+  video stream raised ``AttributeError`` instead of a ``ValueError`` that names the file (`#910`_).
 - The documentation says that interpolation orders above 1 can leave pixel
   values slightly outside the range of the image, and what ``clip_pixels`` does
   about it (`#898`_).
@@ -100,6 +105,8 @@ Fixes:
 Development: the imports are sorted and checked by ``ruff`` in CI (`#890`_,
 the commit is in ``.git-blame-ignore-revs``) and there is a ``CONTRIBUTING.md``
 (`#891`_).
+``mypy`` in CI looks inside functions without annotations (`#910`_), and ``menpo._typing``
+holds the names annotations share.
 
 Github Pull Requests
 ....................
@@ -122,6 +129,9 @@ Github Pull Requests
 - `#904`_ Exporting a JPEG failed after importing a PNG (@patricksnape)
 - `#905`_ CatmullRom, and PointUndirectedGraph.resampled to space points evenly along their curves (@patricksnape)
 - `#907`_ Re-center ThinPlateSplines kernel on target in pseudoinverse (@chenyangsu)
+- `#908`_ Require Python 3.11 or newer (@patricksnape)
+- `#909`_ Fix check_param on Python 3.10+ and render_grid=False (@patricksnape)
+- `#910`_ mypy: check inside unannotated functions, and fix what it finds (@patricksnape)
 
 .. _#886: https://github.com/menpo/menpo/pull/886
 .. _#887: https://github.com/menpo/menpo/pull/887
@@ -142,6 +152,9 @@ Github Pull Requests
 .. _#904: https://github.com/menpo/menpo/pull/904
 .. _#905: https://github.com/menpo/menpo/pull/905
 .. _#907: https://github.com/menpo/menpo/pull/907
+.. _#908: https://github.com/menpo/menpo/pull/908
+.. _#909: https://github.com/menpo/menpo/pull/909
+.. _#910: https://github.com/menpo/menpo/pull/910
 
 0.12.1 (2026/11/19)
 -------------------
