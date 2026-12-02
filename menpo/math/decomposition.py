@@ -1,10 +1,20 @@
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any
+
 import numpy as np
 from scipy.sparse import issparse
 
 from .linalg import dot_inplace_right
 
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
 
-def eigenvalue_decomposition(C, is_inverse=False, eps=1e-10):
+
+def eigenvalue_decomposition(
+    C: Any, is_inverse: bool = False, eps: float = 1e-10
+) -> tuple[NDArray[Any], NDArray[Any]]:
     r"""
     Eigenvalue decomposition of a given covariance (or scatter) matrix.
 
@@ -68,7 +78,9 @@ def eigenvalue_decomposition(C, is_inverse=False, eps=1e-10):
     return pos_eigenvectors, pos_eigenvalues
 
 
-def pca(X, centre=True, inplace=False, eps=1e-10):
+def pca(
+    X: NDArray[Any], centre: bool = True, inplace: bool = False, eps: float = 1e-10
+) -> tuple[NDArray[Any], NDArray[Any], NDArray[Any]]:
     r"""
     Apply Principal Component Analysis (PCA) on the data matrix `X`. In the case
     where the data matrix is very large, it is advisable to set
@@ -147,8 +159,7 @@ def pca(X, centre=True, inplace=False, eps=1e-10):
         # compute final eigenvectors
         # U: n x d
         w = np.sqrt(1.0 / ((n - 1) * l))
-        dot = dot_inplace_right if inplace else np.dot
-        U = dot(V.conj().T, X)
+        U = dot_inplace_right(V.conj().T, X) if inplace else np.dot(V.conj().T, X)
         U *= w[:, None]
 
     return U, l, m
@@ -160,7 +171,9 @@ def pca(X, centre=True, inplace=False, eps=1e-10):
 # covariance matrix has double precision (np.float64). However, if C has single
 # precision (np.float32) and is inverse, then the first two eigenvectors end up
 # having noise.
-def pcacov(C, is_inverse=False, eps=1e-5):
+def pcacov(
+    C: Any, is_inverse: bool = False, eps: float = 1e-5
+) -> tuple[NDArray[Any], NDArray[Any]]:
     r"""
     Apply Principal Component Analysis (PCA) given a covariance/scatter matrix
     `C`. In the case where the data matrix is very large, it is advisable to set
@@ -208,7 +221,15 @@ def pcacov(C, is_inverse=False, eps=1e-5):
     return U, l
 
 
-def ipca(B, U_a, l_a, n_a, m_a=None, f=1.0, eps=1e-10):
+def ipca(
+    B: NDArray[Any],
+    U_a: NDArray[Any],
+    l_a: Any,
+    n_a: float,
+    m_a: NDArray[Any] | None = None,
+    f: float = 1.0,
+    eps: float = 1e-10,
+) -> tuple[NDArray[Any], NDArray[Any], NDArray[Any]]:
     r"""
     Perform Incremental PCA on the eigenvectors ``U_a``, eigenvalues ``l_a`` and
     mean vector ``m_a`` (if present) given a new data matrix ``B``.

@@ -1,4 +1,13 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from menpo.landmark.labels.base import LabelledResult
+    from menpo.shape import PointCloud
+
 from collections import OrderedDict
+from typing import Any
 
 import numpy as np
 
@@ -6,7 +15,7 @@ from ..base import connectivity_from_array, labeller_func, validate_input
 
 
 @labeller_func(group_label="hand_ibug_39")
-def hand_ibug_39_to_hand_ibug_39(pcloud):
+def hand_ibug_39_to_hand_ibug_39(pcloud: PointCloud) -> LabelledResult:
     r"""
     Apply the IBUG 39-point semantic labels.
 

@@ -1,9 +1,18 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
 import numpy as np
 
 from menpo.base import MenpoMissingDependencyError, partial_doc
 from menpo.image.base import normalize_pixels_range
 
 from ..base import winitfeature
+
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
+
+    from menpo.image.base import Image
 
 try:
     from cyvlfeat.sift.dsift import dsift as cyvlfeat_dsift
@@ -13,17 +22,17 @@ except ImportError as e:
 
 @winitfeature
 def dsift(
-    pixels,
-    window_step_horizontal=1,
-    window_step_vertical=1,
-    num_bins_horizontal=2,
-    num_bins_vertical=2,
-    num_or_bins=9,
-    cell_size_horizontal=6,
-    cell_size_vertical=6,
-    fast=True,
-    verbose=False,
-):
+    pixels: NDArray[Any],
+    window_step_horizontal: int = 1,
+    window_step_vertical: int = 1,
+    num_bins_horizontal: int = 2,
+    num_bins_vertical: int = 2,
+    num_or_bins: int = 9,
+    cell_size_horizontal: int = 6,
+    cell_size_vertical: int = 6,
+    fast: bool = True,
+    verbose: bool = False,
+) -> tuple[NDArray[Any], Any]:
     r"""
     Computes a 2-dimensional dense SIFT features image with ``C`` number of
     channels, where
@@ -156,7 +165,7 @@ fast_dsift = partial_doc(
 
 
 # Predefined dsift that returns a 128d vector
-def vector_128_dsift(x, dtype=np.float32):
+def vector_128_dsift(x: Image | NDArray[Any], dtype: Any = np.float32) -> NDArray[Any]:
     r"""
     Computes a SIFT feature vector from a square patch (or image). Patch
     **must** be square and the output vector will *always* be a ``(128,)``
@@ -176,18 +185,17 @@ def vector_128_dsift(x, dtype=np.float32):
     ValueError
         Only square images are supported.
     """
-    if not isinstance(x, np.ndarray):
-        x = x.pixels
-    if x.shape[-1] != x.shape[-2]:
+    pixels = x if isinstance(x, np.ndarray) else x.pixels
+    if pixels.shape[-1] != pixels.shape[-2]:
         raise ValueError(
             "This feature only works with square images i.e. width == height"
         )
-    patch_shape = x.shape[-1]
+    patch_shape = pixels.shape[-1]
     n_bins = 4
     c_size = patch_shape // n_bins
-    x = normalize_pixels_range(x, error_on_unknown_type=False)
+    pixels = normalize_pixels_range(pixels, error_on_unknown_type=False)
     return dsift(
-        x,
+        pixels,
         window_step_horizontal=patch_shape,
         window_step_vertical=patch_shape,
         num_bins_horizontal=n_bins,
@@ -200,7 +208,9 @@ def vector_128_dsift(x, dtype=np.float32):
 
 
 # Predefined dsift that returns a 128d vector normalized by the hellinger norm
-def hellinger_vector_128_dsift(x, dtype=np.float32):
+def hellinger_vector_128_dsift(
+    x: Image | NDArray[Any], dtype: Any = np.float32
+) -> NDArray[Any]:
     r"""
     Computes a SIFT feature vector from a square patch (or image). Patch
     **must** be square and the output vector will *always* be a ``(128,)``

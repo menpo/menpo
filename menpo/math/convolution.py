@@ -1,3 +1,7 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
 # log_gabor filter and  __frequency_butterworth_filter are derived from Matlab
 # scripts written by Peter Kovesi. We maintain his copyright notice below.
 #
@@ -14,11 +18,13 @@
 # all copies or substantial portions of the Software.
 #
 # The Software is provided "as is", without warranty of any kind.
-
 import numpy as np
 
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
 
-def __adjusted_meshgrid(shape):
+
+def __adjusted_meshgrid(shape: Any) -> Any:
     """
     Creates an adjusted meshgrid that accounts for odd image sizes. Linearly
     interpolates the values. This meshgrid assumes 'ij' indexing - which is
@@ -44,7 +50,7 @@ def __adjusted_meshgrid(shape):
     return np.meshgrid(*adjust_range, indexing="ij")
 
 
-def __frequency_butterworth_filter(shape, cutoff, order):
+def __frequency_butterworth_filter(shape: Any, cutoff: Any, order: Any) -> Any:
     r"""
     Builds an N-D butterworth filter
 
@@ -79,7 +85,7 @@ def __frequency_butterworth_filter(shape, cutoff, order):
 
 
 # TODO: merge the 2D and 3D versions if possible
-def log_gabor(image, **kwargs):
+def log_gabor(image: NDArray[Any], **kwargs: Any) -> NDArray[Any]:
     r"""
     Creates a log-gabor filter bank, including smoothing the images via a
     low-pass filter at the edges.
@@ -198,16 +204,16 @@ def log_gabor(image, **kwargs):
 
 
 def __log_gabor_3d(
-    image,
-    num_scales=4,
-    num_phi_orientations=6,
-    num_theta_orientations=4,
-    min_wavelength=3,
-    scaling_constant=2,
-    center_sigma=0.65,
-    d_theta_sigma=1.5,
-    d_phi_sigma=1.5,
-):
+    image: Any,
+    num_scales: Any = 4,
+    num_phi_orientations: Any = 6,
+    num_theta_orientations: Any = 4,
+    min_wavelength: Any = 3,
+    scaling_constant: Any = 2,
+    center_sigma: Any = 0.65,
+    d_theta_sigma: Any = 1.5,
+    d_phi_sigma: Any = 1.5,
+) -> Any:
     # Pre-compute sigma values
     theta_sigma = np.pi / num_theta_orientations / d_theta_sigma
     phi_sigma = (2 * np.pi) / num_phi_orientations / d_phi_sigma
@@ -312,14 +318,14 @@ def __log_gabor_3d(
 
 
 def __log_gabor_2d(
-    image,
-    num_scales=4,
-    num_orientations=6,
-    min_wavelength=3,
-    scaling_constant=2,
-    center_sigma=0.65,
-    d_phi_sigma=1.3,
-):
+    image: Any,
+    num_scales: Any = 4,
+    num_orientations: Any = 6,
+    min_wavelength: Any = 3,
+    scaling_constant: Any = 2,
+    center_sigma: Any = 0.65,
+    d_phi_sigma: Any = 1.3,
+) -> Any:
     # Allocate space for return structures
     bandpass = np.empty([num_scales, image.shape[0], image.shape[1]], dtype=complex)
     log_gabor = np.empty([num_scales, image.shape[0], image.shape[1]])

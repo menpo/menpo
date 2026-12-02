@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from .base import labeller
 from .human import *
 from .car import (

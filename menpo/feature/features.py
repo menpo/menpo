@@ -1,13 +1,22 @@
+from __future__ import annotations
+
 import itertools
 import warnings
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
 from .base import imgfeature, ndfeature
 
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
+
+    from menpo.image.base import Image
+
 
 @ndfeature
-def gradient(pixels):
+def gradient(pixels: NDArray[Any]) -> NDArray[Any]:
     r"""
     Calculates the gradient of an input image. The image is assumed to have
     channel information on the first axis. In the case of multiple channels,
@@ -55,7 +64,7 @@ def gradient(pixels):
 
 
 @ndfeature
-def gaussian_filter(pixels, sigma):
+def gaussian_filter(pixels: NDArray[Any], sigma: float | list[float]) -> NDArray[Any]:
     r"""
     Calculates the convolution of the input image with a multidimensional
     Gaussian filter.
@@ -85,7 +94,9 @@ def gaussian_filter(pixels, sigma):
 
 
 @ndfeature
-def igo(pixels, double_angles=False, verbose=False):
+def igo(
+    pixels: NDArray[Any], double_angles: bool = False, verbose: bool = False
+) -> NDArray[Any]:
     r"""
     Extracts Image Gradient Orientation (IGO) features from the input image.
     The output image has ``N * C`` number of channels, where ``N`` is the
@@ -179,7 +190,7 @@ def igo(pixels, double_angles=False, verbose=False):
 
 
 @ndfeature
-def es(pixels, verbose=False):
+def es(pixels: NDArray[Any], verbose: bool = False) -> NDArray[Any]:
     r"""
     Extracts Edge Structure (ES) features from the input image. The output image
     has ``N * C`` number of channels, where ``N`` is the number of channels of
@@ -249,17 +260,17 @@ def es(pixels, verbose=False):
 
 @ndfeature
 def daisy(
-    pixels,
-    step=1,
-    radius=15,
-    rings=2,
-    histograms=2,
-    orientations=8,
-    normalization="l1",
-    sigmas=None,
-    ring_radii=None,
-    verbose=False,
-):
+    pixels: NDArray[Any],
+    step: int = 1,
+    radius: float = 15,
+    rings: int = 2,
+    histograms: int = 2,
+    orientations: int = 8,
+    normalization: Any = "l1",
+    sigmas: list[float] | None = None,
+    ring_radii: list[float] | None = None,
+    verbose: bool = False,
+) -> NDArray[Any]:
     r"""
     Extracts Daisy features from the input image. The output image has ``N * C``
     number of channels, where ``N`` is the number of channels of the original
@@ -393,7 +404,12 @@ def daisy(
 
 
 @imgfeature
-def normalize(img, scale_func=None, mode="all", error_on_divide_by_zero=True):
+def normalize(
+    img: Image,
+    scale_func: Callable[..., Any] | None = None,
+    mode: str = "all",
+    error_on_divide_by_zero: bool = True,
+) -> Image:
     r"""
     Normalize the pixel values via mean centering and an optional scaling. By
     default the scaling will be ``1.0``. The ``mode`` parameter selects
@@ -432,7 +448,7 @@ def normalize(img, scale_func=None, mode="all", error_on_divide_by_zero=True):
     """
     if scale_func is None:
 
-        def scale_func(_, axis=None):
+        def scale_func(_: Any, axis: int | None = None) -> NDArray[Any]:
             return np.array([1.0])
 
     pixels = img.as_vector(keep_channels=True)
@@ -469,7 +485,11 @@ def normalize(img, scale_func=None, mode="all", error_on_divide_by_zero=True):
 
 
 @ndfeature
-def normalize_norm(pixels, mode="all", error_on_divide_by_zero=True):
+def normalize_norm(
+    pixels: NDArray[Any],
+    mode: str = "all",
+    error_on_divide_by_zero: bool = True,
+) -> NDArray[Any]:
     r"""
     Normalize the pixels to be mean centred and have unit norm. The ``mode``
     parameter selects whether the normalisation is computed across all pixels in
@@ -502,7 +522,7 @@ def normalize_norm(pixels, mode="all", error_on_divide_by_zero=True):
         ``True``.
     """
 
-    def unit_norm(x, axis=None):
+    def unit_norm(x: NDArray[Any], axis: int | None = None) -> Any:
         return np.linalg.norm(x, axis=axis)
 
     return normalize(
@@ -514,7 +534,11 @@ def normalize_norm(pixels, mode="all", error_on_divide_by_zero=True):
 
 
 @ndfeature
-def normalize_std(pixels, mode="all", error_on_divide_by_zero=True):
+def normalize_std(
+    pixels: NDArray[Any],
+    mode: str = "all",
+    error_on_divide_by_zero: bool = True,
+) -> NDArray[Any]:
     r"""
     Normalize the pixels to be mean centred and have unit standard deviation.
     The ``mode`` parameter selects whether the normalisation is computed across
@@ -547,7 +571,7 @@ def normalize_std(pixels, mode="all", error_on_divide_by_zero=True):
         ``True``.
     """
 
-    def unit_std(x, axis=None):
+    def unit_std(x: NDArray[Any], axis: int | None = None) -> Any:
         return np.std(x, axis=axis)
 
     return normalize(
@@ -559,7 +583,11 @@ def normalize_std(pixels, mode="all", error_on_divide_by_zero=True):
 
 
 @ndfeature
-def normalize_var(pixels, mode="all", error_on_divide_by_zero=True):
+def normalize_var(
+    pixels: NDArray[Any],
+    mode: str = "all",
+    error_on_divide_by_zero: bool = True,
+) -> NDArray[Any]:
     r"""
     Normalize the pixels to be mean centred and normalize according
     to the variance.
@@ -593,7 +621,7 @@ def normalize_var(pixels, mode="all", error_on_divide_by_zero=True):
         ``True``.
     """
 
-    def unit_var(x, axis=None):
+    def unit_var(x: NDArray[Any], axis: int | None = None) -> Any:
         return np.var(x, axis=axis)
 
     return normalize(
@@ -605,7 +633,7 @@ def normalize_var(pixels, mode="all", error_on_divide_by_zero=True):
 
 
 @ndfeature
-def no_op(pixels):
+def no_op(pixels: NDArray[Any]) -> NDArray[Any]:
     r"""
     A no operation feature - does nothing but return a copy of the pixels
     passed in.

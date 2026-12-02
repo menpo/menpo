@@ -1,13 +1,27 @@
+from __future__ import annotations
+
 from collections import OrderedDict
+from collections.abc import Callable
 from functools import wraps
+from typing import TYPE_CHECKING, Any, TypeAlias
 
 import numpy as np
 
 from menpo.base import name_of_callable
 from menpo.landmark.exceptions import LabellingError
 
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
 
-def connectivity_from_array(array, close_loop=False):
+    from menpo.landmark.base import Landmarkable
+    from menpo.shape import LabelledPointUndirectedGraph
+    from menpo.shape.pointcloud import PointCloud
+
+    #: what a labelling function returns: a labelled shape and, for each label, the indices of its points
+    LabelledResult: TypeAlias = tuple[PointCloud, OrderedDict[str, NDArray[Any]]]
+
+
+def connectivity_from_array(array: Any, close_loop: Any = False) -> Any:
     r"""
     Build the connectivity over a given array. For example, given ::
 
@@ -27,7 +41,7 @@ def connectivity_from_array(array, close_loop=False):
     return np.asarray(conn)
 
 
-def connectivity_from_range(range_tuple, close_loop=False):
+def connectivity_from_range(range_tuple: Any, close_loop: Any = False) -> Any:
     r"""
     Build the connectivity over a range. For example, given ::
 
@@ -43,7 +57,7 @@ def connectivity_from_range(range_tuple, close_loop=False):
     return connectivity_from_array(np.arange(*range_tuple), close_loop=close_loop)
 
 
-def validate_input(pcloud, n_expected_points):
+def validate_input(pcloud: PointCloud, n_expected_points: int) -> None:
     r"""
     Ensure that the input matches the number of expected points.
 
@@ -70,7 +84,9 @@ def validate_input(pcloud, n_expected_points):
         raise LabellingError(msg)
 
 
-def pcloud_and_lgroup_from_ranges(pointcloud, labels_to_ranges):
+def pcloud_and_lgroup_from_ranges(
+    pointcloud: PointCloud, labels_to_ranges: Any
+) -> LabelledResult:
     """
     Label the given pointcloud according to the given ordered dictionary
     of labels to ranges. This assumes that you can semantically label the group
@@ -155,7 +171,9 @@ _labeller_docs = r"""
 """
 
 
-def labeller_func(group_label=None):
+def labeller_func(
+    group_label: str | None = None,
+) -> Callable[[Callable[[PointCloud], LabelledResult]], Callable[..., Any]]:
     r"""
     Decorator for labelling functions. Labelling functions should return
     a template pointcloud and a mapping dictionary (from labels to indices).
@@ -169,7 +187,9 @@ def labeller_func(group_label=None):
     below.
     """
 
-    def decorator(labelling_method):
+    def decorator(
+        labelling_method: Callable[[PointCloud], LabelledResult],
+    ) -> Callable[..., Any]:
         # Shadowing parent scope variables inside a nested function
         # kills the scope of the parent variable, so we need a unique alias
         # for the group name
@@ -179,12 +199,12 @@ def labeller_func(group_label=None):
             else name_of_callable(labelling_method)
         )
         # Duck type group label onto method itself
-        labelling_method.group_label = gl
+        labelling_method.group_label = gl  # type: ignore[attr-defined]  # duck typed
         # Set up the global docs
-        labelling_method.__doc__ += _labeller_docs
+        labelling_method.__doc__ += _labeller_docs  # type: ignore[operator]  # they all have docs
 
         @wraps(labelling_method)
-        def wrapper(x, return_mapping=False):
+        def wrapper(x: Any, return_mapping: bool = False) -> Any:
             from menpo.shape import PointCloud
 
             # Accepts PointCloud subclass or ndarray
@@ -202,7 +222,7 @@ def labeller_func(group_label=None):
     return decorator
 
 
-def labeller(landmarkable, group, label_func):
+def labeller(landmarkable: Landmarkable, group: str, label_func: Any) -> Landmarkable:
     """
     Re-label an existing landmark group on a :map:`Landmarkable` object with a
     new label set.

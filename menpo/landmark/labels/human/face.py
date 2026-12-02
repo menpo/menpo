@@ -1,3 +1,11 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from menpo.landmark.labels.base import LabelledResult
+    from menpo.shape import PointCloud
+
 from collections import OrderedDict
 from typing import Any
 
@@ -13,7 +21,7 @@ from ..base import (
 
 
 @labeller_func(group_label="face_ibug_68")
-def face_ibug_68_to_face_ibug_68(pcloud):
+def face_ibug_68_to_face_ibug_68(pcloud: PointCloud) -> LabelledResult:
     r"""
     Apply the IBUG 68-point semantic labels.
 
@@ -94,7 +102,7 @@ def face_ibug_68_to_face_ibug_68(pcloud):
 
 
 @labeller_func(group_label="face_ibug_68")
-def face_ibug_68_mirrored_to_face_ibug_68(pcloud):
+def face_ibug_68_mirrored_to_face_ibug_68(pcloud: PointCloud) -> LabelledResult:
     r"""
     Apply the IBUG 68-point semantic labels, on a pointcloud that has been
     mirrored around the vertical axis (flipped around the Y-axis). Thus, on
@@ -135,7 +143,7 @@ def face_ibug_68_mirrored_to_face_ibug_68(pcloud):
 
 
 @labeller_func(group_label="face_ibug_66")
-def face_ibug_68_to_face_ibug_66(pcloud):
+def face_ibug_68_to_face_ibug_66(pcloud: PointCloud) -> LabelledResult:
     r"""
     Apply the IBUG 66-point semantic labels, but ignoring the 2 points
     describing the inner mouth corners).
@@ -219,7 +227,7 @@ def face_ibug_68_to_face_ibug_66(pcloud):
 
 
 @labeller_func(group_label="face_ibug_51")
-def face_ibug_68_to_face_ibug_51(pcloud):
+def face_ibug_68_to_face_ibug_51(pcloud: PointCloud) -> LabelledResult:
     r"""
     Apply the IBUG 51-point semantic labels, but removing the annotations
     corresponding to the jaw region.
@@ -298,7 +306,7 @@ def face_ibug_68_to_face_ibug_51(pcloud):
 
 
 @labeller_func(group_label="face_ibug_49")
-def face_ibug_49_to_face_ibug_49(pcloud):
+def face_ibug_49_to_face_ibug_49(pcloud: PointCloud) -> LabelledResult:
     r"""
     Apply the IBUG 49-point semantic labels.
 
@@ -375,7 +383,7 @@ def face_ibug_49_to_face_ibug_49(pcloud):
 
 
 @labeller_func(group_label="face_ibug_49")
-def face_ibug_68_to_face_ibug_49(pcloud):
+def face_ibug_68_to_face_ibug_49(pcloud: PointCloud) -> LabelledResult:
     r"""
     Apply the IBUG 49-point semantic labels, but removing the annotations
     corresponding to the jaw region and the 2 describing the inner mouth
@@ -455,7 +463,7 @@ def face_ibug_68_to_face_ibug_49(pcloud):
 
 
 @labeller_func(group_label="face_ibug_68_trimesh")
-def face_ibug_68_to_face_ibug_68_trimesh(pcloud):
+def face_ibug_68_to_face_ibug_68_trimesh(pcloud: PointCloud) -> LabelledResult:
     r"""
     Apply the IBUG 68-point semantic labels, with trimesh connectivity.
 
@@ -705,7 +713,7 @@ _FACE_IBUG_66_TRILIST = np.array(
 
 
 @labeller_func(group_label="face_ibug_66_trimesh")
-def face_ibug_68_to_face_ibug_66_trimesh(pcloud):
+def face_ibug_68_to_face_ibug_66_trimesh(pcloud: PointCloud) -> LabelledResult:
     r"""
     Apply the IBUG 66-point semantic labels, with trimesh connectivity.
 
@@ -735,7 +743,7 @@ def face_ibug_68_to_face_ibug_66_trimesh(pcloud):
 
 
 @labeller_func(group_label="face_ibug_51_trimesh")
-def face_ibug_68_to_face_ibug_51_trimesh(pcloud):
+def face_ibug_68_to_face_ibug_51_trimesh(pcloud: PointCloud) -> LabelledResult:
     r"""
     Apply the IBUG 51-point semantic labels, with trimesh connectivity..
 
@@ -843,7 +851,7 @@ def face_ibug_68_to_face_ibug_51_trimesh(pcloud):
 
 
 @labeller_func(group_label="face_ibug_49_trimesh")
-def face_ibug_68_to_face_ibug_49_trimesh(pcloud):
+def face_ibug_68_to_face_ibug_49_trimesh(pcloud: PointCloud) -> LabelledResult:
     r"""
     Apply the IBUG 49-point semantic labels, with trimesh connectivity.
 
@@ -885,7 +893,7 @@ def face_ibug_68_to_face_ibug_49_trimesh(pcloud):
 
 
 @labeller_func(group_label="face_ibug_65")
-def face_ibug_68_to_face_ibug_65(pcloud):
+def face_ibug_68_to_face_ibug_65(pcloud: PointCloud) -> LabelledResult:
     r"""
     Apply the IBUG 68 point semantic labels, but ignore the 3 points that are
     coincident for a closed mouth (bottom of the inner mouth).
@@ -930,7 +938,7 @@ def face_ibug_68_to_face_ibug_65(pcloud):
 
 
 @labeller_func(group_label="face_imm_58")
-def face_imm_58_to_face_imm_58(pcloud):
+def face_imm_58_to_face_imm_58(pcloud: PointCloud) -> LabelledResult:
     r"""
     Apply the 58-point semantic labels from the IMM dataset.
 
@@ -966,7 +974,7 @@ def face_imm_58_to_face_imm_58(pcloud):
 
 
 @labeller_func(group_label="face_lfpw_29")
-def face_lfpw_29_to_face_lfpw_29(pcloud):
+def face_lfpw_29_to_face_lfpw_29(pcloud: PointCloud) -> LabelledResult:
     r"""
     Apply the 29-point semantic labels from the original LFPW dataset.
 
@@ -1041,7 +1049,7 @@ def face_lfpw_29_to_face_lfpw_29(pcloud):
     return new_pcloud, mapping
 
 
-def _build_upper_eyelid():
+def _build_upper_eyelid() -> Any:
     top_indices = np.arange(0, 7)
     middle_indices = np.arange(12, 17)
     upper_eyelid_indices = np.hstack((top_indices, middle_indices))
@@ -1057,7 +1065,7 @@ def _build_upper_eyelid():
 
 
 @labeller_func(group_label="eye_ibug_open_38")
-def eye_ibug_open_38_to_eye_ibug_open_38(pcloud):
+def eye_ibug_open_38_to_eye_ibug_open_38(pcloud: PointCloud) -> LabelledResult:
     r"""
     Apply the IBUG 38-point open eye semantic labels.
 
@@ -1123,7 +1131,7 @@ def eye_ibug_open_38_to_eye_ibug_open_38(pcloud):
 
 
 @labeller_func(group_label="eye_ibug_close_17")
-def eye_ibug_close_17_to_eye_ibug_close_17(pcloud):
+def eye_ibug_close_17_to_eye_ibug_close_17(pcloud: PointCloud) -> LabelledResult:
     r"""
     Apply the IBUG 17-point close eye semantic labels.
 
@@ -1163,7 +1171,7 @@ def eye_ibug_close_17_to_eye_ibug_close_17(pcloud):
 
 
 @labeller_func(group_label="eye_ibug_open_38_trimesh")
-def eye_ibug_open_38_to_eye_ibug_open_38_trimesh(pcloud):
+def eye_ibug_open_38_to_eye_ibug_open_38_trimesh(pcloud: PointCloud) -> LabelledResult:
     r"""
     Apply the IBUG 38-point open eye semantic labels, with trimesh connectivity.
 
@@ -1253,7 +1261,9 @@ def eye_ibug_open_38_to_eye_ibug_open_38_trimesh(pcloud):
 
 
 @labeller_func(group_label="eye_ibug_close_17_trimesh")
-def eye_ibug_close_17_to_eye_ibug_close_17_trimesh(pcloud):
+def eye_ibug_close_17_to_eye_ibug_close_17_trimesh(
+    pcloud: PointCloud,
+) -> LabelledResult:
     r"""
     Apply the IBUG 17-point close eye semantic labels, with trimesh
     connectivity.
@@ -1301,7 +1311,7 @@ def eye_ibug_close_17_to_eye_ibug_close_17_trimesh(pcloud):
 
 
 @labeller_func(group_label="tongue_ibug_19")
-def tongue_ibug_19_to_tongue_ibug_19(pcloud):
+def tongue_ibug_19_to_tongue_ibug_19(pcloud: PointCloud) -> LabelledResult:
     r"""
     Apply the IBUG 19-point tongue semantic labels.
 

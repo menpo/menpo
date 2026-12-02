@@ -1,10 +1,21 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
 import numpy as np
 
 from .base import ndfeature
 
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
+
+    from menpo.image.base import Image
+
 
 @ndfeature
-def sum_channels(pixels, channels=None):
+def sum_channels(
+    pixels: NDArray[Any], channels: list[int] | None = None
+) -> NDArray[Any]:
     r"""
     Create the sum of the channels of an image that can be used for
     visualization.

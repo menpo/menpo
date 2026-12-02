@@ -1,4 +1,13 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from menpo.landmark.labels.base import LabelledResult
+    from menpo.shape import PointCloud
+
 from collections import OrderedDict
+from typing import Any
 
 import numpy as np
 
@@ -6,7 +15,7 @@ from ..base import connectivity_from_array, labeller_func, validate_input
 
 
 @labeller_func(group_label="face_bu3dfe_83")
-def face_bu3dfe_83_to_face_bu3dfe_83(pcloud):
+def face_bu3dfe_83_to_face_bu3dfe_83(pcloud: PointCloud) -> LabelledResult:
     r"""
     Apply the BU-3DFE (Binghamton University 3D Facial Expression)
     Database 83-point facial semantic labels.

@@ -1,4 +1,13 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from menpo.landmark.labels.base import LabelledResult
+    from menpo.shape import PointCloud
+
 from collections import OrderedDict
+from typing import Any
 
 import numpy as np
 
@@ -6,7 +15,9 @@ from .base import connectivity_from_array, labeller_func, validate_input
 
 
 @labeller_func(group_label="car_streetscene_view_0_8")
-def car_streetscene_20_to_car_streetscene_view_0_8(pcloud):
+def car_streetscene_20_to_car_streetscene_view_0_8(
+    pcloud: PointCloud,
+) -> LabelledResult:
     r"""
     Apply the 8-point semantic labels of "view 0" from the MIT Street Scene
     Car dataset (originally a 20-point markup).
@@ -54,7 +65,9 @@ def car_streetscene_20_to_car_streetscene_view_0_8(pcloud):
 
 
 @labeller_func(group_label="car_streetscene_view_1_14")
-def car_streetscene_20_to_car_streetscene_view_1_14(pcloud):
+def car_streetscene_20_to_car_streetscene_view_1_14(
+    pcloud: PointCloud,
+) -> LabelledResult:
     """
     Apply the 14-point semantic labels of "view 1" from the MIT Street Scene
     Car dataset (originally a 20-point markup).
@@ -111,7 +124,9 @@ def car_streetscene_20_to_car_streetscene_view_1_14(pcloud):
 
 
 @labeller_func(group_label="car_streetscene_view_2_10")
-def car_streetscene_20_to_car_streetscene_view_2_10(pcloud):
+def car_streetscene_20_to_car_streetscene_view_2_10(
+    pcloud: PointCloud,
+) -> LabelledResult:
     r"""
     Apply the 10-point semantic labels of "view 2" from the MIT Street Scene
     Car dataset (originally a 20-point markup).
@@ -147,7 +162,9 @@ def car_streetscene_20_to_car_streetscene_view_2_10(pcloud):
 
 
 @labeller_func(group_label="car_streetscene_view_3_14")
-def car_streetscene_20_to_car_streetscene_view_3_14(pcloud):
+def car_streetscene_20_to_car_streetscene_view_3_14(
+    pcloud: PointCloud,
+) -> LabelledResult:
     r"""
     Apply the 14-point semantic labels of "view 3" from the MIT Street Scene
     Car dataset (originally a 20-point markup).
@@ -204,7 +221,9 @@ def car_streetscene_20_to_car_streetscene_view_3_14(pcloud):
 
 
 @labeller_func(group_label="car_streetscene_view_4_14")
-def car_streetscene_20_to_car_streetscene_view_4_14(pcloud):
+def car_streetscene_20_to_car_streetscene_view_4_14(
+    pcloud: PointCloud,
+) -> LabelledResult:
     r"""
     Apply the 14-point semantic labels of "view 4" from the MIT Street Scene
     Car dataset (originally a 20-point markup).
@@ -263,7 +282,9 @@ def car_streetscene_20_to_car_streetscene_view_4_14(pcloud):
 
 
 @labeller_func(group_label="car_streetscene_view_5_10")
-def car_streetscene_20_to_car_streetscene_view_5_10(pcloud):
+def car_streetscene_20_to_car_streetscene_view_5_10(
+    pcloud: PointCloud,
+) -> LabelledResult:
     r"""
     Apply the 10-point semantic labels of "view 5" from the MIT Street Scene
     Car dataset (originally a 20-point markup).
@@ -301,7 +322,9 @@ def car_streetscene_20_to_car_streetscene_view_5_10(pcloud):
 
 
 @labeller_func(group_label="car_streetscene_view_6_14")
-def car_streetscene_20_to_car_streetscene_view_6_14(pcloud):
+def car_streetscene_20_to_car_streetscene_view_6_14(
+    pcloud: PointCloud,
+) -> LabelledResult:
     r"""
     Apply the 14-point semantic labels of "view 6" from the MIT Street Scene
     Car dataset (originally a 20-point markup).
@@ -360,7 +383,9 @@ def car_streetscene_20_to_car_streetscene_view_6_14(pcloud):
 
 
 @labeller_func(group_label="car_streetscene_view_7_8")
-def car_streetscene_20_to_car_streetscene_view_7_8(pcloud):
+def car_streetscene_20_to_car_streetscene_view_7_8(
+    pcloud: PointCloud,
+) -> LabelledResult:
     r"""
     Apply the 8-point semantic labels of "view 7" from the MIT Street Scene
     Car dataset (originally a 20-point markup).
