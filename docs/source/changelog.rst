@@ -126,8 +126,11 @@ change what a function returns (``as_generator`` of the ``import_*`` functions, 
 ``return_template`` of ``as_matrix``, ``group`` of ``import_landmark_file``); ``Transform.apply`` gives back what it is given.
 ``menpo.io.ImageLandmarkResolver`` and ``VideoLandmarkResolver`` are the types of the ``landmark_resolver`` hook. The options
 of the viewers have types in ``menpo.visualize.types`` (`#916`_). 91% of the parameters and 88% of the return types
-are typed; the rest are still ``Any``. ``scipy-stubs`` is a development dependency, so ``mypy`` sees scipy. Along the way:
-``Landmarkable.n_dims`` is a property in the base class too, ``LandmarkManager.n_dims`` is ``None`` with no
+are typed (`#918`_ takes that to 99.8% and 99.1%; what is left is ``*args`` and ``**kwargs`` that pass through, and
+the closures inside decorators). ``scipy-stubs`` is a development dependency, so ``mypy`` sees scipy. Along the way:
+``import_builtin_asset`` gives an ``Image`` or the landmark groups according to the file, ``doc_inherit`` keeps the signature
+of the method it wraps, the importers are an ``Importer`` protocol, ``point_in_pointcloud`` a ``PointInPointcloud`` one, and
+``Image.rescale`` takes one scale or one per axis. ``Landmarkable.n_dims`` is a property in the base class too, ``LandmarkManager.n_dims`` is ``None`` with no
 groups, and ``Affine.from_vector`` with a wrong number of parameters raises its ``ValueError`` (`#912`_).
 
 Github Pull Requests
@@ -160,6 +163,7 @@ Github Pull Requests
 - `#915`_ BooleanImage and MaskedImage take the arguments of Image (@patricksnape)
 - `#916`_ Type the options of the viewers (@patricksnape)
 - `#917`_ Type the views, the predefined graphs and ``FigureId``; ``star_graph`` and the like no longer pass ``n_vertices`` as ``copy``, and the 3D ``Rotation.from_vector`` of a zero quaternion is the identity (@patricksnape)
+- `#918`_ Type the rest of Menpo: importers, exporters, viewers, rasterizers, splines, GMRF, builtin assets and decorators; ``CachedPWA`` no longer returns an unset cache, the ffmpeg code checks its pipes, ``Shape._transform_self_inplace`` and ``Renderer.render`` raise ``NotImplementedError``, and ``PCAModel.instance_vector`` takes a list (@patricksnape)
 
 .. _#886: https://github.com/menpo/menpo/pull/886
 .. _#887: https://github.com/menpo/menpo/pull/887
@@ -189,6 +193,7 @@ Github Pull Requests
 .. _#915: https://github.com/menpo/menpo/pull/915
 .. _#916: https://github.com/menpo/menpo/pull/916
 .. _#917: https://github.com/menpo/menpo/pull/917
+.. _#918: https://github.com/menpo/menpo/pull/918
 
 0.12.1 (2026/11/19)
 -------------------
