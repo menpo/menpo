@@ -1,4 +1,8 @@
+from __future__ import annotations
+
+from collections.abc import Callable
 from functools import partial
+from typing import TYPE_CHECKING, Any, NoReturn
 from warnings import warn
 
 import numpy as np
@@ -8,8 +12,18 @@ from menpo.transform import Translation
 
 from .base import Image
 
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
 
-def pwa_point_in_pointcloud(pcloud, indices, batch_size=None):
+    from menpo.image.masked import MaskedImage
+    from menpo.shape.mesh.base import TriMesh
+    from menpo.shape.pointcloud import PointCloud
+    from menpo.transform.base import Transform
+
+
+def pwa_point_in_pointcloud(
+    pcloud: PointCloud, indices: Any, batch_size: int | None = None
+) -> Any:
     """
     Make sure that the decision of whether a point is inside or outside
     the PointCloud is exactly the same as how PWA calculates triangle
@@ -47,7 +61,7 @@ def pwa_point_in_pointcloud(pcloud, indices, batch_size=None):
         return ~e.points_outside_source_domain
 
 
-def convex_hull_point_in_pointcloud(pcloud, indices):
+def convex_hull_point_in_pointcloud(pcloud: PointCloud, indices: Any) -> Any:
     """
     Uses the matplotlib ``contains_points`` method, which in turn uses:
 
@@ -103,7 +117,7 @@ class BooleanImage(Image):
         In general this should only be used if you know what you are doing.
     """
 
-    def __init__(self, mask_data, copy=True):
+    def __init__(self, mask_data: NDArray[Any], copy: bool = True) -> None:
         # Add a channel dimension. We do this little reshape trick to add
         # the axis because this maintains C-contiguous'ness
         mask_data = mask_data.reshape((1,) + mask_data.shape)
@@ -119,7 +133,13 @@ class BooleanImage(Image):
         super(BooleanImage, self).__init__(mask_data, copy=copy)
 
     @classmethod
-    def init_blank(cls, shape, fill=True, round="ceil", **kwargs):  # type: ignore[override]  # constructors take what their class needs
+    def init_blank(
+        cls,
+        shape: tuple[Any, ...] | list[Any],
+        fill: bool = True,  # type: ignore[override]  # differs from the base class on purpose
+        round: str = "ceil",  # type: ignore[override]  # differs from the base class on purpose
+        **kwargs: Any,
+    ) -> BooleanImage:
         r"""
         Returns a blank :map:`BooleanImage` of the requested shape
 
@@ -149,7 +169,7 @@ class BooleanImage(Image):
         return cls(mask, copy=False)
 
     @classmethod
-    def init_from_channels_at_back(cls, pixels):
+    def init_from_channels_at_back(cls, pixels: NDArray[Any]) -> BooleanImage:
         r"""
         This method is not required for ``BooleanImage`` types as boolean images
         do not expect a channel axis for construction.
@@ -168,8 +188,13 @@ class BooleanImage(Image):
 
     @classmethod
     def init_from_pointcloud(  # type: ignore[override]  # constructors take what their class needs
-        cls, pointcloud, group=None, boundary=0, constrain=True, fill=True
-    ):
+        cls,
+        pointcloud: PointCloud,
+        group: str | None = None,
+        boundary: float = 0,
+        constrain: bool = True,
+        fill: bool = True,
+    ) -> BooleanImage:
         r"""
         Create an Image that is big enough to contain the given pointcloud.
         The pointcloud will be translated to the origin and then translated
@@ -219,7 +244,7 @@ class BooleanImage(Image):
             new_image.landmarks[group] = origin_pc
         return new_image
 
-    def as_masked(self, mask=None, copy=True):
+    def as_masked(self, mask: Any = None, copy: Any = True) -> NoReturn:
         r"""
         Impossible for a :map:`BooleanImage` to be transformed to a
         :map:`MaskedImage`.
@@ -227,7 +252,7 @@ class BooleanImage(Image):
         raise NotImplementedError("as_masked cannot be invoked on a BooleanImage.")
 
     @property
-    def mask(self):
+    def mask(self) -> Any:
         r"""
         Returns the pixels of the mask with no channel axis. This is what
         should be used to mask any k-dimensional image.
@@ -236,7 +261,7 @@ class BooleanImage(Image):
         """
         return self.pixels[0, ...]
 
-    def n_true(self):
+    def n_true(self) -> Any:
         r"""
         The number of ``True`` values in the mask.
 
@@ -244,7 +269,7 @@ class BooleanImage(Image):
         """
         return np.sum(self.pixels)
 
-    def n_false(self):
+    def n_false(self) -> Any:
         r"""
         The number of ``False`` values in the mask.
 
@@ -252,7 +277,7 @@ class BooleanImage(Image):
         """
         return self.n_pixels - self.n_true()
 
-    def all_true(self):
+    def all_true(self) -> Any:
         r"""
         ``True`` iff every element of the mask is ``True``.
 
@@ -260,7 +285,7 @@ class BooleanImage(Image):
         """
         return np.all(self.pixels)
 
-    def proportion_true(self):
+    def proportion_true(self) -> Any:
         r"""
         The proportion of the mask which is ``True``.
 
@@ -268,7 +293,7 @@ class BooleanImage(Image):
         """
         return (self.n_true() * 1.0) / self.n_pixels
 
-    def proportion_false(self):
+    def proportion_false(self) -> Any:
         r"""
         The proportion of the mask which is ``False``
 
@@ -276,7 +301,7 @@ class BooleanImage(Image):
         """
         return (self.n_false() * 1.0) / self.n_pixels
 
-    def true_indices(self):
+    def true_indices(self) -> Any:
         r"""
         The indices of pixels that are ``True``.
 
@@ -288,7 +313,7 @@ class BooleanImage(Image):
             # Ignore the channel axis
             return np.vstack(np.nonzero(self.pixels[0])).T
 
-    def false_indices(self):
+    def false_indices(self) -> Any:
         r"""
         The indices of pixels that are ``Flase``.
 
@@ -297,7 +322,7 @@ class BooleanImage(Image):
         # Ignore the channel axis
         return np.vstack(np.nonzero(~self.pixels[0])).T
 
-    def __str__(self):
+    def __str__(self) -> str:
         return describe(
             self,
             {
@@ -306,7 +331,7 @@ class BooleanImage(Image):
             },
         )
 
-    def from_vector(self, vector, copy=True):  # type: ignore[override]  # differs from the base class on purpose
+    def from_vector(self, vector: Any, copy: bool = True) -> BooleanImage:  # type: ignore[override]  # differs from the base class on purpose
         r"""
         Takes a flattened vector and returns a new :map:`BooleanImage` formed
         by reshaping the vector to the correct dimensions. Note that this is
@@ -340,7 +365,7 @@ class BooleanImage(Image):
             mask.path = self.path
         return mask
 
-    def invert(self):
+    def invert(self) -> BooleanImage:
         r"""
         Returns a copy of this boolean image, which is inverted.
 
@@ -354,7 +379,9 @@ class BooleanImage(Image):
         inverse.pixels = ~self.pixels
         return inverse
 
-    def bounds_true(self, boundary=0, constrain_to_bounds=True):
+    def bounds_true(
+        self, boundary: int = 0, constrain_to_bounds: bool = True
+    ) -> tuple[NDArray[Any], NDArray[Any]]:
         r"""
         Returns the minimum to maximum indices along all dimensions that the
         mask includes which fully surround the ``True`` mask values. In the case
@@ -389,7 +416,9 @@ class BooleanImage(Image):
             mins = self.constrain_points_to_bounds(mins)
         return mins, maxes
 
-    def bounds_false(self, boundary=0, constrain_to_bounds=True):
+    def bounds_false(
+        self, boundary: Any = 0, constrain_to_bounds: bool = True
+    ) -> tuple[NDArray[Any], NDArray[Any]]:
         r"""
         Returns the minimum to maximum indices along all dimensions that the
         mask includes which fully surround the False mask values. In the case
@@ -421,7 +450,13 @@ class BooleanImage(Image):
         )
 
     # noinspection PyMethodOverriding
-    def sample(self, points_to_sample, mode="constant", cval=False, **kwargs):  # type: ignore[override]  # differs from the base class on purpose
+    def sample(
+        self,
+        points_to_sample: PointCloud | NDArray[Any],
+        mode: str = "constant",  # type: ignore[override]  # differs from the base class on purpose
+        cval: float = False,  # type: ignore[override]  # differs from the base class on purpose
+        **kwargs: Any,
+    ) -> Any:
         r"""
         Sample this image at the given sub-pixel accurate points. The input
         PointCloud should have the same number of dimensions as the image e.g.
@@ -452,14 +487,14 @@ class BooleanImage(Image):
     # noinspection PyMethodOverriding
     def warp_to_mask(  # type: ignore[override]  # differs from the base class on purpose
         self,
-        template_mask,
-        transform,
-        warp_landmarks=True,
-        mode="constant",
-        cval=False,
-        batch_size=None,
-        return_transform=False,
-    ):
+        template_mask: BooleanImage,
+        transform: Transform,
+        warp_landmarks: bool = True,
+        mode: str = "constant",
+        cval: float = False,
+        batch_size: int | None = None,
+        return_transform: bool = False,
+    ) -> Any:
         r"""
         Return a copy of this :map:`BooleanImage` warped into a different
         reference space.
@@ -520,15 +555,15 @@ class BooleanImage(Image):
     # noinspection PyMethodOverriding
     def warp_to_shape(  # type: ignore[override]  # differs from the base class on purpose
         self,
-        template_shape,
-        transform,
-        warp_landmarks=True,
-        mode="constant",
-        cval=False,
-        order=None,
-        batch_size=None,
-        return_transform=False,
-    ):
+        template_shape: tuple[Any, ...] | NDArray[Any],
+        transform: Transform,
+        warp_landmarks: bool = True,
+        mode: str = "constant",
+        cval: float = False,
+        order: Any = None,
+        batch_size: int | None = None,
+        return_transform: bool = False,
+    ) -> Any:
         """
         Return a copy of this :map:`BooleanImage` warped into a different
         reference space.
@@ -599,7 +634,9 @@ class BooleanImage(Image):
         else:
             return boolean_image
 
-    def _build_warp_to_mask(self, template_mask, sampled_pixel_values, **kwargs):
+    def _build_warp_to_mask(
+        self, template_mask: Any, sampled_pixel_values: Any, **kwargs: Any
+    ) -> Any:
         r"""
         Builds the warped image from the template mask and sampled pixel values.
         """
@@ -613,7 +650,9 @@ class BooleanImage(Image):
             warped_img.pixels[:, warped_img.mask] = sampled_pixel_values
         return warped_img
 
-    def constrain_to_landmarks(self, group=None, batch_size=None):
+    def constrain_to_landmarks(
+        self, group: str | None = None, batch_size: int | None = None
+    ) -> BooleanImage:
         r"""
         Returns a copy of this image whereby the ``True`` values in the image
         are restricted to be equal to the convex hull around the landmarks
@@ -646,8 +685,11 @@ class BooleanImage(Image):
         )
 
     def constrain_to_pointcloud(
-        self, pointcloud, batch_size=None, point_in_pointcloud="pwa"
-    ):
+        self,
+        pointcloud: PointCloud | TriMesh,
+        batch_size: int | None = None,
+        point_in_pointcloud: str | Callable[..., Any] = "pwa",
+    ) -> BooleanImage:
         r"""
         Returns a copy of this image whereby the ``True`` values in the image
         are restricted to be equal to the convex hull around a pointcloud. The
@@ -733,13 +775,13 @@ class BooleanImage(Image):
         # Only consider indices inside the bounding box of the PointCloud
         bounds = pointcloud.bounds()
         # Convert to integer to try and reduce boundary fp rounding errors.
-        bounds = [b.astype(int) for b in bounds]
+        int_bounds = [b.astype(int) for b in bounds]
         indices = copy.indices()
 
         # This loop is to ensure the code is multi-dimensional
         for k in range(self.n_dims):
-            indices = indices[indices[:, k] >= bounds[0][k], :]
-            indices = indices[indices[:, k] <= bounds[1][k], :]
+            indices = indices[indices[:, k] >= int_bounds[0][k], :]
+            indices = indices[indices[:, k] <= int_bounds[1][k], :]
         # Due to only testing bounding box indices, make sure the mask starts
         # off as all False
         copy.pixels[:] = False
@@ -750,7 +792,10 @@ class BooleanImage(Image):
         all_channels = [slice(0, 1)]
         slices = tuple(
             all_channels
-            + [slice(bounds[0][k], bounds[1][k] + 1) for k in range(self.n_dims)]
+            + [
+                slice(int_bounds[0][k], int_bounds[1][k] + 1)
+                for k in range(self.n_dims)
+            ]
         )
         copy.pixels[slices].flat = point_in_pointcloud(pointcloud, indices)
         return copy

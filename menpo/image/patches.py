@@ -1,9 +1,18 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
 import numpy as np
 
 from .interpolation import scipy_interpolation
 
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
 
-def _centered_patch(patch_shape):
+    from menpo.shape.pointcloud import PointCloud
+
+
+def _centered_patch(patch_shape: Any) -> Any:
     r"""
     Helper method for generating the relative coordinates of a centered
     patch with shape (prod(patch_shape), 2). First generate a centered patch
@@ -44,8 +53,14 @@ def _centered_patch(patch_shape):
 
 
 def extract_patches_by_sampling(
-    pixels, patch_centers, patch_shape, offsets=None, order=0, mode="constant", cval=0.0
-):
+    pixels: Any,
+    patch_centers: Any,
+    patch_shape: tuple[Any, ...] | NDArray[Any],
+    offsets: NDArray[Any] | None = None,
+    order: int = 0,
+    mode: str = "constant",
+    cval: float = 0.0,
+) -> Any:
     r"""
     Extract a set of patches from the given pixels. Given a set of patch centers
     and a patch size, patches are extracted from within the pixels, centered
@@ -109,8 +124,12 @@ def extract_patches_by_sampling(
 
 
 def extract_patches_with_slice(
-    pixels, patch_centers, patch_shape, offsets=None, cval=0.0
-):
+    pixels: Any,
+    patch_centers: Any,
+    patch_shape: tuple[Any, ...] | NDArray[Any],
+    offsets: NDArray[Any] | None = None,
+    cval: float = 0.0,
+) -> Any:
     r"""
     Extract a set of patches from the given pixels. Given a set of patch centers
     and a patch size, patches are extracted from within the pixels, centered
@@ -199,7 +218,13 @@ def extract_patches_with_slice(
     return patches
 
 
-def set_patches(patches, pixels, patch_centers, offset, offset_index):
+def set_patches(
+    patches: NDArray[Any],
+    pixels: Any,
+    patch_centers: NDArray[Any],
+    offset: list[Any] | tuple[Any, ...] | NDArray[Any],
+    offset_index: int,
+) -> None:
     r"""
     Set the values of a group of patches into the correct regions of a copy
     of this image. Given an array of patches and a set of patch centers,

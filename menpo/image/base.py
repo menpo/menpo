@@ -1,5 +1,7 @@
+from __future__ import annotations
+
 from pathlib import Path
-from typing import Iterable, Optional
+from typing import TYPE_CHECKING, Any, Iterable, Optional, Self
 from warnings import warn
 
 import numpy as np
@@ -37,6 +39,13 @@ from .patches import (
     set_patches,
 )
 
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
+
+    from menpo.image.boolean import BooleanImage
+    from menpo.image.masked import MaskedImage
+    from menpo.transform.base import Transform
+
 # Cache the greyscale luminosity coefficients as they are invariant.
 _greyscale_luminosity_coef: Optional[np.ndarray] = None
 
@@ -60,7 +69,13 @@ class ImageBoundaryError(ValueError):
         constrained to the image boundaries.
     """
 
-    def __init__(self, requested_min, requested_max, snapped_min, snapped_max):
+    def __init__(
+        self,
+        requested_min: NDArray[Any],
+        requested_max: NDArray[Any],
+        snapped_min: NDArray[Any],
+        snapped_max: Any,
+    ) -> None:
         super(ImageBoundaryError, self).__init__()
         self.requested_min = requested_min
         self.requested_max = requested_max
@@ -68,7 +83,7 @@ class ImageBoundaryError(ValueError):
         self.snapped_max = snapped_max
 
 
-def indices_for_image_of_shape(shape):
+def indices_for_image_of_shape(shape: tuple[int, ...] | NDArray[Any]) -> NDArray[Any]:
     r"""
     The indices of all pixels in an image with a given shape (without
     channel information).
@@ -83,10 +98,12 @@ def indices_for_image_of_shape(shape):
     indices : `ndarray`
         The indices of all the pixels in the image.
     """
-    return np.indices(shape).reshape([len(shape), -1]).T
+    return np.indices(tuple(shape)).reshape([len(shape), -1]).T
 
 
-def normalize_pixels_range(pixels, error_on_unknown_type=True):
+def normalize_pixels_range(
+    pixels: NDArray[Any], error_on_unknown_type: bool = True
+) -> NDArray[Any]:
     r"""
     Normalize the given pixels to the Menpo valid floating point range, [0, 1].
     This is a single place to handle normalising pixels ranges. At the moment
@@ -129,7 +146,7 @@ def normalize_pixels_range(pixels, error_on_unknown_type=True):
     return pixels * (1.0 / max_range)
 
 
-def denormalize_pixels_range(pixels, out_dtype):
+def denormalize_pixels_range(pixels: NDArray[Any], out_dtype: Any) -> NDArray[Any]:
     """
     Denormalize the given pixels array into the range of the given out dtype.
     If the given pixels are floating point or boolean then the values
@@ -194,7 +211,7 @@ def denormalize_pixels_range(pixels, out_dtype):
     return (pixels * max_range).astype(out_dtype)
 
 
-def channels_to_back(pixels):
+def channels_to_back(pixels: Any) -> NDArray[Any]:
     r"""
     Roll the channels from the front to the back for an image. If the image
     that is passed is already a numpy array, then that is also fine.
@@ -217,7 +234,7 @@ def channels_to_back(pixels):
     )
 
 
-def channels_to_front(pixels):
+def channels_to_front(pixels: Any) -> NDArray[Any]:
     r"""
     Convert the given pixels array (channels assumed to be at the last axis
     as is common in other imaging packages) into a numpy array.
@@ -271,7 +288,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
     #: where the image was imported from: set by the importers, not by the constructor
     path: Path
 
-    def __init__(self, image_data, copy=True):
+    def __init__(self, image_data: NDArray[Any], copy: bool = True) -> None:
         super(Image, self).__init__()
         if not copy:
             if not image_data.flags.c_contiguous:
@@ -299,7 +316,13 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         self.pixels = image_data
 
     @classmethod
-    def init_blank(cls, shape, n_channels=1, fill=0, dtype=float):
+    def init_blank(
+        cls,
+        shape: tuple[Any, ...] | list[Any],
+        n_channels: int = 1,
+        fill: int = 0,
+        dtype: Any = float,
+    ) -> Image:
         r"""
         Returns a blank image.
 
@@ -330,7 +353,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         return cls(pixels, copy=False)
 
     @classmethod
-    def init_from_rolled_channels(cls, pixels):
+    def init_from_rolled_channels(cls, pixels: Any) -> Any:
         r"""
         Deprecated - please use the equivalent ``init_from_channels_at_back`` method.
         """
@@ -344,7 +367,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         return cls.init_from_channels_at_back(pixels)
 
     @classmethod
-    def init_from_channels_at_back(cls, pixels):
+    def init_from_channels_at_back(cls, pixels: NDArray[Any]) -> Image:
         r"""
         Create an Image from a set of pixels where the channels axis is on
         the last axis (the back). This is common in other frameworks, and
@@ -386,14 +409,14 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
     @classmethod
     def init_from_pointcloud(
         cls,
-        pointcloud,
-        group=None,
-        boundary=0,
-        n_channels=1,
-        fill=0,
-        dtype=float,
-        return_transform=False,
-    ):
+        pointcloud: PointCloud,
+        group: str | None = None,
+        boundary: float = 0,
+        n_channels: int = 1,
+        fill: int = 0,
+        dtype: Any = float,
+        return_transform: bool = False,
+    ) -> Any:
         r"""
         Create an Image that is big enough to contain the given pointcloud.
         The pointcloud will be translated to the origin and then translated
@@ -449,7 +472,9 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         else:
             return new_image
 
-    def as_masked(self, mask=None, copy=True):
+    def as_masked(
+        self, mask: NDArray[Any] | BooleanImage | None = None, copy: bool = True
+    ) -> MaskedImage:
         r"""
         Return a copy of this image with an attached mask behavior.
 
@@ -477,7 +502,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         )
 
     @property
-    def n_dims(self):
+    def n_dims(self) -> int:
         r"""
         The number of dimensions in the image. The minimum possible ``n_dims``
         is 2.
@@ -487,7 +512,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         return len(self.shape)
 
     @property
-    def n_pixels(self):
+    def n_pixels(self) -> int:
         r"""
         Total number of pixels in the image ``(prod(shape),)``
 
@@ -496,7 +521,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         return self.pixels[0, ...].size
 
     @property
-    def n_elements(self):
+    def n_elements(self) -> int:
         r"""
         Total number of data points in the image
         ``(prod(shape), n_channels)``
@@ -506,7 +531,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         return self.pixels.size
 
     @property
-    def n_channels(self):
+    def n_channels(self) -> int:
         """
         The number of channels on each pixel in the image.
 
@@ -515,7 +540,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         return self.pixels.shape[0]
 
     @property
-    def width(self):
+    def width(self) -> int:
         r"""
         The width of the image.
 
@@ -527,7 +552,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         return self.pixels.shape[-1]
 
     @property
-    def height(self):
+    def height(self) -> int:
         r"""
         The height of the image.
 
@@ -539,7 +564,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         return self.pixels.shape[-2]
 
     @property
-    def shape(self):
+    def shape(self) -> tuple[Any, ...]:
         r"""
         The shape of the image
         (with ``n_channel`` values at each point).
@@ -548,7 +573,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         """
         return self.pixels.shape[1:]
 
-    def bounds(self):
+    def bounds(self) -> Any:
         r"""
         The bounds of the image, minimum is always (0, 0). The maximum is
         the maximum **index** that can be used to index into the image for each
@@ -565,7 +590,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         """
         return (0,) * self.n_dims, tuple(s - 1 for s in self.shape)
 
-    def diagonal(self):
+    def diagonal(self) -> Any:
         r"""
         The diagonal size of this image
 
@@ -573,7 +598,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         """
         return np.sqrt(np.sum(np.array(self.shape) ** 2))
 
-    def centre(self):
+    def centre(self) -> Any:
         r"""
         The geometric centre of the Image - the subpixel that is in the
         middle.
@@ -584,13 +609,13 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         """
         return np.array(self.shape, dtype=np.double) / 2
 
-    def _str_shape(self):
+    def _str_shape(self) -> Any:
         if self.n_dims > 2:
             return " x ".join(str(dim) for dim in self.shape)
         elif self.n_dims == 2:
             return "{}W x {}H".format(self.width, self.height)
 
-    def indices(self):
+    def indices(self) -> Any:
         r"""
         Return the indices of all pixels in this image.
 
@@ -599,7 +624,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         """
         return indices_for_image_of_shape(self.shape)
 
-    def _as_vector(self, keep_channels=False):
+    def _as_vector(self, keep_channels: bool = False) -> Any:
         r"""
         The vectorized form of this image.
 
@@ -625,7 +650,9 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         else:
             return self.pixels.ravel()
 
-    def from_vector(self, vector, n_channels=None, copy=True):
+    def from_vector(
+        self, vector: NDArray[Any], n_channels: int | None = None, copy: bool = True
+    ) -> Image:
         r"""
         Takes a flattened vector and returns a new image formed by reshaping
         the vector to the correct pixels and channels.
@@ -666,7 +693,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         new_image.landmarks = self.landmarks
         return new_image
 
-    def _from_vector_inplace(self, vector, copy=True):
+    def _from_vector_inplace(self, vector: Any, copy: bool = True) -> None:
         r"""
         Takes a flattened vector and update this image by
         reshaping the vector to the correct dimensions.
@@ -707,7 +734,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             )
         self.pixels = image_data
 
-    def extract_channels(self, channels):
+    def extract_channels(self, channels: Any) -> Any:
         r"""
         A copy of this image with only the specified channels.
 
@@ -727,7 +754,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         copy.pixels = self.pixels[channels]
         return copy
 
-    def as_histogram(self, keep_channels=True, bins="unique"):
+    def as_histogram(self, keep_channels: bool = True, bins: Any = "unique") -> Any:
         r"""
         Histogram binning of the values of this image.
 
@@ -801,23 +828,23 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
 
     def _view_2d(
         self,
-        figure_id=None,
-        new_figure=False,
-        channels=None,
-        interpolation="bilinear",
-        cmap_name=None,
-        alpha=1.0,
-        render_axes=False,
-        axes_font_name="sans-serif",
-        axes_font_size=10,
-        axes_font_style="normal",
-        axes_font_weight="normal",
-        axes_x_limits=None,
-        axes_y_limits=None,
-        axes_x_ticks=None,
-        axes_y_ticks=None,
-        figure_size=(7, 7),
-    ):
+        figure_id: Any = None,
+        new_figure: Any = False,
+        channels: Any = None,
+        interpolation: Any = "bilinear",
+        cmap_name: Any = None,
+        alpha: Any = 1.0,
+        render_axes: Any = False,
+        axes_font_name: Any = "sans-serif",
+        axes_font_size: Any = 10,
+        axes_font_style: Any = "normal",
+        axes_font_weight: Any = "normal",
+        axes_x_limits: Any = None,
+        axes_y_limits: Any = None,
+        axes_x_ticks: Any = None,
+        axes_y_ticks: Any = None,
+        figure_size: Any = (7, 7),
+    ) -> object:
         r"""
         View the image using the default image viewer. This method will appear
         on the Image as ``view`` if the Image is 2D.
@@ -908,61 +935,61 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
 
     def _view_landmarks_2d(
         self,
-        channels=None,
-        group=None,
-        with_labels=None,
-        without_labels=None,
-        figure_id=None,
-        new_figure=False,
-        interpolation="bilinear",
-        cmap_name=None,
-        alpha=1.0,
-        render_lines=True,
-        line_colour=None,
-        line_style="-",
-        line_width=1,
-        render_markers=True,
-        marker_style="o",
-        marker_size=5,
-        marker_face_colour=None,
-        marker_edge_colour=None,
-        marker_edge_width=1.0,
-        render_numbering=False,
-        numbers_horizontal_align="center",
-        numbers_vertical_align="bottom",
-        numbers_font_name="sans-serif",
-        numbers_font_size=10,
-        numbers_font_style="normal",
-        numbers_font_weight="normal",
-        numbers_font_colour="k",
-        render_legend=False,
-        legend_title="",
-        legend_font_name="sans-serif",
-        legend_font_style="normal",
-        legend_font_size=10,
-        legend_font_weight="normal",
-        legend_marker_scale=None,
-        legend_location=2,
-        legend_bbox_to_anchor=(1.05, 1.0),
-        legend_border_axes_pad=None,
-        legend_n_columns=1,
-        legend_horizontal_spacing=None,
-        legend_vertical_spacing=None,
-        legend_border=True,
-        legend_border_padding=None,
-        legend_shadow=False,
-        legend_rounded_corners=False,
-        render_axes=False,
-        axes_font_name="sans-serif",
-        axes_font_size=10,
-        axes_font_style="normal",
-        axes_font_weight="normal",
-        axes_x_limits=None,
-        axes_y_limits=None,
-        axes_x_ticks=None,
-        axes_y_ticks=None,
-        figure_size=(7, 7),
-    ):
+        channels: Any = None,
+        group: Any = None,
+        with_labels: None | str | list[str] = None,
+        without_labels: None | str | list[str] = None,
+        figure_id: object | None = None,
+        new_figure: bool = False,
+        interpolation: Any = "bilinear",
+        cmap_name: Any = None,
+        alpha: float = 1.0,
+        render_lines: bool = True,
+        line_colour: Any = None,
+        line_style: str = "-",
+        line_width: float = 1,
+        render_markers: bool = True,
+        marker_style: Any = "o",
+        marker_size: int = 5,
+        marker_face_colour: Any = None,
+        marker_edge_colour: Any = None,
+        marker_edge_width: float = 1.0,
+        render_numbering: bool = False,
+        numbers_horizontal_align: str = "center",
+        numbers_vertical_align: str = "bottom",
+        numbers_font_name: Any = "sans-serif",
+        numbers_font_size: int = 10,
+        numbers_font_style: str = "normal",
+        numbers_font_weight: Any = "normal",
+        numbers_font_colour: Any = "k",
+        render_legend: bool = False,
+        legend_title: str = "",
+        legend_font_name: Any = "sans-serif",
+        legend_font_style: str = "normal",
+        legend_font_size: int = 10,
+        legend_font_weight: Any = "normal",
+        legend_marker_scale: float | None = None,
+        legend_location: int = 2,
+        legend_bbox_to_anchor: tuple[float, float] = (1.05, 1.0),
+        legend_border_axes_pad: float | None = None,
+        legend_n_columns: int = 1,
+        legend_horizontal_spacing: float | None = None,
+        legend_vertical_spacing: float | None = None,
+        legend_border: bool = True,
+        legend_border_padding: float | None = None,
+        legend_shadow: bool = False,
+        legend_rounded_corners: bool = False,
+        render_axes: bool = False,
+        axes_font_name: Any = "sans-serif",
+        axes_font_size: int = 10,
+        axes_font_style: str = "normal",
+        axes_font_weight: Any = "normal",
+        axes_x_limits: float | tuple[float, float] | None = None,
+        axes_y_limits: tuple[float, float] | None = None,
+        axes_x_ticks: list[Any] | tuple[Any, ...] | None = None,
+        axes_y_ticks: list[Any] | tuple[Any, ...] | None = None,
+        figure_size: tuple[float, float] | None = (7, 7),
+    ) -> Any:
         """
         Visualize the landmarks. This method will appear on the Image as
         ``view_landmarks`` if the Image is 2D.
@@ -1234,11 +1261,11 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
 
     def crop(
         self,
-        min_indices,
-        max_indices,
-        constrain_to_boundary=False,
-        return_transform=False,
-    ):
+        min_indices: NDArray[Any],
+        max_indices: NDArray[Any],
+        constrain_to_boundary: bool = False,
+        return_transform: bool = False,
+    ) -> Any:
         r"""
         Return a cropped copy of this image using the given minimum and
         maximum indices. Landmarks are correctly adjusted so they maintain
@@ -1303,8 +1330,12 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         )
 
     def crop_to_pointcloud(
-        self, pointcloud, boundary=0, constrain_to_boundary=True, return_transform=False
-    ):
+        self,
+        pointcloud: PointCloud,
+        boundary: int = 0,
+        constrain_to_boundary: bool = True,
+        return_transform: bool = False,
+    ) -> Any:
         r"""
         Return a copy of this image cropped so that it is bounded around a
         pointcloud with an optional ``n_pixel`` boundary.
@@ -1346,8 +1377,12 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         )
 
     def crop_to_landmarks(
-        self, group=None, boundary=0, constrain_to_boundary=True, return_transform=False
-    ):
+        self,
+        group: str | None = None,
+        boundary: int = 0,
+        constrain_to_boundary: bool = True,
+        return_transform: bool = False,
+    ) -> Any:
         r"""
         Return a copy of this image cropped so that it is bounded around a set
         of landmarks with an optional ``n_pixel`` boundary
@@ -1391,12 +1426,12 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
 
     def crop_to_pointcloud_proportion(
         self,
-        pointcloud,
-        boundary_proportion,
-        minimum=True,
-        constrain_to_boundary=True,
-        return_transform=False,
-    ):
+        pointcloud: PointCloud,
+        boundary_proportion: float,
+        minimum: bool = True,
+        constrain_to_boundary: bool = True,
+        return_transform: bool = False,
+    ) -> Any:
         r"""
         Return a copy of this image cropped so that it is bounded around a
         pointcloud with a border proportional to the pointcloud spread or range.
@@ -1450,12 +1485,12 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
 
     def crop_to_landmarks_proportion(
         self,
-        boundary_proportion,
-        group=None,
-        minimum=True,
-        constrain_to_boundary=True,
-        return_transform=False,
-    ):
+        boundary_proportion: float,
+        group: str | None = None,
+        minimum: bool = True,
+        constrain_to_boundary: bool = True,
+        return_transform: bool = False,
+    ) -> Any:
         r"""
         Crop this image to be bounded around a set of landmarks with a
         border proportional to the landmark spread or range.
@@ -1506,7 +1541,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             return_transform=return_transform,
         )
 
-    def constrain_points_to_bounds(self, points):
+    def constrain_points_to_bounds(self, points: NDArray[Any]) -> NDArray[Any]:
         r"""
         Constrains the points provided to be within the bounds of this image.
 
@@ -1531,14 +1566,14 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
 
     def extract_patches(
         self,
-        patch_centers,
-        patch_shape=(16, 16),
-        sample_offsets=None,
-        as_single_array=True,
-        order=0,
-        mode="constant",
-        cval=0.0,
-    ):
+        patch_centers: PointCloud,
+        patch_shape: tuple[Any, ...] | NDArray[Any] = (16, 16),
+        sample_offsets: NDArray[Any] | None = None,
+        as_single_array: bool = True,
+        order: int = 0,
+        mode: str = "constant",
+        cval: float = 0.0,
+    ) -> list[Any] | NDArray[Any]:
         r"""
         Extract a set of patches from an image. Given a set of patch centers
         and a patch size, patches are extracted from within the image, centred
@@ -1632,11 +1667,11 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
 
     def extract_patches_around_landmarks(
         self,
-        group=None,
-        patch_shape=(16, 16),
-        sample_offsets=None,
-        as_single_array=True,
-    ):
+        group: str | None = None,
+        patch_shape: tuple[Any, ...] | NDArray[Any] = (16, 16),
+        sample_offsets: NDArray[Any] | None = None,
+        as_single_array: bool = True,
+    ) -> list[Any] | NDArray[Any]:
         r"""
         Extract patches around landmarks existing on this image. Provided the
         group label and optionally the landmark label extract a set of patches.
@@ -1681,7 +1716,13 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             as_single_array=as_single_array,
         )
 
-    def set_patches(self, patches, patch_centers, offset=None, offset_index=None):
+    def set_patches(
+        self,
+        patches: NDArray[Any] | list[Any],
+        patch_centers: PointCloud,
+        offset: list[Any] | tuple[Any, ...] | NDArray[Any] | None = None,
+        offset_index: int | None = None,
+    ) -> Any:
         r"""
         Set the values of a group of patches into the correct regions of a copy
         of this image. Given an array of patches and a set of patch centers,
@@ -1752,8 +1793,12 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         return copy
 
     def set_patches_around_landmarks(
-        self, patches, group=None, offset=None, offset_index=None
-    ):
+        self,
+        patches: NDArray[Any] | list[Any],
+        group: str | None = None,
+        offset: list[Any] | tuple[Any, ...] | NDArray[Any] | None = None,
+        offset_index: int | None = None,
+    ) -> Any:
         r"""
         Set the values of a group of patches around the landmarks existing in a
         copy of this image. Given an array of patches, a group and a label, the
@@ -1801,15 +1846,15 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
 
     def warp_to_mask(
         self,
-        template_mask,
-        transform,
-        warp_landmarks=True,
-        order=1,
-        mode="constant",
-        cval=0.0,
-        batch_size=None,
-        return_transform=False,
-    ):
+        template_mask: BooleanImage,
+        transform: Transform,
+        warp_landmarks: bool = True,
+        order: int = 1,
+        mode: str = "constant",
+        cval: float = 0.0,
+        batch_size: int | None = None,
+        return_transform: bool = False,
+    ) -> Any:
         r"""
         Return a copy of this image warped into a different reference space.
 
@@ -1886,7 +1931,9 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         warped_image = self._build_warp_to_mask(template_mask, sampled)
         if warp_landmarks and self.has_landmarks:
             warped_image.landmarks = self.landmarks
-            transform.pseudoinverse()._apply_inplace(warped_image.landmarks)
+            transform.pseudoinverse()._apply_inplace(  # type: ignore[attr-defined]  # an Invertible transform
+                warped_image.landmarks
+            )
         if hasattr(self, "path"):
             warped_image.path = self.path
         # optionally return the transform
@@ -1895,7 +1942,9 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         else:
             return warped_image
 
-    def _build_warp_to_mask(self, template_mask, sampled_pixel_values):
+    def _build_warp_to_mask(
+        self, template_mask: Any, sampled_pixel_values: NDArray[Any]
+    ) -> Any:
         r"""
         Builds the warped image from the template mask and sampled pixel values.
         Overridden for :map:`BooleanImage` as we can't use the usual
@@ -1917,7 +1966,13 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         warped_image._from_vector_inplace(sampled_pixel_values.ravel())
         return warped_image
 
-    def sample(self, points_to_sample, order=1, mode="constant", cval=0.0):
+    def sample(
+        self,
+        points_to_sample: PointCloud | NDArray[Any],
+        order: int = 1,
+        mode: str = "constant",
+        cval: float = 0.0,
+    ) -> Any:
         r"""
         Sample this image at the given sub-pixel accurate points. The input
         PointCloud should have the same number of dimensions as the image e.g.
@@ -1950,23 +2005,26 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         # The public interface is a PointCloud, but when this is used internally
         # a numpy array is passed. So let's just treat the PointCloud as a
         # 'special case' and not document the ndarray ability.
-        if isinstance(points_to_sample, PointCloud):
-            points_to_sample = points_to_sample.points
+        points = (
+            points_to_sample.points
+            if isinstance(points_to_sample, PointCloud)
+            else points_to_sample
+        )
         return scipy_interpolation(
-            self.pixels, points_to_sample, order=order, mode=mode, cval=cval
+            self.pixels, points, order=order, mode=mode, cval=cval
         )
 
     def warp_to_shape(
         self,
-        template_shape,
-        transform,
-        warp_landmarks=True,
-        order=1,
-        mode="constant",
-        cval=0.0,
-        batch_size=None,
-        return_transform=False,
-    ):
+        template_shape: tuple[Any, ...] | NDArray[Any],
+        transform: Transform,
+        warp_landmarks: bool = True,
+        order: int = 1,
+        mode: str = "constant",
+        cval: float = 0.0,
+        batch_size: int | None = None,
+        return_transform: bool = False,
+    ) -> Any:
         """
         Return a copy of this image warped into a different reference space.
 
@@ -2058,8 +2116,12 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         )
 
     def _build_warp_to_shape(
-        self, warped_pixels, transform, warp_landmarks, return_transform
-    ):
+        self,
+        warped_pixels: Any,
+        transform: Any,
+        warp_landmarks: Any,
+        return_transform: Any,
+    ) -> Any:
         # factored out common logic from the different paths we can take in
         # warp_to_shape. Rebuilds an image post-warp, adjusting landmarks
         # as necessary.
@@ -2079,8 +2141,13 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             return warped_image
 
     def rescale(
-        self, scale, round="ceil", order=1, warp_landmarks=True, return_transform=False
-    ):
+        self,
+        scale: Any,
+        round: str = "ceil",
+        order: int = 1,
+        warp_landmarks: bool = True,
+        return_transform: bool = False,
+    ) -> Any:
         r"""
         Return a copy of this image, rescaled by a given factor.
         Landmarks are rescaled appropriately.
@@ -2153,7 +2220,10 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         transform = NonUniformScale(scale)
         # use the scale factor to make the template mask bigger
         # while respecting the users rounding preference.
-        template_shape = round_image_shape(transform.apply(self.shape), round)
+        template_shape = round_image_shape(
+            transform.apply(self.shape),  # type: ignore[arg-type]  # a shape tuple is an array to a Homogeneous
+            round,
+        )
         # due to image indexing, we can't just apply the pseudoinverse
         # transform to achieve the scaling we want though!
         # Consider a 3x rescale on a 2x4 image. Looking at each dimension:
@@ -2176,8 +2246,12 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         )
 
     def rescale_to_diagonal(
-        self, diagonal, round="ceil", warp_landmarks=True, return_transform=False
-    ):
+        self,
+        diagonal: int,
+        round: str = "ceil",
+        warp_landmarks: bool = True,
+        return_transform: bool = False,
+    ) -> Any:
         r"""
         Return a copy of this image, rescaled so that the it's diagonal is a
         new size.
@@ -2212,13 +2286,13 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
 
     def rescale_to_pointcloud(
         self,
-        pointcloud,
-        group=None,
-        round="ceil",
-        order=1,
-        warp_landmarks=True,
-        return_transform=False,
-    ):
+        pointcloud: PointCloud,
+        group: str | None = None,
+        round: str = "ceil",
+        order: int = 1,
+        warp_landmarks: bool = True,
+        return_transform: bool = False,
+    ) -> Any:
         r"""
         Return a copy of this image, rescaled so that the scale of a
         particular group of landmarks matches the scale of the passed
@@ -2279,13 +2353,13 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
 
     def rescale_landmarks_to_diagonal_range(
         self,
-        diagonal_range,
-        group=None,
-        round="ceil",
-        order=1,
-        warp_landmarks=True,
-        return_transform=False,
-    ):
+        diagonal_range: NDArray[Any],
+        group: str | None = None,
+        round: str = "ceil",
+        order: int = 1,
+        warp_landmarks: bool = True,
+        return_transform: bool = False,
+    ) -> Any:
         r"""
         Return a copy of this image, rescaled so that the ``diagonal_range`` of
         the bounding box containing its landmarks matches the specified
@@ -2344,7 +2418,13 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             return_transform=return_transform,
         )
 
-    def resize(self, shape, order=1, warp_landmarks=True, return_transform=False):
+    def resize(
+        self,
+        shape: tuple[Any, ...],
+        order: int = 1,
+        warp_landmarks: bool = True,
+        return_transform: bool = False,
+    ) -> Any:
         r"""
         Return a copy of this image, resized to a particular shape.
         All image information (landmarks, and mask in the case of
@@ -2393,15 +2473,15 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             If the number of dimensions of the new shape does not match
             the number of dimensions of the image.
         """
-        shape = np.asarray(shape, dtype=float)
-        if len(shape) != self.n_dims:
+        new_shape = np.asarray(shape, dtype=float)
+        if len(new_shape) != self.n_dims:
             raise ValueError(
                 "Dimensions must match."
                 "{} dimensions provided, {} were expected.".format(
-                    shape.shape, self.n_dims
+                    new_shape.shape, self.n_dims
                 )
             )
-        scales = shape / self.shape
+        scales = new_shape / self.shape
         # Have to round the shape when scaling to deal with floating point
         # errors. For example, if we want (250, 250), we need to ensure that
         # we get (250, 250) even if the number we obtain is 250 to some
@@ -2414,7 +2494,13 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             return_transform=return_transform,
         )
 
-    def zoom(self, scale, order=1, warp_landmarks=True, return_transform=False):
+    def zoom(
+        self,
+        scale: float,
+        order: int = 1,
+        warp_landmarks: bool = True,
+        return_transform: bool = False,
+    ) -> Any:
         r"""
         Return a copy of this image, zoomed about the centre point. ``scale``
         values greater than 1.0 denote zooming **in** to the image and values
@@ -2474,16 +2560,16 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
 
     def rotate_ccw_about_centre(
         self,
-        theta,
-        degrees=True,
-        retain_shape=False,
-        mode="constant",
-        cval=0.0,
-        round="round",
-        order=1,
-        warp_landmarks=True,
-        return_transform=False,
-    ):
+        theta: float,
+        degrees: bool = True,
+        retain_shape: bool = False,
+        mode: str = "constant",
+        cval: float = 0.0,
+        round: str = "round",
+        order: int = 1,
+        warp_landmarks: bool = True,
+        return_transform: bool = False,
+    ) -> Any:
         r"""
         Return a copy of this image, rotated counter-clockwise about its centre.
 
@@ -2570,15 +2656,15 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
 
     def transform_about_centre(
         self,
-        transform,
-        retain_shape=False,
-        mode="constant",
-        cval=0.0,
-        round="round",
-        order=1,
-        warp_landmarks=True,
-        return_transform=False,
-    ):
+        transform: Any,
+        retain_shape: bool = False,
+        mode: str = "constant",
+        cval: float = 0.0,
+        round: str = "round",
+        order: int = 1,
+        warp_landmarks: bool = True,
+        return_transform: bool = False,
+    ) -> Any:
         r"""
         Return a copy of this image, transformed about its centre.
 
@@ -2744,7 +2830,13 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             return_transform=return_transform,
         )
 
-    def mirror(self, axis=1, order=1, warp_landmarks=True, return_transform=False):
+    def mirror(
+        self,
+        axis: int = 1,
+        order: int = 1,
+        warp_landmarks: bool = True,
+        return_transform: bool = False,
+    ) -> Any:
         r"""
         Return a copy of this image, mirrored/flipped about a certain axis.
 
@@ -2824,7 +2916,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             return_transform=return_transform,
         )
 
-    def pyramid(self, n_levels=3, downscale=2):
+    def pyramid(self, n_levels: int = 3, downscale: float = 2) -> Any:
         r"""
         Return a rescaled pyramid of this image. The first image of the
         pyramid will be a copy of the original, unmodified, image, and counts
@@ -2849,7 +2941,9 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             image = image.rescale(1.0 / downscale)
             yield image
 
-    def gaussian_pyramid(self, n_levels=3, downscale=2, sigma=None):
+    def gaussian_pyramid(
+        self, n_levels: int = 3, downscale: float = 2, sigma: float | None = None
+    ) -> Any:
         r"""
         Return the gaussian pyramid of this image. The first image of the
         pyramid will be a copy of the original, unmodified, image, and counts
@@ -2882,7 +2976,9 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             image = gaussian_filter(image, sigma).rescale(1.0 / downscale)
             yield image
 
-    def as_greyscale(self, mode="luminosity", channel=None):
+    def as_greyscale(
+        self, mode: str = "luminosity", channel: int | None = None
+    ) -> Image:
         r"""
         Returns a greyscale version of the image. If the image does *not*
         represent a 2D RGB image, then the ``luminosity`` mode will fail.
@@ -2955,7 +3051,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         greyscale.pixels = pixels[None, ...].astype(greyscale.pixels.dtype, copy=False)
         return greyscale
 
-    def as_PILImage(self, out_dtype=np.uint8):
+    def as_PILImage(self, out_dtype: Any = np.uint8) -> Any:
         r"""
         Return a PIL copy of the image scaled and cast to the correct
         values for the provided ``out_dtype``.
@@ -2998,7 +3094,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         pixels = denormalize_pixels_range(pixels, out_dtype)
         return PILImage.fromarray(pixels)
 
-    def as_imageio(self, out_dtype=np.uint8):
+    def as_imageio(self, out_dtype: Any = np.uint8) -> NDArray[Any]:
         r"""
         Return an Imageio copy of the image scaled and cast to the correct
         values for the provided ``out_dtype``.
@@ -3049,7 +3145,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             pixels = channels_to_back(self.pixels)
         return denormalize_pixels_range(pixels, out_dtype)
 
-    def pixels_range(self):
+    def pixels_range(self) -> Any:
         r"""
         The range of the pixel values (min and max pixel values).
 
@@ -3060,7 +3156,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         """
         return self.pixels.min(), self.pixels.max()
 
-    def rolled_channels(self):
+    def rolled_channels(self) -> Any:
         r"""
         Deprecated - please use the equivalent ``pixels_with_channels_at_back`` method.
         """
@@ -3072,7 +3168,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         )
         return self.pixels_with_channels_at_back()
 
-    def pixels_with_channels_at_back(self, out_dtype=None):
+    def pixels_with_channels_at_back(self, out_dtype: Any = None) -> NDArray[Any]:
         r"""
         Returns the pixels matrix, with the channels rolled to the back axis.
         This may be required for interacting with external code bases that
@@ -3097,10 +3193,10 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             p = denormalize_pixels_range(p, out_dtype=out_dtype)
         return np.squeeze(p)
 
-    def __str__(self):
+    def __str__(self) -> str:
         return describe(self, {"shape": self.shape, "n_channels": self.n_channels})
 
-    def has_landmarks_outside_bounds(self):
+    def has_landmarks_outside_bounds(self) -> Any:
         """
         Indicates whether there are landmarks located outside the image bounds.
 
@@ -3113,7 +3209,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
                     return True
         return False
 
-    def constrain_landmarks_to_bounds(self):
+    def constrain_landmarks_to_bounds(self) -> None:
         r"""
         Deprecated - please use the equivalent ``constrain_to_bounds`` method
         now on PointCloud, in conjunction with the new Image ``bounds()``
@@ -3138,7 +3234,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
                 l.points[:, k] = tmp
             self.landmarks[l_group] = l
 
-    def normalize_std(self, mode="all", **kwargs):
+    def normalize_std(self, mode: str = "all", **kwargs: Any) -> Self:
         r"""
         Returns a copy of this image normalized such that its
         pixel values have zero mean and unit variance.
@@ -3163,7 +3259,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         )
         return self._normalize(np.std, mode=mode)
 
-    def normalize_norm(self, mode="all", **kwargs):
+    def normalize_norm(self, mode: str = "all", **kwargs: Any) -> Self:
         r"""
         Returns a copy of this image normalized such that its pixel values
         have zero mean and its norm equals 1.
@@ -3187,17 +3283,19 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             MenpoDeprecationWarning,
         )
 
-        def scale_func(pixels, axis=None):
+        def scale_func(pixels: NDArray[Any], axis: int | None = None) -> Any:
             return np.linalg.norm(pixels, axis=axis, **kwargs)
 
         return self._normalize(scale_func, mode=mode)
 
-    def _normalize(self, scale_func, mode="all"):
+    def _normalize(self, scale_func: Any, mode: Any = "all") -> Any:
         from menpo.feature import normalize
 
         return normalize(self, scale_func=scale_func, mode=mode)
 
-    def rescale_pixels(self, minimum, maximum, per_channel=True):
+    def rescale_pixels(
+        self, minimum: float, maximum: float, per_channel: bool = True
+    ) -> Image:
         r"""A copy of this image with pixels linearly rescaled to fit a range.
 
         Note that the only pixels that will be considered and rescaled are those
@@ -3230,7 +3328,9 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         v_new = ((v - min_) * sf) + minimum
         return self.from_vector(v_new.T.ravel())
 
-    def clip_pixels(self, minimum=None, maximum=None):
+    def clip_pixels(
+        self, minimum: float | None = None, maximum: float | None = None
+    ) -> Self:
         r"""A copy of this image with the pixels clipped to a range: values
         below `minimum` become `minimum`, and values above `maximum` become
         `maximum`.
@@ -3284,19 +3384,19 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
 
     def rasterize_landmarks(
         self,
-        group=None,
-        render_lines=True,
-        line_style="-",
-        line_colour="b",
-        line_width=1,
-        render_markers=True,
-        marker_style="o",
-        marker_size=1,
-        marker_face_colour="b",
-        marker_edge_colour="b",
-        marker_edge_width=1,
-        backend="matplotlib",
-    ):
+        group: str | list[str] | None = None,
+        render_lines: bool = True,
+        line_style: str = "-",
+        line_colour: str | tuple[Any, ...] = "b",
+        line_width: int = 1,
+        render_markers: bool = True,
+        marker_style: str = "o",
+        marker_size: int = 1,
+        marker_face_colour: str = "b",
+        marker_edge_colour: str = "b",
+        marker_edge_width: int = 1,
+        backend: str = "matplotlib",
+    ) -> Image:
         r"""
         This method provides the ability to rasterize 2D landmarks onto the
         image. The returned image has the specified landmark groups rasterized
@@ -3375,14 +3475,16 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         )
 
 
-def round_image_shape(shape, round):
+def round_image_shape(shape: Any, round: Any) -> Any:
     if round not in ["ceil", "round", "floor"]:
         raise ValueError("round must be either ceil, round or floor")
     # Ensure that the '+' operator means concatenate tuples
     return tuple(getattr(np, round)(shape).astype(int))
 
 
-def _convert_patches_list_to_single_array(patches_list, n_center):
+def _convert_patches_list_to_single_array(
+    patches_list: Any, n_center: int
+) -> NDArray[Any]:
     r"""
     Converts patches from a `list` of :map:`Image` objects to a single `ndarray`
     with shape ``(n_center, n_offset, self.n_channels, patch_shape)``.
@@ -3419,8 +3521,12 @@ def _convert_patches_list_to_single_array(patches_list, n_center):
 
 
 def _create_patches_image(
-    patches, patch_centers, patches_indices=None, offset_index=None, background="black"
-):
+    patches: NDArray[Any] | list[Any],
+    patch_centers: PointCloud,
+    patches_indices: Any = None,
+    offset_index: int | None = None,
+    background: str = "black",
+) -> Image:
     r"""
     Creates an :map:`Image` object in which the patches are located on the
     correct regions based on the centers. Thus, the image is a block-sparse

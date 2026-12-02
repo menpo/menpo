@@ -1,4 +1,7 @@
+from __future__ import annotations
+
 import collections.abc
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
@@ -6,7 +9,7 @@ from menpo.image import Image
 from menpo.shape import TriMesh
 
 
-def check_param(n, types, param_name, param):
+def check_param(n: int, types: Any, param_name: str, param: object) -> Any:
     r"""
     Utility method for validating a given parameter. Since parameters may be
     a single option applied to all items in the list, or a list of different
@@ -55,19 +58,19 @@ def check_param(n, types, param_name, param):
 
 
 def _rasterize_matplotlib(
-    image,
-    pclouds,
-    render_lines=True,
-    line_style="-",
-    line_colour="b",
-    line_width=1,
-    render_markers=True,
-    marker_style="o",
-    marker_size=1,
-    marker_face_colour="b",
-    marker_edge_colour="b",
-    marker_edge_width=1,
-):
+    image: Any,
+    pclouds: Any,
+    render_lines: Any = True,
+    line_style: Any = "-",
+    line_colour: Any = "b",
+    line_width: Any = 1,
+    render_markers: Any = True,
+    marker_style: Any = "o",
+    marker_size: Any = 1,
+    marker_face_colour: Any = "b",
+    marker_edge_colour: Any = "b",
+    marker_edge_width: Any = 1,
+) -> Any:
     import matplotlib.pyplot as plt
 
     # TODO: Since upgrading to Matplotlib 2.0 it seems that the rendering acts
@@ -116,7 +119,7 @@ def _rasterize_matplotlib(
         return Image.init_from_channels_at_back(pixels)
 
 
-def _parse_colour(x):
+def _parse_colour(x: Any) -> Any:
     if isinstance(x, str):
         from matplotlib.colors import ColorConverter
 
@@ -131,19 +134,19 @@ def _parse_colour(x):
 
 
 def _rasterize_pillow(
-    image,
-    pclouds,
-    render_lines=True,
-    line_style="-",
-    line_colour="b",
-    line_width=1,
-    render_markers=True,
-    marker_style="o",
-    marker_size=1,
-    marker_face_colour="b",
-    marker_edge_colour="b",
-    marker_edge_width=1,
-):
+    image: Any,
+    pclouds: Any,
+    render_lines: Any = True,
+    line_style: Any = "-",
+    line_colour: Any = "b",
+    line_width: Any = 1,
+    render_markers: Any = True,
+    marker_style: Any = "o",
+    marker_size: Any = 1,
+    marker_face_colour: Any = "b",
+    marker_edge_colour: Any = "b",
+    marker_edge_width: Any = 1,
+) -> Any:
     from PIL import ImageDraw
 
     if image.n_channels not in {1, 3}:
@@ -223,20 +226,20 @@ _RASTERIZE_BACKENDS = {"matplotlib": _rasterize_matplotlib, "pillow": _rasterize
 
 
 def rasterize_landmarks_2d(
-    image,
-    group=None,
-    render_lines=True,
-    line_style="-",
-    line_colour="b",
-    line_width=1,
-    render_markers=True,
-    marker_style="o",
-    marker_size=1,
-    marker_face_colour="b",
-    marker_edge_colour="b",
-    marker_edge_width=1,
-    backend="matplotlib",
-):
+    image: Image,
+    group: str | list[str] | None = None,
+    render_lines: bool = True,
+    line_style: str = "-",
+    line_colour: str | tuple[Any, ...] = "b",
+    line_width: int = 1,
+    render_markers: bool = True,
+    marker_style: str = "o",
+    marker_size: int = 1,
+    marker_face_colour: str = "b",
+    marker_edge_colour: str = "b",
+    marker_edge_width: int = 1,
+    backend: str = "matplotlib",
+) -> Image:
     r"""
     This method provides the ability to rasterize 2D landmarks onto an image.
     The returned image has the specified landmark groups rasterized onto
