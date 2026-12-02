@@ -12,6 +12,8 @@ from ..utils import _norm_path, _normalize_extension, _possible_extensions_from_
 from .extensions import image_types, landmark_types, pickle_types, video_types
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from menpo.image.base import Image
     from menpo.shape.labelled import LabelledPointUndirectedGraph
     from menpo.shape.pointcloud import PointCloud
@@ -324,7 +326,7 @@ def _validate_filepath(fp: Path, overwrite: bool) -> Path:
 
 
 def _parse_and_validate_extension(
-    filepath: Path, extension: str | None, extensions_map: Any
+    filepath: Path, extension: str | None, extensions_map: Mapping[str, Any]
 ) -> str:
     r"""
     If an extension is given, validate that the given file path matches
@@ -422,7 +424,7 @@ def _enforce_only_paths_supported(file_path: Path, exporter_name: str) -> str | 
 @overload
 def _validate_and_get_export_func(
     file_path: Path,
-    extensions_map: Any,
+    extensions_map: Mapping[str, Any],
     extension: str | None,
     overwrite: bool,
     return_extension: Literal[False] = False,
@@ -432,7 +434,7 @@ def _validate_and_get_export_func(
 @overload
 def _validate_and_get_export_func(
     file_path: Path,
-    extensions_map: Any,
+    extensions_map: Mapping[str, Any],
     extension: str | None,
     overwrite: bool,
     return_extension: Literal[True],
@@ -441,7 +443,7 @@ def _validate_and_get_export_func(
 
 def _validate_and_get_export_func(
     file_path: Path,
-    extensions_map: Any,
+    extensions_map: Mapping[str, Any],
     extension: str | None,
     overwrite: bool,
     return_extension: bool = False,
@@ -527,7 +529,7 @@ def _export_paths_only(
 def _export(
     obj: object,
     fp: Any,
-    extensions_map: Any,
+    extensions_map: Mapping[str, Any],
     extension: str | None,
     overwrite: bool,
     exporter_kwargs: dict[str, Any] | None = None,

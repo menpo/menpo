@@ -10,7 +10,7 @@ from menpo.image.base import normalize_pixels_range
 from ..base import winitfeature
 
 if TYPE_CHECKING:
-    from numpy.typing import NDArray
+    from numpy.typing import DTypeLike, NDArray
 
     from menpo.image.base import Image
 
@@ -165,7 +165,9 @@ fast_dsift = partial_doc(
 
 
 # Predefined dsift that returns a 128d vector
-def vector_128_dsift(x: Image | NDArray[Any], dtype: Any = np.float32) -> NDArray[Any]:
+def vector_128_dsift(
+    x: Image | NDArray[Any], dtype: DTypeLike = np.float32
+) -> NDArray[Any]:
     r"""
     Computes a SIFT feature vector from a square patch (or image). Patch
     **must** be square and the output vector will *always* be a ``(128,)``
@@ -209,7 +211,7 @@ def vector_128_dsift(x: Image | NDArray[Any], dtype: Any = np.float32) -> NDArra
 
 # Predefined dsift that returns a 128d vector normalized by the hellinger norm
 def hellinger_vector_128_dsift(
-    x: Image | NDArray[Any], dtype: Any = np.float32
+    x: Image | NDArray[Any], dtype: DTypeLike = np.float32
 ) -> NDArray[Any]:
     r"""
     Computes a SIFT feature vector from a square patch (or image). Patch

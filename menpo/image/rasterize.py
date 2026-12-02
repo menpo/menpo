@@ -58,7 +58,7 @@ def check_param(n: int, types: Any, param_name: str, param: object) -> Any:
 
 
 def _rasterize_matplotlib(
-    image: Any,
+    image: Image,
     pclouds: Any,
     render_lines: Any = True,
     line_style: Any = "-",
@@ -134,7 +134,7 @@ def _parse_colour(x: Any) -> Any:
 
 
 def _rasterize_pillow(
-    image: Any,
+    image: Image,
     pclouds: Any,
     render_lines: Any = True,
     line_style: Any = "-",

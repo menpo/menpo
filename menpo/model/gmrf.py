@@ -14,7 +14,7 @@ from menpo.visualize import bytes_str, print_dynamic, print_progress
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from numpy.typing import NDArray
+    from numpy.typing import DTypeLike, NDArray
 
     from menpo.base import Vectorizable
     from menpo.model.pca import PCAModel, PCAVectorModel
@@ -1332,7 +1332,7 @@ class GMRFModel(GMRFVectorModel):
         graph: UndirectedGraph | DirectedGraph | Tree,
         mode: str = "concatenation",
         n_components: int | None = None,
-        dtype: Any = np.float64,
+        dtype: DTypeLike = np.float64,
         sparse: bool = True,
         n_samples: int | None = None,
         bias: int = 0,

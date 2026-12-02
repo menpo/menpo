@@ -1574,19 +1574,19 @@ class PCAModel(VectorizableBackedModel, PCAVectorModel):  # type: ignore[misc]  
         return _read_only(self._mean)
 
     @doc_inherit(name="project_out")
-    def project_out_vector(self, instance_vector: Any) -> Any:
+    def project_out_vector(self, instance_vector: NDArray[Any]) -> Any:
         return PCAVectorModel.project_out(self, instance_vector)
 
     @doc_inherit(name="reconstruct")
-    def reconstruct_vector(self, instance_vector: Any) -> Any:
+    def reconstruct_vector(self, instance_vector: NDArray[Any]) -> Any:
         return PCAVectorModel.reconstruct(self, instance_vector)
 
     @doc_inherit(name="project")
-    def project_vector(self, instance_vector: Any) -> Any:
+    def project_vector(self, instance_vector: NDArray[Any]) -> Any:
         return PCAVectorModel.project(self, instance_vector)
 
     @doc_inherit(name="impute")
-    def impute_vector(self, instance_vector: Any, mask: Any) -> Any:
+    def impute_vector(self, instance_vector: NDArray[Any], mask: Any) -> Any:
         return PCAVectorModel.impute(self, instance_vector, mask)
 
     @doc_inherit(name="instance")

@@ -19,7 +19,7 @@ P = ParamSpec("P")
 ImageOrArray = TypeVar("ImageOrArray", Image, np.ndarray)
 
 
-def lm_centres_correction(centres: Any) -> ComposableTransform:
+def lm_centres_correction(centres: NDArray[Any]) -> ComposableTransform:
     r"""
     Construct a transform that will correct landmarks for a window
     iterating feature calculation
@@ -46,7 +46,7 @@ def lm_centres_correction(centres: Any) -> ComposableTransform:
     return t.compose_before(s)
 
 
-def sample_mask_for_centres(mask: Any, centres: Any) -> Any:
+def sample_mask_for_centres(mask: Any, centres: NDArray[Any]) -> Any:
     r"""
     Sample a mask at the centres
 
@@ -88,7 +88,9 @@ def rebuild_feature_image(image: Image, f_pixels: NDArray[Any]) -> Image:
     return new_image
 
 
-def rebuild_feature_image_with_centres(image: Any, f_pixels: Any, centres: Any) -> Any:
+def rebuild_feature_image_with_centres(
+    image: Image, f_pixels: Any, centres: NDArray[Any]
+) -> Any:
     if hasattr(image, "mask"):
         mask = sample_mask_for_centres(image.mask.mask, centres)
         new_image: Image = MaskedImage(f_pixels, mask=mask, copy=False)

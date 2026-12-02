@@ -27,7 +27,7 @@ from .extensions import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
     from menpo.image.base import Image
     from menpo.image.boolean import BooleanImage
@@ -219,7 +219,7 @@ def landmark_file_paths(pattern: Path) -> Any:
     return glob_with_suffix(pattern, image_landmark_types)
 
 
-def pickle_paths(pattern: Any) -> Any:
+def pickle_paths(pattern: Path | str) -> Any:
     r"""
     Return pickle filepaths that Menpo can import that match the glob
     pattern.
@@ -888,7 +888,7 @@ def import_landmark_files(
 
 
 def _import_glob_lazy_list(
-    pattern: Any,
+    pattern: Path | str,
     extension_map: Any,
     max_assets: Any = None,
     landmark_resolver: Any = same_name,
@@ -897,7 +897,7 @@ def _import_glob_lazy_list(
     landmark_ext_map: Any = None,
     landmark_attach_func: Any = None,
     importer_kwargs: Any = None,
-    verbose: Any = False,
+    verbose: bool = False,
 ) -> Any:
     filepaths = list(glob_with_suffix(pattern, extension_map, sort=(not shuffle)))
     if shuffle:
@@ -1147,7 +1147,7 @@ def glob_with_suffix(pattern: Any, extensions_map: Any, sort: bool = True) -> An
             yield path
 
 
-def importer_for_filepath(filepath: Path, extensions_map: Any) -> Any:
+def importer_for_filepath(filepath: Path, extensions_map: Mapping[str, Any]) -> Any:
     r"""
     Given a filepath, return the appropriate importer as mapped by the
     extension map.

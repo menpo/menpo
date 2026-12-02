@@ -53,7 +53,7 @@ def _centered_patch(patch_shape: Any) -> Any:
 
 
 def extract_patches_by_sampling(
-    pixels: Any,
+    pixels: NDArray[Any],
     patch_centers: Any,
     patch_shape: tuple[Any, ...] | NDArray[Any],
     offsets: NDArray[Any] | None = None,

@@ -11,6 +11,7 @@ if TYPE_CHECKING:
     from menpo.shape.graph import PointDirectedGraph
     from menpo.shape.labelled import LabelledPointUndirectedGraph
     from menpo.shape.pointcloud import PointCloud
+    from menpo.transform.base import Transform
 
 
 class Shape(Vectorizable, Transformable, Landmarkable, LandmarkableViewable, Viewable):
@@ -24,7 +25,7 @@ class Shape(Vectorizable, Transformable, Landmarkable, LandmarkableViewable, Vie
     """
 
     def _transform_inplace(
-        self, transform: Any
+        self, transform: Transform
     ) -> PointCloud | LabelledPointUndirectedGraph | PointDirectedGraph:
         """
         Transform the landmarks and the shape itself.
@@ -43,7 +44,7 @@ class Shape(Vectorizable, Transformable, Landmarkable, LandmarkableViewable, Vie
             self.landmarks._transform_inplace(transform)
         return self._transform_self_inplace(transform)
 
-    def _transform_self_inplace(self, transform: Any) -> Any:
+    def _transform_self_inplace(self, transform: Transform) -> Any:
         """
         Implement this method to transform the concrete implementation of a
         shape. This is then called by the Shape's :meth:`_transform_inplace`
