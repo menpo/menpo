@@ -318,7 +318,7 @@ class AbstractPWA(Alignment, Transform, Invertible):
 
         :type: `int`
         """
-        return cast(TriMesh, self.source).n_tris  # the source of a PWA is a TriMesh
+        return cast("TriMesh", self.source).n_tris  # the source of a PWA is a TriMesh
 
     @property
     def trilist(self) -> NDArray[Any]:
@@ -327,7 +327,7 @@ class AbstractPWA(Alignment, Transform, Invertible):
 
         :type: ``(n_tris, 3)`` `ndarray`
         """
-        return cast(TriMesh, self.source).trilist  # the source of a PWA is a TriMesh
+        return cast("TriMesh", self.source).trilist  # the source of a PWA is a TriMesh
 
     def _rebuild_target_vectors(self) -> None:
         r"""
@@ -462,7 +462,7 @@ class AbstractPWA(Alignment, Transform, Invertible):
 
         new_source = TriMesh(
             self.target.points,
-            cast(TriMesh, self.source).trilist,
+            cast("TriMesh", self.source).trilist,
             skip_checks=True,
         )
         new_target = PointCloud(self.source.points)

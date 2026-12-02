@@ -921,7 +921,7 @@ def face_ibug_68_to_face_ibug_65(pcloud: PointCloud) -> LabelledResult:
     # The coincident points are considered the final 3 landmarks (bottom of
     # the inner mouth points). We remove all the edges for the inner mouth
     # which are the last 8.
-    edges = cast(LabelledPointUndirectedGraph, new_pcloud).edges[:-8]
+    edges = cast("LabelledPointUndirectedGraph", new_pcloud).edges[:-8]
     # Re-add the inner mouth without the bottom 3 points
     edges = np.vstack([edges, connectivity_from_range((60, 65), close_loop=True)])
 

@@ -916,7 +916,7 @@ def copy_landmarks_and_path(source: Landmarkable, target: T) -> T:
         The updated target.
     """
     if source.has_landmarks:
-        cast(Landmarkable, target).landmarks = source.landmarks
+        cast("Landmarkable", target).landmarks = source.landmarks
     if hasattr(source, "path"):
         setattr(target, "path", getattr(source, "path"))  # set by the importers
     return target
