@@ -7,6 +7,8 @@ import numpy as np
 from menpo.visualize.base import Renderer
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from menpo.visualize.types import (
         Colours,
         FigureSize,
@@ -1312,7 +1314,9 @@ def _check_colours_list(
     return colours_list
 
 
-def _check_render_flag(render_flag: Any, n_objects: Any, error_str: Any) -> Any:
+def _check_render_flag(
+    render_flag: bool | Sequence[bool], n_objects: Any, error_str: Any
+) -> Any:
     if isinstance(render_flag, bool):
         render_flag = [render_flag] * n_objects
     elif isinstance(render_flag, list):
