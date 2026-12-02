@@ -1049,7 +1049,7 @@ def face_lfpw_29_to_face_lfpw_29(pcloud: PointCloud) -> LabelledResult:
     return new_pcloud, mapping
 
 
-def _build_upper_eyelid() -> Any:
+def _build_upper_eyelid() -> tuple[Any, ...]:
     top_indices = np.arange(0, 7)
     middle_indices = np.arange(12, 17)
     upper_eyelid_indices = np.hstack((top_indices, middle_indices))

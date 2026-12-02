@@ -10,7 +10,7 @@ if TYPE_CHECKING:
     from numpy.typing import NDArray
 
 
-def curves_from_edges(edges: NDArray[Any], n_points: int) -> Any:
+def curves_from_edges(edges: NDArray[Any], n_points: int) -> list[Any]:
     r"""
     The curves that the edges of a graph make: its chains and its loops.
 

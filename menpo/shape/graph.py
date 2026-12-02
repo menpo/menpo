@@ -10,6 +10,8 @@ from menpo.base import describe
 from . import PointCloud
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from numpy.typing import NDArray
 
     from menpo.image.base import Image
@@ -291,7 +293,7 @@ class Graph(object):
         # as for the other Menpo objects: the notebook shows str (see issue #752)
         return self.__str__()
 
-    def _graph_fields(self, count_key: Any, with_dims: Any = False) -> Any:
+    def _graph_fields(self, count_key: str, with_dims: bool = False) -> dict[str, Any]:
         # the summary of str() for every kind of graph
         fields = {count_key: self.n_vertices}
         if with_dims:
@@ -354,7 +356,7 @@ class Graph(object):
         """
         return len(self.isolated_vertices()) > 0
 
-    def get_adjacency_list(self) -> Any:
+    def get_adjacency_list(self) -> list[Any]:
         r"""
         Returns the adjacency list of the graph, i.e. a `list` of length
         ``n_vertices`` that for each vertex has a `list` of the vertex
@@ -528,7 +530,7 @@ class Graph(object):
         return len(self.find_all_paths(start, end))
 
     def find_all_shortest_paths(
-        self, algorithm: Any = "auto", unweighted: bool = False
+        self, algorithm: str = "auto", unweighted: bool = False
     ) -> NDArray[Any]:
         r"""
         Returns the distances and predecessors arrays of the graph's shortest
@@ -578,7 +580,7 @@ class Graph(object):
         self,
         start: int,
         end: int,
-        algorithm: Any = "auto",
+        algorithm: str = "auto",
         unweighted: bool = False,
         skip_checks: bool = False,
     ) -> tuple[list[int], float]:
@@ -867,7 +869,7 @@ class UndirectedGraph(Graph):
         return cls(adjacency_matrix, copy=False, skip_checks=skip_checks)
 
     @property
-    def edges(self) -> Any:
+    def edges(self) -> NDArray[Any]:
         return np.vstack(triu(self.adjacency_matrix).nonzero()).T
 
     def neighbours(self, vertex: int, skip_checks: bool = False) -> list[Any]:
@@ -1060,7 +1062,7 @@ class DirectedGraph(Graph):
         )
 
     @property
-    def edges(self) -> Any:
+    def edges(self) -> NDArray[Any]:
         return np.vstack(self.adjacency_matrix.nonzero()).T
 
     def children(self, vertex: int, skip_checks: bool = False) -> list[Any]:
@@ -1088,7 +1090,7 @@ class DirectedGraph(Graph):
             self._check_vertex(vertex)
         return list(self.adjacency_matrix[vertex, :].nonzero()[1])
 
-    def n_children(self, vertex: int, skip_checks: Any = False) -> int:
+    def n_children(self, vertex: int, skip_checks: bool = False) -> int:
         r"""
         Returns the number of children of the selected vertex.
 
@@ -1336,7 +1338,7 @@ class Tree(DirectedGraph):
             skip_checks=skip_checks,
         )
 
-    def _get_predecessors_list(self) -> Any:
+    def _get_predecessors_list(self) -> list[Any]:
         r"""
         Returns the predecessors list of the tree, i.e. a `list` of length
         ``n_vertices`` that stores the parent for each vertex. The value of the
@@ -2726,7 +2728,7 @@ class PointUndirectedGraph(PointGraph, UndirectedGraph):
         edges: NDArray[Any] | list[Any] | None,
         copy: bool = True,
         skip_checks: bool = False,
-    ) -> Any:
+    ) -> PointUndirectedGraph:
         r"""
         Construct a :map:`PointUndirectedGraph` from edges array.
 
@@ -2799,7 +2801,10 @@ class PointUndirectedGraph(PointGraph, UndirectedGraph):
         return cls(points, adjacency_matrix, copy=copy, skip_checks=skip_checks)
 
     def resampled(
-        self, anchors: Any = None, spacing: Any = None, alpha: float = 0.5
+        self,
+        anchors: Sequence[Any] | None = None,
+        spacing: Any = None,
+        alpha: float = 0.5,
     ) -> PointUndirectedGraph:
         r"""
         A copy with the points moved along the curves that the edges make, so
@@ -3251,7 +3256,7 @@ class PointTree(PointDirectedGraph, Tree):
         root_vertex: int,
         copy: bool = True,
         skip_checks: bool = False,
-    ) -> Any:
+    ) -> PointTree:
         r"""
         Construct a :map:`PointTree` from edges array.
 
@@ -3305,7 +3310,7 @@ class PointTree(PointDirectedGraph, Tree):
         cls,
         shape: tuple[int, ...],
         spacing: int | tuple[int, ...] | None = None,
-        adjacency_matrix: Any = None,
+        adjacency_matrix: NDArray[Any] | None = None,
         root_vertex: int | None = None,
         skip_checks: bool = False,
     ) -> PointTree:
@@ -3590,7 +3595,7 @@ def _check_n_points(points: NDArray[Any], adjacency_matrix: NDArray[Any]) -> Non
         )
 
 
-def _has_cycles(adjacency_list: Any, directed: bool) -> bool:
+def _has_cycles(adjacency_list: Sequence[Any], directed: bool) -> bool:
     r"""
     Function that checks if the provided directed graph has cycles using a Depth
     First Search (DFS).
@@ -3670,7 +3675,7 @@ def _mask_adjacency_matrix_and_points(
     return adjacency_matrix, points
 
 
-def _isolated_vertices(adjacency_matrix: Any) -> Any:
+def _isolated_vertices(adjacency_matrix: Any) -> list[Any]:
     all_vertices = set(range(adjacency_matrix.shape[0]))
     # find the set difference between {0, 1, ..., n_vertices} and the set
     # of rows (columns) that have at least one non-zero element.

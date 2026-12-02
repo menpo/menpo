@@ -17,7 +17,7 @@ def scipy_interpolation(
     pixels: NDArray[Any],
     points_to_sample: NDArray[Any],
     mode: str = "constant",
-    order: Any = 1,
+    order: float = 1,
     cval: float = 0.0,
 ) -> NDArray[Any]:
     r"""
@@ -70,7 +70,7 @@ def scipy_interpolation(
 try:
     import cv2
 
-    def _mode_to_opencv(mode: Any) -> Any:
+    def _mode_to_opencv(mode: str) -> int:
         if mode == "nearest":
             return cv2.BORDER_REPLICATE
         elif mode == "constant":
@@ -80,7 +80,7 @@ try:
                 'Unknown mode "{}", must be one of (nearest, constant)'.format(mode)
             )
 
-    def _order_to_opencv(order: Any) -> Any:
+    def _order_to_opencv(order: float) -> int:
         if order == 0:
             return cv2.INTER_NEAREST
         elif order == 1:

@@ -29,7 +29,7 @@ class TriangleContainmentError(Exception):
         If ``True```, the point was outside of the domain.
     """
 
-    def __init__(self, points_outside_source_domain: Any) -> None:
+    def __init__(self, points_outside_source_domain: NDArray[Any]) -> None:
         super(TriangleContainmentError, self).__init__()
         self.points_outside_source_domain = points_outside_source_domain
 
@@ -295,7 +295,7 @@ class AbstractPWA(Alignment, Transform, Invertible):
         `error.points_outside_source_domain` to handle this case.
     """
 
-    def __init__(self, source: PointCloud | TriMesh, target: PointCloud) -> None:
+    def __init__(self, source: PointCloud, target: PointCloud) -> None:
         from menpo.shape import TriMesh  # to avoid circular import
 
         if not isinstance(source, TriMesh):
@@ -468,17 +468,17 @@ class AbstractPWA(Alignment, Transform, Invertible):
 
 
 class PythonPWA(AbstractPWA):
-    def __init__(self, source: Any, target: Any) -> None:
+    def __init__(self, source: PointCloud, target: PointCloud) -> None:
         super(PythonPWA, self).__init__(source, target)
         si, sij, sik = barycentric_vectors(self.source.points, self.trilist)
         self.s, self.sij, self.sik = si, sij, sik
 
-    def index_alpha_beta(self, points: Any) -> Any:
+    def index_alpha_beta(self, points: NDArray[Any]) -> Any:
         return index_alpha_beta(self.s, self.sij, self.sik, points)
 
 
 class CachedPWA(PythonPWA):
-    def __init__(self, source: Any, target: Any) -> None:
+    def __init__(self, source: PointCloud, target: PointCloud) -> None:
         super(CachedPWA, self).__init__(source, target)
         self._applied_points, self._iab = None, None
 

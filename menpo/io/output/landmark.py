@@ -11,7 +11,7 @@ if TYPE_CHECKING:
 
 
 class _UTF8Encoder(json.JSONEncoder):
-    def iterencode(self, obj: Any, **kwargs: Any) -> Any:  # type: ignore[override]  # yields bytes, for a binary file
+    def iterencode(self, obj: dict[str, Any], **kwargs: Any) -> Any:  # type: ignore[override]  # yields bytes, for a binary file
         for chunk in json.JSONEncoder.iterencode(self, obj, **kwargs):
             yield chunk.encode("utf8")
 

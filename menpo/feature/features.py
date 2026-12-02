@@ -266,7 +266,7 @@ def daisy(
     rings: int = 2,
     histograms: int = 2,
     orientations: int = 8,
-    normalization: Any = "l1",
+    normalization: str = "l1",
     sigmas: list[float] | None = None,
     ring_radii: list[float] | None = None,
     verbose: bool = False,

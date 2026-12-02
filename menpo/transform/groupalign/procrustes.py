@@ -56,7 +56,7 @@ class GeneralizedProcrustesAnalysis(MultipleAlignment):
         if target is not None:
             self.target = initial_target
 
-    def _recursive_procrustes(self) -> Any:
+    def _recursive_procrustes(self) -> bool:
         r"""
         Recursively calculates a procrustes alignment.
         """
@@ -87,7 +87,7 @@ class GeneralizedProcrustesAnalysis(MultipleAlignment):
             self.target = new_tgt
             return self._recursive_procrustes()
 
-    def mean_aligned_shape(self) -> Any:
+    def mean_aligned_shape(self) -> PointCloud:
         r"""
         Returns the mean of the aligned shapes.
 
@@ -97,7 +97,7 @@ class GeneralizedProcrustesAnalysis(MultipleAlignment):
 
         return PointCloud(np.mean([t.target.points for t in self.transforms], axis=0))
 
-    def mean_alignment_error(self) -> Any:
+    def mean_alignment_error(self) -> float:
         r"""
         Returns the average error of the recursive procrustes alignment.
 

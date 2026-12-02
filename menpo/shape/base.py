@@ -1,11 +1,16 @@
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from menpo.base import Vectorizable
 from menpo.landmark import Landmarkable
 from menpo.transform.base import Transformable
 from menpo.visualize import LandmarkableViewable, Viewable
+
+if TYPE_CHECKING:
+    from menpo.shape.graph import PointDirectedGraph
+    from menpo.shape.labelled import LabelledPointUndirectedGraph
+    from menpo.shape.pointcloud import PointCloud
 
 
 class Shape(Vectorizable, Transformable, Landmarkable, LandmarkableViewable, Viewable):
@@ -18,7 +23,9 @@ class Shape(Vectorizable, Transformable, Landmarkable, LandmarkableViewable, Vie
     transforming the :map:`Shape` itself.
     """
 
-    def _transform_inplace(self, transform: Any) -> Any:
+    def _transform_inplace(
+        self, transform: Any
+    ) -> PointCloud | LabelledPointUndirectedGraph | PointDirectedGraph:
         """
         Transform the landmarks and the shape itself.
 

@@ -9,6 +9,8 @@ from menpo.base import Copyable, describe
 if TYPE_CHECKING:
     from numpy.typing import NDArray
 
+    from menpo.model.pca import PCAModel, PCAVectorModel
+
 # The arrays of a model are never written to: the methods that change a model
 # (the ones whose names end in _inplace) give it new arrays. So a model made by
 # PCAVectorModel.trim_components(), which shares the arrays of the model it came from,
@@ -24,7 +26,7 @@ def _read_only(array: Any) -> Any:
     return view
 
 
-def _as_components(array: Any, like: Any) -> Any:
+def _as_components(array: NDArray[Any], like: Any) -> NDArray[Any]:
     # New components from a result (e.g. of a QR decomposition): C-contiguous,
     # as the components are everywhere else, and of the dtype of the old ones
     return np.ascontiguousarray(array, dtype=like.dtype)
@@ -118,7 +120,7 @@ class LinearVectorModel(Copyable):
         weights = np.asarray(weights)  # if eg a list is provided
         return self.instance_vectors(weights[None, :]).flatten()
 
-    def instance_vectors(self, weights: Any) -> NDArray[Any]:
+    def instance_vectors(self, weights: NDArray[Any]) -> NDArray[Any]:
         """
         Creates new vectorized instances of the model using all the components
         of the linear model.
@@ -151,7 +153,9 @@ class LinearVectorModel(Copyable):
             )
         return self._instance_vectors_for_full_weights(weights)
 
-    def _instance_vectors_for_full_weights(self, full_weights: Any) -> Any:
+    def _instance_vectors_for_full_weights(
+        self, full_weights: NDArray[Any]
+    ) -> NDArray[Any]:
         return np.dot(full_weights, self.components)
 
     def project(self, vector: NDArray[Any]) -> NDArray[Any]:
@@ -222,7 +226,9 @@ class LinearVectorModel(Copyable):
         """
         return self.instance_vectors(self.project_vectors(vectors))
 
-    def _check_impute_args(self, vectors: Any, mask: Any) -> Any:
+    def _check_impute_args(
+        self, vectors: NDArray[Any], mask: NDArray[Any]
+    ) -> tuple[Any, ...]:
         mask = np.asarray(mask)
         if mask.dtype != bool or mask.shape != (self.n_features,):
             raise ValueError(
@@ -242,7 +248,7 @@ class LinearVectorModel(Copyable):
             )
         return vectors, mask
 
-    def impute(self, vector: NDArray[Any], mask: Any) -> NDArray[Any]:
+    def impute(self, vector: NDArray[Any], mask: NDArray[Any]) -> NDArray[Any]:
         """
         Imputes the features of `vector` that are missing: the weights are
         found from the features that are available, and the whole vector is
@@ -275,7 +281,7 @@ class LinearVectorModel(Copyable):
         """
         return self.impute_vectors(np.asarray(vector)[None, :], mask).flatten()
 
-    def impute_vectors(self, vectors: NDArray[Any], mask: Any) -> NDArray[Any]:
+    def impute_vectors(self, vectors: NDArray[Any], mask: NDArray[Any]) -> NDArray[Any]:
         """
         Imputes the missing features of each of the `vectors`. See
         :meth:`impute`.
@@ -353,7 +359,7 @@ class LinearVectorModel(Copyable):
 
     # TODO: Investigate the meaning and consequences of trying to
     # orthonormalize two identical vectors
-    def orthonormalize_against_inplace(self, linear_model: Any) -> None:
+    def orthonormalize_against_inplace(self, linear_model: LinearVectorModel) -> None:
         r"""
         Enforces that the union of this model's components and another are
         both mutually orthonormal.
@@ -416,7 +422,7 @@ class MeanLinearVectorModel(LinearVectorModel):
         super(MeanLinearVectorModel, self).__init__(components)
         self._mean = mean
 
-    def mean(self) -> Any:
+    def mean(self) -> NDArray[Any]:
         r"""
         Return the mean of the model: a read-only view of the memory of the
         model, not a copy.
@@ -471,7 +477,7 @@ class MeanLinearVectorModel(LinearVectorModel):
         X = vectors - self._mean
         return np.dot(X, self.components.T)
 
-    def impute_vectors(self, vectors: NDArray[Any], mask: Any) -> NDArray[Any]:
+    def impute_vectors(self, vectors: NDArray[Any], mask: NDArray[Any]) -> NDArray[Any]:
         """
         Imputes the missing features of each of the `vectors`. The missing
         features are taken to be the mean, so this is the same as filling them
@@ -524,7 +530,9 @@ class MeanLinearVectorModel(LinearVectorModel):
             vectors - self._mean[None, ...]
         ) - LinearVectorModel._instance_vectors_for_full_weights(self, weights)
 
-    def _instance_vectors_for_full_weights(self, full_weights: Any) -> Any:
+    def _instance_vectors_for_full_weights(
+        self, full_weights: NDArray[Any]
+    ) -> NDArray[Any]:
         x = LinearVectorModel._instance_vectors_for_full_weights(self, full_weights)
         return x + self._mean
 

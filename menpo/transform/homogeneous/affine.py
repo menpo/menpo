@@ -36,7 +36,7 @@ class Affine(Homogeneous):
         Homogeneous.__init__(self, h_matrix, copy=copy, skip_checks=skip_checks)
 
     @classmethod
-    def init_identity(cls, n_dims: int) -> Any:
+    def init_identity(cls, n_dims: int) -> Affine:
         r"""
         Creates an identity matrix Affine transform.
 
@@ -254,7 +254,7 @@ class Affine(Homogeneous):
         params = self.h_matrix - np.eye(self.n_dims + 1)
         return params[: self.n_dims, :].ravel(order="F")
 
-    def _from_vector_inplace(self, p: Any) -> None:
+    def _from_vector_inplace(self, p: NDArray[Any]) -> None:
         r"""
         Updates this Affine in-place from the new parameters. See
         from_vector for details of the parameter format
@@ -320,7 +320,9 @@ class AlignmentAffine(HomogFamilyAlignment, Affine):
         Affine.__init__(self, optimal_h, copy=False, skip_checks=True)
 
     @staticmethod
-    def _build_alignment_h_matrix(source: PointCloud, target: PointCloud) -> Any:
+    def _build_alignment_h_matrix(
+        source: PointCloud, target: PointCloud
+    ) -> NDArray[Any]:
         r"""
         Returns the optimal alignment of `source` to `target`.
 
@@ -397,7 +399,7 @@ class DiscreteAffine(object):
     `decompose()` behavior.
     """
 
-    def decompose(self) -> Any:
+    def decompose(self) -> list[Any]:
         r"""
         A :class:`DiscreteAffine` is already maximally decomposed -
         return a copy of self in a `list`.

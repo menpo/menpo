@@ -11,6 +11,8 @@ from menpo.base import name_of_callable
 from menpo.landmark.exceptions import LabellingError
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from numpy.typing import NDArray
 
     from menpo.landmark.base import Landmarkable
@@ -21,7 +23,9 @@ if TYPE_CHECKING:
     LabelledResult: TypeAlias = tuple[PointCloud, OrderedDict[str, NDArray[Any]]]
 
 
-def connectivity_from_array(array: Any, close_loop: Any = False) -> Any:
+def connectivity_from_array(
+    array: NDArray[Any], close_loop: bool = False
+) -> NDArray[Any]:
     r"""
     Build the connectivity over a given array. For example, given ::
 
@@ -41,7 +45,9 @@ def connectivity_from_array(array: Any, close_loop: Any = False) -> Any:
     return np.asarray(conn)
 
 
-def connectivity_from_range(range_tuple: Any, close_loop: Any = False) -> Any:
+def connectivity_from_range(
+    range_tuple: Sequence[Any], close_loop: bool = False
+) -> NDArray[Any]:
     r"""
     Build the connectivity over a range. For example, given ::
 

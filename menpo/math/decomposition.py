@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 
 
 def eigenvalue_decomposition(
-    C: Any, is_inverse: bool = False, eps: float = 1e-10
+    C: NDArray[Any], is_inverse: bool = False, eps: float = 1e-10
 ) -> tuple[NDArray[Any], NDArray[Any]]:
     r"""
     Eigenvalue decomposition of a given covariance (or scatter) matrix.
@@ -172,7 +172,7 @@ def pca(
 # precision (np.float32) and is inverse, then the first two eigenvectors end up
 # having noise.
 def pcacov(
-    C: Any, is_inverse: bool = False, eps: float = 1e-5
+    C: NDArray[Any], is_inverse: bool = False, eps: float = 1e-5
 ) -> tuple[NDArray[Any], NDArray[Any]]:
     r"""
     Apply Principal Component Analysis (PCA) given a covariance/scatter matrix

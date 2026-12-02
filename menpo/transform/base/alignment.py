@@ -81,7 +81,7 @@ class Alignment(Targetable, Viewable):
         # Note that here we have the dependency that we are a Transform
         return self.apply(self.source)  # type: ignore[attr-defined]
 
-    def alignment_error(self) -> Any:
+    def alignment_error(self) -> float:
         r"""
         The Frobenius Norm of the difference between the target and the aligned
         source.
@@ -114,7 +114,7 @@ class Alignment(Targetable, Viewable):
         """
         self._target = new_target
 
-    def _new_target_from_state(self) -> Any:
+    def _new_target_from_state(self) -> PointCloud:
         r"""
         Fulfils the :map:`Targetable` :meth:`_new_target_from_state` interface
         for all Alignments.

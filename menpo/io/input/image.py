@@ -10,8 +10,13 @@ from menpo.base import LazyList
 from menpo.image import BooleanImage, Image, MaskedImage
 from menpo.image.base import channels_to_front, normalize_pixels_range
 
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
 
-def _pil_to_numpy(pil_image: Any, normalize: Any, convert: Any = None) -> Any:
+
+def _pil_to_numpy(
+    pil_image: Any, normalize: bool, convert: str | None = None
+) -> NDArray[Any]:
     p = pil_image.convert(convert) if convert else pil_image
     p = np.asarray(p)
     if normalize:

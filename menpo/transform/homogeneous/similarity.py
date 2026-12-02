@@ -35,7 +35,7 @@ class Similarity(Affine):
         Affine.__init__(self, h_matrix, copy=copy, skip_checks=skip_checks)
 
     @classmethod
-    def init_identity(cls, n_dims: int) -> Any:
+    def init_identity(cls, n_dims: int) -> Similarity:
         r"""
         Creates an identity transform.
 

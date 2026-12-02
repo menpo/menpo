@@ -1,15 +1,20 @@
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
+
 from typing import Any
 
 import numpy as np
 
 
-def _normalize(v: Any) -> Any:
+def _normalize(v: NDArray[Any]) -> NDArray[Any]:
     return np.nan_to_num(v / np.sqrt((v**2).sum(axis=1, keepdims=True)))
 
 
-def compute_face_normals(points: Any, trilist: Any) -> Any:
+def compute_face_normals(points: NDArray[Any], trilist: NDArray[Any]) -> NDArray[Any]:
     """
     Compute per-face normals of the vertices given a list of
     faces.
@@ -33,7 +38,7 @@ def compute_face_normals(points: Any, trilist: Any) -> Any:
     return _normalize(norm)
 
 
-def compute_vertex_normals(points: Any, trilist: Any) -> Any:
+def compute_vertex_normals(points: NDArray[Any], trilist: NDArray[Any]) -> NDArray[Any]:
     """
     Compute the per-vertex normals of the vertices given a list of
     faces.

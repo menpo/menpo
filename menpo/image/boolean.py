@@ -22,8 +22,8 @@ if TYPE_CHECKING:
 
 
 def pwa_point_in_pointcloud(
-    pcloud: PointCloud, indices: Any, batch_size: int | None = None
-) -> Any:
+    pcloud: PointCloud, indices: NDArray[Any], batch_size: int | None = None
+) -> NDArray[Any]:
     """
     Make sure that the decision of whether a point is inside or outside
     the PointCloud is exactly the same as how PWA calculates triangle
@@ -61,7 +61,9 @@ def pwa_point_in_pointcloud(
         return ~e.points_outside_source_domain
 
 
-def convex_hull_point_in_pointcloud(pcloud: PointCloud, indices: Any) -> Any:
+def convex_hull_point_in_pointcloud(
+    pcloud: PointCloud, indices: NDArray[Any]
+) -> NDArray[Any]:
     """
     Uses the matplotlib ``contains_points`` method, which in turn uses:
 
@@ -252,7 +254,7 @@ class BooleanImage(Image):
         raise NotImplementedError("as_masked cannot be invoked on a BooleanImage.")
 
     @property
-    def mask(self) -> Any:
+    def mask(self) -> NDArray[Any]:
         r"""
         Returns the pixels of the mask with no channel axis. This is what
         should be used to mask any k-dimensional image.
@@ -261,7 +263,7 @@ class BooleanImage(Image):
         """
         return self.pixels[0, ...]
 
-    def n_true(self) -> Any:
+    def n_true(self) -> int:
         r"""
         The number of ``True`` values in the mask.
 
@@ -269,7 +271,7 @@ class BooleanImage(Image):
         """
         return np.sum(self.pixels)
 
-    def n_false(self) -> Any:
+    def n_false(self) -> int:
         r"""
         The number of ``False`` values in the mask.
 
@@ -285,7 +287,7 @@ class BooleanImage(Image):
         """
         return np.all(self.pixels)
 
-    def proportion_true(self) -> Any:
+    def proportion_true(self) -> float:
         r"""
         The proportion of the mask which is ``True``.
 
@@ -293,7 +295,7 @@ class BooleanImage(Image):
         """
         return (self.n_true() * 1.0) / self.n_pixels
 
-    def proportion_false(self) -> Any:
+    def proportion_false(self) -> float:
         r"""
         The proportion of the mask which is ``False``
 
@@ -301,7 +303,7 @@ class BooleanImage(Image):
         """
         return (self.n_false() * 1.0) / self.n_pixels
 
-    def true_indices(self) -> Any:
+    def true_indices(self) -> NDArray[Any]:
         r"""
         The indices of pixels that are ``True``.
 
@@ -313,7 +315,7 @@ class BooleanImage(Image):
             # Ignore the channel axis
             return np.vstack(np.nonzero(self.pixels[0])).T
 
-    def false_indices(self) -> Any:
+    def false_indices(self) -> NDArray[Any]:
         r"""
         The indices of pixels that are ``Flase``.
 
@@ -331,7 +333,7 @@ class BooleanImage(Image):
             },
         )
 
-    def from_vector(self, vector: Any, copy: bool = True) -> BooleanImage:  # type: ignore[override]  # differs from the base class on purpose
+    def from_vector(self, vector: NDArray[Any], copy: bool = True) -> BooleanImage:  # type: ignore[override]  # differs from the base class on purpose
         r"""
         Takes a flattened vector and returns a new :map:`BooleanImage` formed
         by reshaping the vector to the correct dimensions. Note that this is
@@ -456,7 +458,7 @@ class BooleanImage(Image):
         mode: str = "constant",  # type: ignore[override]  # differs from the base class on purpose
         cval: float = False,  # type: ignore[override]  # differs from the base class on purpose
         **kwargs: Any,
-    ) -> Any:
+    ) -> NDArray[Any]:
         r"""
         Sample this image at the given sub-pixel accurate points. The input
         PointCloud should have the same number of dimensions as the image e.g.

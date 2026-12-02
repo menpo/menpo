@@ -13,6 +13,8 @@ from .extensions import image_types, landmark_types, pickle_types, video_types
 
 if TYPE_CHECKING:
     from menpo.image.base import Image
+    from menpo.shape.labelled import LabelledPointUndirectedGraph
+    from menpo.shape.pointcloud import PointCloud
 
 # an open file handle that uses a small fast level of compression
 gzip_open = partial(gzip.open, compresslevel=3)
@@ -178,7 +180,10 @@ def export_video(
 
 
 def export_pickle(
-    obj: Any, fp: Any, overwrite: bool = False, protocol: int = 2
+    obj: Any,
+    fp: Any,
+    overwrite: bool = False,
+    protocol: int = 2,
 ) -> None:
     r"""
     Exports a given collection of Python objects with Pickle.
@@ -377,7 +382,7 @@ def _parse_and_validate_extension(
     return known_extension
 
 
-def _enforce_only_paths_supported(file_path: Any, exporter_name: str) -> str | Path:
+def _enforce_only_paths_supported(file_path: Path, exporter_name: str) -> str | Path:
     r"""
     If a given exporter only supports paths rather than open file handles
     or buffers then this function can be used to enforce that. If a file
@@ -485,7 +490,7 @@ def _validate_and_get_export_func(
 def _export_paths_only(
     obj: object,
     file_path: Path,
-    extensions_map: Any,
+    extensions_map: dict[str, Any],
     extension: str | None,
     overwrite: bool,
     exporter_kwargs: dict[str, Any] | None = None,

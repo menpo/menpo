@@ -106,7 +106,7 @@ class Rotation(DiscreteAffine, Similarity):
         self.set_rotation_matrix(rotation_matrix, skip_checks=skip_checks)
 
     @classmethod
-    def init_identity(cls, n_dims: int) -> Any:
+    def init_identity(cls, n_dims: int) -> Rotation:
         r"""
         Creates an identity transform.
 
@@ -299,7 +299,7 @@ class Rotation(DiscreteAffine, Similarity):
             # TODO slightly dodgy here accessing _h_matrix
         self._h_matrix[:-1, :-1] = value
 
-    def _transform_str(self) -> Any:
+    def _transform_str(self) -> str:
         axis, radians_of_rotation = self.axis_and_angle_of_rotation()
         if axis is None or radians_of_rotation is None:
             return "NO OP"
@@ -425,7 +425,7 @@ class Rotation(DiscreteAffine, Similarity):
                 "Only 2D and 3D Rotations are vectorizable, not {}D".format(self.n_dims)
             )
 
-    def _as_vector(self) -> Any:
+    def _as_vector(self) -> NDArray[Any]:
         r"""
         Return the parameters of the transform as a 1D array. A 2D rotation is
         parametrised by its counter-clockwise angle, in radians, in the range
@@ -540,7 +540,7 @@ class Rotation(DiscreteAffine, Similarity):
         """
         return Rotation
 
-    def pseudoinverse(self) -> Any:
+    def pseudoinverse(self) -> Rotation:
         r"""
         The inverse rotation matrix.
 

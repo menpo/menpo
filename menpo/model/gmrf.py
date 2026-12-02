@@ -12,6 +12,8 @@ from menpo.shape import UndirectedGraph
 from menpo.visualize import bytes_str, print_dynamic, print_progress
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from numpy.typing import NDArray
 
     from menpo.base import Vectorizable
@@ -19,7 +21,9 @@ if TYPE_CHECKING:
     from menpo.shape.graph import DirectedGraph, Tree
 
 
-def _covariance_matrix_inverse(cov_mat: Any, n_components: Any) -> Any:
+def _covariance_matrix_inverse(
+    cov_mat: NDArray[Any], n_components: float | None
+) -> NDArray[Any]:
     if n_components is None:
         return np.linalg.inv(cov_mat)
     else:
@@ -803,7 +807,9 @@ def _increment_dense_diagonal_precision(
     return precision, covariances
 
 
-def _increment_multivariate_gaussian_mean(X: Any, m: Any, n: Any) -> Any:
+def _increment_multivariate_gaussian_mean(
+    X: NDArray[Any], m: NDArray[Any], n: float
+) -> NDArray[Any]:
     # Get new number of samples
     new_n = X.shape[0]
 
@@ -817,8 +823,8 @@ def _increment_multivariate_gaussian_mean(X: Any, m: Any, n: Any) -> Any:
 
 
 def _increment_multivariate_gaussian_cov(
-    X: Any, m: Any, S: Any, n: Any, bias: Any = 0
-) -> Any:
+    X: NDArray[Any], m: NDArray[Any], S: NDArray[Any], n: float, bias: float = 0
+) -> tuple[Any, ...]:
     # Get new number of samples
     new_n = X.shape[0]
 
@@ -1013,7 +1019,9 @@ class GMRFVectorModel(object):
                 verbose=verbose,
             )
 
-    def _data_to_matrix(self, data: Any, n_samples: Any) -> Any:
+    def _data_to_matrix(
+        self, data: NDArray[Any] | Sequence[Any], n_samples: float | None
+    ) -> tuple[Any, ...]:
         # build a data matrix from all the samples
         if n_samples is None:
             n_samples = len(data)
@@ -1034,7 +1042,10 @@ class GMRFVectorModel(object):
         return self.mean_vector
 
     def increment_inplace(
-        self, samples: Any, n_samples: int | None = None, verbose: bool = False
+        self,
+        samples: Sequence[Any],
+        n_samples: int | None = None,
+        verbose: bool = False,
     ) -> None:
         r"""
         Update the mean and precision matrix of the GMRF, in place, by updating
@@ -1317,7 +1328,7 @@ class GMRFModel(GMRFVectorModel):
 
     def __init__(
         self,
-        samples: Any,
+        samples: Sequence[Any],
         graph: UndirectedGraph | DirectedGraph | Tree,
         mode: str = "concatenation",
         n_components: int | None = None,

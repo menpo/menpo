@@ -12,8 +12,12 @@ from .linear import MeanLinearVectorModel, _as_components, _read_only
 from .vectorizable import VectorizableBackedModel
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from numpy.typing import NDArray
 
+    from menpo.base import LazyList
+    from menpo.model.linear import LinearVectorModel
     from menpo.visualize.viewmatplotlib import MatplotlibRenderer
 
 
@@ -56,12 +60,12 @@ class PCAVectorModel(MeanLinearVectorModel):
 
     def __init__(
         self,
-        samples: Any,
+        samples: NDArray[Any] | Sequence[Any] | LazyList,
         centre: bool = True,
         n_samples: int | None = None,
         max_n_components: int | None = None,
         inplace: bool = True,
-        verbose: Any = False,
+        verbose: bool = False,
     ) -> None:
         # Generate data matrix
         data, self.n_samples = self._data_to_matrix(samples, n_samples, verbose)
@@ -81,13 +85,13 @@ class PCAVectorModel(MeanLinearVectorModel):
     @classmethod
     def init_from_covariance_matrix(
         cls,
-        C: Any,
+        C: NDArray[Any],
         mean: NDArray[Any],
         n_samples: int,
         centred: bool = True,
         is_inverse: bool = False,
         max_n_components: int | None = None,
-    ) -> Any:
+    ) -> PCAVectorModel:
         r"""
         Build the Principal Component Analysis (PCA) by eigenvalue
         decomposition of the provided covariance/scatter matrix. For details
@@ -139,7 +143,7 @@ class PCAVectorModel(MeanLinearVectorModel):
         n_samples: int,
         centred: bool,
         max_n_components: int | None = None,
-    ) -> Any:
+    ) -> PCAVectorModel:
         r"""
         Build the Principal Component Analysis (PCA) using the provided
         components (eigenvectors) and eigenvalues.
@@ -182,8 +186,8 @@ class PCAVectorModel(MeanLinearVectorModel):
         eigenvalues: Any,
         eigenvectors: Any,
         mean: Any,
-        centred: Any,
-        max_n_components: Any,
+        centred: bool,
+        max_n_components: float | None,
     ) -> None:
         # if covariance is not centred, mean must be zeros.
         if centred:
@@ -239,14 +243,14 @@ class PCAVectorModel(MeanLinearVectorModel):
             matrix[i] = sample
         return matrix, n_samples
 
-    def __setstate__(self, state: Any) -> None:
+    def __setstate__(self, state: dict[str, Any]) -> None:
         if "mean_vector" in state:
             state["_mean"] = state["mean_vector"]
             del state["mean_vector"]
 
         self.__dict__ = state
 
-    def _parse_n_components(self, value: Any) -> Any:
+    def _parse_n_components(self, value: float) -> int:
         # The number of components that `value` (an int, or the ratio of the
         # variance to keep as a float) asks for, from 1 to self.n_components
         # (more than there are means all of them). Raises ValueError if it can not
@@ -528,7 +532,7 @@ class PCAVectorModel(MeanLinearVectorModel):
             return self.components[index]
 
     def instance_vectors(
-        self, weights: Any, normalized_weights: bool = False
+        self, weights: NDArray[Any], normalized_weights: bool = False
     ) -> NDArray[Any]:
         """
         Creates new vectorized instances of the model using the first
@@ -612,7 +616,7 @@ class PCAVectorModel(MeanLinearVectorModel):
             weights[None, :], normalized_weights=normalized_weights
         ).flatten()
 
-    def trim_components(self, n_components: Any) -> Self:
+    def trim_components(self, n_components: float) -> Self:
         r"""
         Returns a new model with only the first ``n_components`` components,
         leaving this model as it is. (To trim this model itself, use
@@ -677,7 +681,7 @@ class PCAVectorModel(MeanLinearVectorModel):
         )
         return new
 
-    def trim_components_inplace(self, n_components: Any) -> None:
+    def trim_components_inplace(self, n_components: float) -> None:
         r"""
         Permanently trims the components down to ``n_components``, in place,
         freeing up memory in the process: the components that are kept are
@@ -729,7 +733,7 @@ class PCAVectorModel(MeanLinearVectorModel):
         whitened_components = self.whitened_components()
         return np.dot(vector_instance, whitened_components.T)
 
-    def orthonormalize_against_inplace(self, linear_model: Any) -> None:
+    def orthonormalize_against_inplace(self, linear_model: LinearVectorModel) -> None:
         r"""
         Enforces that the union of this model's components and another are
         both mutually orthonormal.
@@ -1295,7 +1299,7 @@ class PCAVectorModel(MeanLinearVectorModel):
             grid_line_width=grid_line_width,
         )
 
-    def _str_details(self) -> Any:
+    def _str_details(self) -> list[Any]:
         # the lines that follow the summary in str(): shared by PCAModel
         return [
             ("centred", self.centred),
@@ -1356,7 +1360,7 @@ class PCAModel(VectorizableBackedModel, PCAVectorModel):  # type: ignore[misc]  
 
     def __init__(
         self,
-        samples: Any,
+        samples: Sequence[Any],
         centre: bool = True,
         n_samples: int | None = None,
         max_n_components: int | None = None,
@@ -1388,7 +1392,7 @@ class PCAModel(VectorizableBackedModel, PCAVectorModel):  # type: ignore[misc]  
         max_n_components: int | None = None,
         inplace: bool = True,
         verbose: bool = False,
-    ) -> Any:
+    ) -> PCAModel:
         r"""
         Build the model from a data matrix that already exists, and a template
         instance that says what a row means. This is for data that arrives as
@@ -1453,13 +1457,13 @@ class PCAModel(VectorizableBackedModel, PCAVectorModel):  # type: ignore[misc]  
     @classmethod
     def init_from_covariance_matrix(
         cls,
-        C: Any,
+        C: NDArray[Any],
         mean: Vectorizable,  # type: ignore[override]  # PCAModel takes instances where the vector model takes arrays
         n_samples: int,
         centred: bool = True,
         is_inverse: bool = False,
         max_n_components: int | None = None,
-    ) -> Any:
+    ) -> PCAModel:
         r"""
         Build the Principal Component Analysis (PCA) by eigenvalue
         decomposition of the provided covariance/scatter matrix. For details
@@ -1656,7 +1660,7 @@ class PCAModel(VectorizableBackedModel, PCAVectorModel):  # type: ignore[misc]  
         v = self.instance_vector(weights, normalized_weights=normalized_weights)
         return self.template_instance.from_vector(v)
 
-    def project_whitened(self, instance: Vectorizable) -> Any:  # type: ignore[override]  # PCAModel takes instances where the vector model takes arrays
+    def project_whitened(self, instance: Vectorizable) -> NDArray[Any]:  # type: ignore[override]  # PCAModel takes instances where the vector model takes arrays
         """
         Projects the `instance` onto the whitened components, retrieving the
         whitened linear weightings.
