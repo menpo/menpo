@@ -882,3 +882,7 @@ def test_boolean_image_has_the_api_of_image_for_from_vector_sample_and_warps():
     # warp_to_shape(..., warp_landmarks, order, mode, cval, ...) like Image: the order is ignored
     shift = Translation([0.5, 0.5])
     assert mask.warp_to_shape((4, 5), shift, True, 3).shape == (4, 5)
+    # warp_to_mask(..., warp_landmarks, order, ...) has Image's signature, but crashes if it is given an order
+    assert mask.warp_to_mask(mask, shift, True).shape == (4, 5)
+    with raises(TypeError):
+        mask.warp_to_mask(mask, shift, True, 3)

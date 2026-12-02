@@ -499,12 +499,13 @@ class BooleanImage(Image):
         return Image.sample(self, points_to_sample, order=0, mode=mode, cval=cval)
 
     # noinspection PyMethodOverriding
-    @overload  # type: ignore[override]  # a BooleanImage refuses an order (test_boolean_prevent_order_kwarg)
+    @overload  # type: ignore[override]  # returns a BooleanImage: Image.warp_to_mask returns a MaskedImage
     def warp_to_mask(
         self,
         template_mask: BooleanImage,
         transform: Transform,
         warp_landmarks: bool = True,
+        order: int | None = None,
         mode: str = "constant",
         cval: float = False,
         batch_size: int | None = None,
@@ -516,6 +517,7 @@ class BooleanImage(Image):
         template_mask: BooleanImage,
         transform: Transform,
         warp_landmarks: bool = True,
+        order: int | None = None,
         mode: str = "constant",
         cval: float = False,
         batch_size: int | None = None,
@@ -528,6 +530,7 @@ class BooleanImage(Image):
         template_mask: BooleanImage,
         transform: Transform,
         warp_landmarks: bool = True,
+        order: int | None = None,
         mode: str = "constant",
         cval: float = False,
         batch_size: int | None = None,
@@ -538,6 +541,7 @@ class BooleanImage(Image):
         template_mask: BooleanImage,
         transform: Transform,
         warp_landmarks: bool = True,
+        order: int | None = None,
         mode: str = "constant",
         cval: float = False,
         batch_size: int | None = None,
@@ -562,6 +566,9 @@ class BooleanImage(Image):
         warp_landmarks : `bool`, optional
             If ``True``, result will have the same landmark dictionary
             as self, but with each landmark updated to the warped position.
+        order : `None`
+            Must not be given: any order other than 0 makes no sense on a binary image, and it is warped with 0.
+            It is there so that the signature is :map:`Image`'s; giving one raises a ``TypeError``.
         mode : ``{constant, nearest, reflect or wrap}``, optional
             Points outside the boundaries of the input are filled according
             to the given mode.
@@ -588,6 +595,10 @@ class BooleanImage(Image):
             `return_transform` is ``True``.
         """
         # enforce the order as 0, as this is boolean data, then call super
+        if order is not None:
+            raise TypeError(
+                "A BooleanImage is warped with order 0: it does not take an order."
+            )
         return Image.warp_to_mask(
             self,
             template_mask,
