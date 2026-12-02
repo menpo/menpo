@@ -1,0 +1,31 @@
+"""What the type checker is told about the public API: mypy checks the `assert_type` calls (they do nothing
+when the tests run), so a change that loosens a type to `Any` or narrows it wrongly fails the lint job."""
+
+from typing import assert_type
+
+import numpy as np
+
+from menpo.image import Image, MaskedImage
+from menpo.shape import PointCloud
+from menpo.transform.base import Transform
+
+
+def test_return_transform_decides_the_type_of_the_result() -> None:
+    image = Image(np.zeros((1, 8, 8)))
+    assert_type(image.rescale(0.5), Image)
+    assert_type(image.rescale(0.5, return_transform=False), Image)
+    assert_type(image.rescale(0.5, return_transform=True), tuple[Image, Transform])
+    flag = bool(np.random.rand() > 2)
+    assert_type(
+        image.rescale(0.5, return_transform=flag),
+        Image | tuple[Image, Transform],
+    )
+    masked = MaskedImage(np.zeros((1, 8, 8)))
+    assert_type(masked.rescale(0.5), MaskedImage)
+    assert_type(masked.crop_to_true_mask(), MaskedImage)
+
+
+def test_copy_and_from_vector_keep_the_class() -> None:
+    cloud = PointCloud(np.zeros((3, 2)))
+    assert_type(cloud.copy(), PointCloud)
+    assert_type(cloud.from_vector(cloud.as_vector()), PointCloud)
