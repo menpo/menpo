@@ -654,7 +654,7 @@ class LazyList(collections_abc.Sequence, Copyable):
 
         Parameters
         ----------
-        iterable : `collections.Iterable`
+        iterable : `collections.abc.Iterable`
             An iterable object such as a `list`.
         f : `callable`, optional
             Callable expecting a single parameter.
@@ -801,7 +801,7 @@ class LazyList(collections_abc.Sequence, Copyable):
 
         Parameters
         ----------
-        other : `collections.Sequence`
+        other : `collections.abc.Sequence`
             Sequence to concatenate with this list.
 
         Returns

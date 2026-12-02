@@ -1,4 +1,4 @@
-import collections
+import collections.abc
 
 import numpy as np
 
@@ -38,7 +38,7 @@ def check_param(n, types, param_name, param):
     # Could be a single value - or we have an error
     if isinstance(param, types):
         return [param] * n
-    elif not isinstance(param, collections.Iterable):
+    elif not isinstance(param, collections.abc.Iterable):
         raise ValueError(error_msg)
 
     # Must be an iterable object
