@@ -1369,7 +1369,7 @@ class GMRFModel(GMRFVectorModel):
 
     def increment_inplace(
         self,
-        samples: NDArray[Any] | Sequence[Any] | LazyList[Any],
+        samples: Sequence[Vectorizable],
         n_samples: int | None = None,
         verbose: bool = False,
     ) -> None:

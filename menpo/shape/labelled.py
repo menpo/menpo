@@ -875,12 +875,12 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
         marker_style: MarkerStyle = "sphere",
         marker_size: float | None = None,
         marker_colour: Colours | None = None,
-        marker_resolution: Any = 8,
-        step: Any = None,
+        marker_resolution: int = 8,
+        step: float | None = None,
         alpha: float = 1.0,
         render_numbering: bool = False,
         numbers_colour: Colours = "k",
-        numbers_size: Any = None,
+        numbers_size: float | None = None,
     ) -> Renderer:
         try:
             from menpo3d.visualize import LandmarkViewer3d

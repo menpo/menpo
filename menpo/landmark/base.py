@@ -323,7 +323,9 @@ class LandmarkManager(MutableMapping, Transformable):
 
 # TODO: Deprecate this - this handles importing old-style LandmarkGroup
 class LandmarkGroup(object):
-    def __new__(cls, *args: Any, **kwargs: Any) -> Any:
+    def __new__(  # type: ignore[misc]  # an old pickle of a LandmarkGroup is a new graph
+        cls, *args: Any, **kwargs: Any
+    ) -> LabelledPointUndirectedGraph:
         # This is a crazy hack that means when old style LandmarkGroup
         # objects are imported it is actually new-style
         # LabelledPointUndirectedGraph objects that are created.

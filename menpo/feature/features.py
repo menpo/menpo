@@ -525,7 +525,7 @@ def normalize_norm(
         ``True``.
     """
 
-    def unit_norm(x: NDArray[Any], axis: int | None = None) -> Any:
+    def unit_norm(x: NDArray[Any], axis: int | None = None) -> float | NDArray[Any]:
         return np.linalg.norm(x, axis=axis)
 
     return normalize(
@@ -574,7 +574,7 @@ def normalize_std(
         ``True``.
     """
 
-    def unit_std(x: NDArray[Any], axis: int | None = None) -> Any:
+    def unit_std(x: NDArray[Any], axis: int | None = None) -> float | NDArray[Any]:
         return np.std(x, axis=axis)
 
     return normalize(
@@ -624,7 +624,7 @@ def normalize_var(
         ``True``.
     """
 
-    def unit_var(x: NDArray[Any], axis: int | None = None) -> Any:
+    def unit_var(x: NDArray[Any], axis: int | None = None) -> float | NDArray[Any]:
         return np.var(x, axis=axis)
 
     return normalize(
