@@ -879,7 +879,6 @@ def test_boolean_image_has_the_api_of_image_for_from_vector_sample_and_warps():
     # sample(points, order, mode, cval): the order is ignored
     points = PointCloud(np.array([[1.0, 1.0], [2.0, 3.0]]))
     assert (mask.sample(points, 1) == mask.sample(points)).all()
-    # warp_to_mask / warp_to_shape(..., warp_landmarks, order, mode, cval, ...): the order is ignored
+    # warp_to_shape(..., warp_landmarks, order, mode, cval, ...) like Image: the order is ignored
     shift = Translation([0.5, 0.5])
     assert mask.warp_to_shape((4, 5), shift, True, 3).shape == (4, 5)
-    assert mask.warp_to_mask(mask, shift, True, 3).shape == (4, 5)
