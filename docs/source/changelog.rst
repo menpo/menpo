@@ -112,9 +112,12 @@ holds the names annotations share.
 is not. ``copy()`` and ``from_vector()`` return ``Self`` (a ``PointCloud`` copies to a ``PointCloud``),
 ``LazyList`` is generic, the feature decorators keep the type of what they are given (an ``Image`` in, an
 ``Image`` out; an array in, an array out), and ``PointCloud`` takes anything array-like. The methods of ``Image`` that take
-``return_transform`` are overloaded (an image, or an image and a transform, `#913`_), and outside the viewers
-83% of the parameters and 90% of the return types are typed; the rest, and the options of the viewers, are still
-``Any``. Along the way:
+``return_transform`` are overloaded (an image, or an image and a transform, `#913`_), and so are the other flags that
+change what a function returns (``as_generator`` of the ``import_*`` functions, ``return_mapping`` of the labellers,
+``return_template`` of ``as_matrix``, ``group`` of ``import_landmark_file``); ``Transform.apply`` gives back what it is given.
+``menpo.io.ImageLandmarkResolver`` and ``VideoLandmarkResolver`` are the types of the ``landmark_resolver`` hook. Outside the
+viewers 89% of the parameters and 92% of the return types are typed; the rest, and the options of the viewers, are still
+``Any``. ``scipy-stubs`` is a development dependency, so ``mypy`` sees scipy. Along the way:
 ``Landmarkable.n_dims`` is a property in the base class too, ``LandmarkManager.n_dims`` is ``None`` with no
 groups, and ``Affine.from_vector`` with a wrong number of parameters raises its ``ValueError`` (`#912`_).
 
