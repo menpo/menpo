@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import itertools
 import json
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 import numpy as np
 
@@ -10,6 +10,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
     from typing import IO
 
+    from menpo.shape.labelled import LabelledPointUndirectedGraph
     from menpo.shape.pointcloud import PointCloud
 
 
@@ -19,7 +20,11 @@ class _UTF8Encoder(json.JSONEncoder):
             yield chunk.encode("utf8")
 
 
-def ljson_exporter(landmarks_object: Any, file_handle: Any, **kwargs: Any) -> None:
+def ljson_exporter(
+    landmarks_object: PointCloud | LabelledPointUndirectedGraph,
+    file_handle: IO[bytes],
+    **kwargs: Any,
+) -> None:
     r"""
     Given a file handle to write in to (which should act like a Python `file`
     object), write out the landmark data. No value is returned.
@@ -42,7 +47,7 @@ def ljson_exporter(landmarks_object: Any, file_handle: Any, **kwargs: Any) -> No
         landmark_dict = {"LJSON": landmarks_object}
     except AttributeError:
         # This should be a dict or a Landmark Manager.
-        landmark_dict = landmarks_object
+        landmark_dict = cast("dict[str, Any]", landmarks_object)
 
     # Add version string
     ljson: dict[str, Any] = {"version": 3}
@@ -75,7 +80,7 @@ def ljson_exporter(landmarks_object: Any, file_handle: Any, **kwargs: Any) -> No
     ljson["groups"] = groups
     return json.dump(
         ljson,
-        file_handle,
+        file_handle,  # type: ignore[arg-type]  # _UTF8Encoder writes bytes
         indent=4,
         separators=(",", ": "),
         sort_keys=True,

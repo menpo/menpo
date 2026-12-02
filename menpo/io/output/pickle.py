@@ -3,7 +3,10 @@ from __future__ import annotations
 import pickle
 from contextlib import contextmanager
 from pathlib import Path, PurePath
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 
 # -------------- Custom pickle behavior for pathlib.Path objects ------------ #
@@ -35,7 +38,7 @@ def _pure_path_reduce(self: Path) -> tuple[Any, ...]:
 
 
 @contextmanager
-def pickle_paths_as_pure() -> Any:
+def pickle_paths_as_pure() -> Iterator[None]:
     r"""
     Pickle pathlib.Path subclasses as their corresponding pathlib.PurePath
     """
