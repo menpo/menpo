@@ -18,6 +18,8 @@ if TYPE_CHECKING:
 
     from numpy.typing import NDArray
 
+    from menpo.image import Image
+
 ASFPath = namedtuple(
     "ASFPath",
     [
@@ -32,7 +34,9 @@ ASFPath = namedtuple(
 )
 
 
-def asf_importer(filepath: Path, asset: Any = None, **kwargs: Any) -> dict[str, Any]:
+def asf_importer(
+    filepath: Path, asset: Image | None = None, **kwargs: Any
+) -> dict[str, Any]:
     r"""
     Importer for the ASF file format.
 
@@ -362,7 +366,7 @@ def _parse_ljson_v2(lms_dict: dict[str, Any]) -> dict[str, Any]:
     return {"LJSON": lmarks}
 
 
-def _parse_ljson_v3(lms_dict: Any) -> dict[str, Any]:
+def _parse_ljson_v3(lms_dict: dict[str, Any]) -> dict[str, Any]:
     all_lms: dict[str, Any] = {}
     for key, lms_dict_group in lms_dict["groups"].items():
         points = _ljson_parse_null_values(lms_dict_group["landmarks"]["points"])

@@ -210,7 +210,7 @@ class FFMpegVideoReader(object):
         # We have not yet read the specified frame
         self.index = frame - 1
 
-    def __iter__(self) -> Iterator[Image]:
+    def __iter__(self) -> Iterator[NDArray[Any]]:
         r"""
         Iterate through all frames of the video in order
 
@@ -220,7 +220,7 @@ class FFMpegVideoReader(object):
         for index in range(self.n_frames):
             yield self[index]
 
-    def __getitem__(self, index: int) -> Any:
+    def __getitem__(self, index: int) -> NDArray[Any]:
         r"""
         Get a specific frame from the video
         """
@@ -304,6 +304,7 @@ def video_infos_ffmpeg(filepath: Path) -> dict[str, Any]:
     # reading the output from stderr.
     command = [_FFMPEG_CMD(), "-i", str(filepath), "-"]
     with _call_subprocess(sp.Popen(command, stdout=sp.DEVNULL, stderr=sp.PIPE)) as pipe:
+        assert pipe.stderr is not None  # opened with PIPE
         raw_infos = pipe.stderr.read().decode()
 
     # Note: we use '\d+\.?\d*' so we can match both int and float for the fps
@@ -391,6 +392,7 @@ def video_infos_ffprobe(filepath: Path) -> dict[str, Any]:
         stderr=sp.PIPE,
     )
     with _call_subprocess(p) as pipe:
+        assert pipe.stdout is not None  # opened with PIPE
         stdout_output = pipe.stdout.readlines()
     del p
 

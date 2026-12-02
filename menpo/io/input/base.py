@@ -55,7 +55,7 @@ def _parse_deprecated_normalise(normalise: bool | None, normalize: bool | None) 
     return normalize
 
 
-def _data_dir_path(base_path: Any) -> Path:
+def _data_dir_path(base_path: Callable[[], Path]) -> Path:
     r"""A path to the built in ./data folder on this machine.
 
     Returns
@@ -66,7 +66,11 @@ def _data_dir_path(base_path: Any) -> Path:
     return base_path() / "data"
 
 
-def _data_path_to(data_dir_path: Any, builtin_assets: Any, asset_filename: str) -> Path:
+def _data_path_to(
+    data_dir_path: Callable[[], Path],
+    builtin_assets: Callable[[], list[str]],
+    asset_filename: str,
+) -> Path:
     r"""
     The path to a builtin asset in the ./data folder on this machine.
 
@@ -95,7 +99,7 @@ def _data_path_to(data_dir_path: Any, builtin_assets: Any, asset_filename: str) 
 
 
 def _import_builtin_asset(
-    data_path_to: Any,
+    data_path_to: Callable[[str], Path],
     object_types: dict[str, Any],
     landmark_types: dict[str, Any],
     asset_name: str,
@@ -141,7 +145,7 @@ def _import_builtin_asset(
         return _import(asset_path, landmark_types, importer_kwargs=kwargs)
 
 
-def _ls_builtin_assets(data_dir_path: Any) -> list[Any]:
+def _ls_builtin_assets(data_dir_path: Callable[[], Path]) -> list[str]:
     r"""List all the builtin asset examples provided.
 
     Returns
@@ -154,7 +158,7 @@ def _ls_builtin_assets(data_dir_path: Any) -> list[Any]:
 
 
 def _register_importer(
-    ext_map: Any, extension: str, callable: Callable[..., Any]
+    ext_map: dict[str, Callable[..., Any]], extension: str, callable: Callable[..., Any]
 ) -> None:
     r"""
     Register a new importer for the given extension.
@@ -490,14 +494,14 @@ def import_video(
 
 @overload
 def import_landmark_file(
-    filepath: Path | str, group: str, asset: Any = None
+    filepath: Path | str, group: str, asset: object | None = None
 ) -> PointCloud: ...
 @overload
 def import_landmark_file(
-    filepath: Path | str, group: None = None, asset: Any = None
+    filepath: Path | str, group: None = None, asset: object | None = None
 ) -> dict[str, PointCloud]: ...
 def import_landmark_file(
-    filepath: Path | str, group: str | None = None, asset: Any = None
+    filepath: Path | str, group: str | None = None, asset: object | None = None
 ) -> Any:
     r"""Single landmark file importer.
 
@@ -1101,7 +1105,9 @@ def _import_object_attach_landmarks(
 
 
 def _import_lazylist_attach_landmarks(
-    built_objects: Any, landmark_resolver: Any, landmark_ext_map: Any = None
+    built_objects: list[Any],
+    landmark_resolver: VideoLandmarkResolver,
+    landmark_ext_map: Mapping[str, Any] | None = None,
 ) -> None:
     # handle landmarks
     if landmark_ext_map is not None and landmark_resolver is not None:
@@ -1133,7 +1139,7 @@ def _import(
     landmark_resolver: Any = same_name,
     landmark_ext_map: dict[str, Any] | None = None,
     landmark_attach_func: Any = None,
-    asset: Any = None,
+    asset: object | None = None,
     importer_kwargs: dict[str, Any] | None = None,
 ) -> Any:
     r"""
@@ -1185,10 +1191,10 @@ def _import(
         built_objects = [built_objects]
 
     # attach path if there is no x.path already.
-    def attach_path(obj: Any) -> None:
+    def attach_path(obj: object) -> None:
         if not hasattr(obj, "path"):
             try:
-                obj.path = path
+                setattr(obj, "path", path)
             except AttributeError:
                 pass  # that's fine! Probably a dict/list from PickleImporter.
 
@@ -1262,7 +1268,7 @@ def _pathlib_glob_for_pattern(pattern: str | Path, sort: bool = True) -> Iterabl
 
 
 def glob_with_suffix(
-    pattern: Any, extensions_map: Any, sort: bool = True
+    pattern: Path | str, extensions_map: Mapping[str, Any], sort: bool = True
 ) -> Iterator[Path]:
     r"""
     Filters the results from the glob pattern passed in to only those files
@@ -1291,7 +1297,9 @@ def glob_with_suffix(
             yield path
 
 
-def importer_for_filepath(filepath: Path, extensions_map: Mapping[str, Any]) -> Any:
+def importer_for_filepath(
+    filepath: Path, extensions_map: Mapping[str, Any]
+) -> Callable[..., Any]:
     r"""
     Given a filepath, return the appropriate importer as mapped by the
     extension map.
@@ -1348,7 +1356,7 @@ class BuiltinAssets(object):
     def __call__(self, asset_name: str, **kwargs: Any) -> Any:
         return self.import_builtin_asset(asset_name, **kwargs)
 
-    def __getattr__(self, file_name: str) -> Any:
+    def __getattr__(self, file_name: str) -> Callable[..., Any]:
         return self._builtin_files[file_name]
 
     def __dir__(self) -> list[str]:
