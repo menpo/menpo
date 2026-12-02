@@ -29,3 +29,13 @@ def test_copy_and_from_vector_keep_the_class() -> None:
     cloud = PointCloud(np.zeros((3, 2)))
     assert_type(cloud.copy(), PointCloud)
     assert_type(cloud.from_vector(cloud.as_vector()), PointCloud)
+
+
+def test_a_lazylist_gives_items_and_lazylists() -> None:
+    from menpo.base import LazyList
+
+    items: LazyList[int] = LazyList([lambda: 1, lambda: 2, lambda: 3])
+    assert_type(items[0], int)
+    assert_type(items[1:], LazyList[int])
+    assert_type(items[[0, 2]], LazyList[int])
+    assert items[0] == 1 and len(items[1:]) == 2

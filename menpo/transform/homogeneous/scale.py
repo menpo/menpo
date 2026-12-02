@@ -286,7 +286,7 @@ class UniformScale(DiscreteAffine, Similarity):
         self.h_matrix[-1, -1] = 1
 
     @property
-    def composes_inplace_with(self) -> Any:
+    def composes_inplace_with(self) -> type | tuple[type, ...]:
         r"""
         :class:`UniformScale` can swallow composition with any other
         :class:`UniformScale`.

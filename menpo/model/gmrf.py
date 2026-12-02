@@ -1404,7 +1404,7 @@ class GMRFModel(GMRFVectorModel):
         samples: Vectorizable | list[Vectorizable],  # type: ignore[override]  # PCAModel takes instances where the vector model takes arrays
         subtract_mean: bool = True,
         square_root: bool = False,
-    ) -> Any:
+    ) -> NDArray[Any]:
         r"""
         Compute the mahalanobis distance given a sample :math:`\mathbf{x}` or an
         array of samples :math:`\mathbf{X}`, i.e.

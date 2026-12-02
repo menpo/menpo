@@ -298,7 +298,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         )
 
     @property
-    def composes_inplace_with(self) -> Any:
+    def composes_inplace_with(self) -> type | tuple[type, ...]:
         r"""
         :class:`Homogeneous` can swallow composition with any other
         :class:`Homogeneous`, subclasses will have to override and be more
@@ -310,7 +310,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         self.compose_after_inplace(self.from_vector(vector))
 
     @property
-    def composes_with(self) -> Any:
+    def composes_with(self) -> type | tuple[type, ...]:
         r"""
         Any Homogeneous can compose with any other Homogeneous.
         """

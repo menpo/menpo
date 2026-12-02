@@ -40,7 +40,7 @@ from .patches import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Iterator, Sequence
 
     from numpy.typing import DTypeLike, NDArray
 
@@ -3431,7 +3431,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             return_transform=return_transform,
         )
 
-    def pyramid(self, n_levels: int = 3, downscale: float = 2) -> Any:
+    def pyramid(self, n_levels: int = 3, downscale: float = 2) -> Iterator[Image]:
         r"""
         Return a rescaled pyramid of this image. The first image of the
         pyramid will be a copy of the original, unmodified, image, and counts
@@ -3458,7 +3458,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
 
     def gaussian_pyramid(
         self, n_levels: int = 3, downscale: float = 2, sigma: float | None = None
-    ) -> Any:
+    ) -> Iterator[Image]:
         r"""
         Return the gaussian pyramid of this image. The first image of the
         pyramid will be a copy of the original, unmodified, image, and counts

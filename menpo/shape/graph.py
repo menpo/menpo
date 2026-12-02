@@ -2803,7 +2803,7 @@ class PointUndirectedGraph(PointGraph, UndirectedGraph):
     def resampled(
         self,
         anchors: Sequence[Any] | None = None,
-        spacing: Any = None,
+        spacing: Sequence[float] | NDArray[Any] | None = None,
         alpha: float = 0.5,
     ) -> PointUndirectedGraph:
         r"""
