@@ -31,7 +31,7 @@ CI runs these on Linux, macOS and Windows with Python 3.11 and 3.14, and all of 
 uv run pytest                  # the tests live next to the code, in menpo/**/test/
 uv run ruff check .            # add --fix to apply the fixes it can
 uv run ruff format --check .   # `uv run ruff format .` to fix
-uv run mypy menpo
+uv run mypy menpo              # a function without annotations fails: `Any` is fine where you are unsure
 ```
 
 The documentation is built in CI too (an autodoc import that fails fails the build). To build it yourself,

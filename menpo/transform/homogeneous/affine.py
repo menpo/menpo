@@ -271,7 +271,7 @@ class Affine(Homogeneous):
                 "Only 2D (6 parameters) or 3D (12 parameters) "
                 "homogeneous matrices are supported."
             )
-        self._set_h_matrix(h_matrix, copy=False, skip_checks=True)  # type: ignore[arg-type]  # BUG: None after the unraised ValueError
+        self._set_h_matrix(h_matrix, copy=False, skip_checks=True)
 
     @property
     def composes_inplace_with(self) -> Any:
