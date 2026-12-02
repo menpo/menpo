@@ -23,6 +23,12 @@ class HomogFamilyAlignment(Alignment):
     to have the correct copy behavior.
     """
 
+    if TYPE_CHECKING:
+        # the Homogeneous transform this is mixed into has these (the same types as there)
+        _h_matrix: NDArray[Any]
+
+        def _h_matrix_pseudoinverse(self) -> NDArray[Any]: ...
+
     def as_non_alignment(self) -> Any:
         r"""
         Returns a copy of this transform without its alignment nature.
@@ -47,7 +53,7 @@ class HomogFamilyAlignment(Alignment):
         new = self.__class__.__new__(self.__class__)
         # Shallow copy everything except the h_matrix
         new.__dict__ = self.__dict__.copy()
-        new._h_matrix = new._h_matrix.copy()  # type: ignore[attr-defined]
+        new._h_matrix = new._h_matrix.copy()
         return new
 
     def pseudoinverse(self) -> Self:
@@ -63,7 +69,7 @@ class HomogFamilyAlignment(Alignment):
             The inverse of this transform.
         """
         selfcopy = self.copy()
-        selfcopy._h_matrix = self._h_matrix_pseudoinverse()  # type: ignore[attr-defined]
+        selfcopy._h_matrix = self._h_matrix_pseudoinverse()
         selfcopy._source, selfcopy._target = selfcopy._target, selfcopy._source
         return selfcopy
 
@@ -472,10 +478,6 @@ from .affine import Affine
 from .similarity import Similarity
 
 if TYPE_CHECKING:
-    from typing import Self
-
     from numpy.typing import NDArray
 
-    from menpo.transform.homogeneous.affine import Affine
     from menpo.transform.homogeneous.rotation import Rotation
-    from menpo.transform.homogeneous.similarity import Similarity
