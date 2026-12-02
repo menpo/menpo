@@ -311,7 +311,7 @@ def test_boolean_bounds_false():
 
 def test_boolean_prevent_order_kwarg():
     mask = BooleanImage.init_blank((8, 8), fill=True)
-    with raises(TypeError):
+    with raises(ValueError, match="has to be 0"):
         mask.warp_to_mask(mask, None, order=4)
 
 
@@ -876,13 +876,20 @@ def test_boolean_image_has_the_api_of_image_for_from_vector_sample_and_warps():
     assert mask.from_vector(vector, None, False).shape == (4, 5)
     with raises(ValueError):
         mask.from_vector(vector, 3)
-    # sample(points, order, mode, cval): the order is ignored
+    # sample(points, order, mode, cval) and the warps take Image's arguments, but the order has to be 0
     points = PointCloud(np.array([[1.0, 1.0], [2.0, 3.0]]))
-    assert (mask.sample(points, 1) == mask.sample(points)).all()
-    # warp_to_shape(..., warp_landmarks, order, mode, cval, ...) like Image: the order is ignored
     shift = Translation([0.5, 0.5])
-    assert mask.warp_to_shape((4, 5), shift, True, 3).shape == (4, 5)
-    # warp_to_mask(..., warp_landmarks, order, ...) has Image's signature, but crashes if it is given an order
-    assert mask.warp_to_mask(mask, shift, True).shape == (4, 5)
-    with raises(TypeError):
+    assert (mask.sample(points, 0) == mask.sample(points)).all()
+    assert mask.warp_to_shape((4, 5), shift, True, 0).shape == (4, 5)
+    assert mask.warp_to_mask(mask, shift, True, 0).shape == (4, 5)
+    with raises(ValueError, match="has to be 0"):
+        mask.sample(points, 1)
+    with raises(ValueError, match="has to be 0"):
+        mask.warp_to_shape((4, 5), shift, True, 3)
+    with raises(ValueError, match="has to be 0"):
         mask.warp_to_mask(mask, shift, True, 3)
+    # the methods of Image that take an order give a BooleanImage the right one by themselves
+    assert mask.rescale(0.5).shape == (2, 3)
+    assert mask.zoom(1.5).shape == (4, 5)
+    with raises(ValueError, match="has to be 0"):
+        mask.rescale(0.5, order=3)

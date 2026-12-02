@@ -1011,7 +1011,7 @@ class MaskedImage(Image):
     def sample(
         self,
         points_to_sample: PointCloud | NDArray[Any],
-        order: int = 1,
+        order: int | None = None,
         mode: str = "constant",
         cval: float = 0.0,
         verify_mask: bool = False,
@@ -1036,7 +1036,7 @@ class MaskedImage(Image):
             Array of points to sample from the image. Should be
             `(n_points, n_dims)`
         order : `int`, optional
-            The order of interpolation. The order has to be in the range [0,5].
+            The order of interpolation. The order has to be in the range [0,5]. ``None``, the default, is 1 (and 0 for a :map:`BooleanImage`).
             See warp_to_shape for more information.
             Orders above 1 can leave values slightly outside the range of the
             pixels: see ``clip_pixels()``.
@@ -1082,7 +1082,7 @@ class MaskedImage(Image):
         template_mask: BooleanImage,
         transform: Transform,
         warp_landmarks: bool = False,
-        order: int = 1,
+        order: int | None = None,
         mode: str = "constant",
         cval: float = 0.0,
         batch_size: int | None = None,
@@ -1094,7 +1094,7 @@ class MaskedImage(Image):
         template_mask: BooleanImage,
         transform: Transform,
         warp_landmarks: bool = False,
-        order: int = 1,
+        order: int | None = None,
         mode: str = "constant",
         cval: float = 0.0,
         batch_size: int | None = None,
@@ -1107,7 +1107,7 @@ class MaskedImage(Image):
         template_mask: BooleanImage,
         transform: Transform,
         warp_landmarks: bool = False,
-        order: int = 1,
+        order: int | None = None,
         mode: str = "constant",
         cval: float = 0.0,
         batch_size: int | None = None,
@@ -1118,7 +1118,7 @@ class MaskedImage(Image):
         template_mask: BooleanImage,
         transform: Transform,
         warp_landmarks: bool = False,
-        order: int = 1,
+        order: int | None = None,
         mode: str = "constant",
         cval: float = 0.0,
         batch_size: int | None = None,
@@ -1139,7 +1139,7 @@ class MaskedImage(Image):
             If ``True``, result will have the same landmark dictionary
             as ``self``, but with each landmark updated to the warped position.
         order : `int`, optional
-            The order of interpolation. The order has to be in the range [0,5]
+            The order of interpolation. The order has to be in the range [0,5]. ``None``, the default, is 1 (and 0 for a :map:`BooleanImage`).
 
             ========= =====================
             Order     Interpolation
@@ -1208,7 +1208,7 @@ class MaskedImage(Image):
         template_shape: tuple[Any, ...] | NDArray[Any],
         transform: Transform,
         warp_landmarks: bool = False,
-        order: int = 1,
+        order: int | None = None,
         mode: str = "constant",
         cval: float = 0.0,
         batch_size: int | None = None,
@@ -1220,7 +1220,7 @@ class MaskedImage(Image):
         template_shape: tuple[Any, ...] | NDArray[Any],
         transform: Transform,
         warp_landmarks: bool = False,
-        order: int = 1,
+        order: int | None = None,
         mode: str = "constant",
         cval: float = 0.0,
         batch_size: int | None = None,
@@ -1233,7 +1233,7 @@ class MaskedImage(Image):
         template_shape: tuple[Any, ...] | NDArray[Any],
         transform: Transform,
         warp_landmarks: bool = False,
-        order: int = 1,
+        order: int | None = None,
         mode: str = "constant",
         cval: float = 0.0,
         batch_size: int | None = None,
@@ -1244,7 +1244,7 @@ class MaskedImage(Image):
         template_shape: tuple[Any, ...] | NDArray[Any],
         transform: Transform,
         warp_landmarks: bool = False,
-        order: int = 1,
+        order: int | None = None,
         mode: str = "constant",
         cval: float = 0.0,
         batch_size: int | None = None,
@@ -1267,7 +1267,7 @@ class MaskedImage(Image):
             If ``True``, result will have the same landmark dictionary
             as self, but with each landmark updated to the warped position.
         order : `int`, optional
-            The order of interpolation. The order has to be in the range [0,5]
+            The order of interpolation. The order has to be in the range [0,5]. ``None``, the default, is 1 (and 0 for a :map:`BooleanImage`).
 
             ========= =====================
             Order     Interpolation

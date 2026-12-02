@@ -464,7 +464,7 @@ class BooleanImage(Image):
     def sample(
         self,
         points_to_sample: PointCloud | NDArray[Any],
-        order: int = 0,
+        order: int | None = None,
         mode: str = "constant",
         cval: float = False,
     ) -> NDArray[Any]:
@@ -480,9 +480,9 @@ class BooleanImage(Image):
         points_to_sample : :map:`PointCloud`
             Array of points to sample from the image. Should be
             `(n_points, n_dims)`
-        order : `int`, optional
-            Ignored: a binary image is always sampled with the nearest pixel. It is
-            there for compatibility with :meth:`Image.sample`.
+        order : `int` or ``None``, optional
+            Has to be 0 (or ``None``): a binary image is always sampled with the nearest
+            pixel. Anything else raises a ``ValueError``.
         mode : ``{constant, nearest, reflect, wrap}``, optional
             Points outside the boundaries of the input are filled according
             to the given mode.
@@ -496,6 +496,11 @@ class BooleanImage(Image):
             The interpolated values taken across every channel of the image.
         """
         # enforce the order as 0, as this is boolean data, then call super
+        if order not in (None, 0):
+            raise ValueError(
+                "The order of the interpolation on a boolean image has to be 0 "
+                "(attempted to set {})".format(order)
+            )
         return Image.sample(self, points_to_sample, order=0, mode=mode, cval=cval)
 
     # noinspection PyMethodOverriding
@@ -566,9 +571,9 @@ class BooleanImage(Image):
         warp_landmarks : `bool`, optional
             If ``True``, result will have the same landmark dictionary
             as self, but with each landmark updated to the warped position.
-        order : `None`
-            Must not be given: any order other than 0 makes no sense on a binary image, and it is warped with 0.
-            It is there so that the signature is :map:`Image`'s; giving one raises a ``TypeError``.
+        order : `int` or ``None``, optional
+            Has to be 0 (or ``None``): any other order makes no sense on a binary image, and
+            anything else raises a ``ValueError``.
         mode : ``{constant, nearest, reflect or wrap}``, optional
             Points outside the boundaries of the input are filled according
             to the given mode.
@@ -595,9 +600,10 @@ class BooleanImage(Image):
             `return_transform` is ``True``.
         """
         # enforce the order as 0, as this is boolean data, then call super
-        if order is not None:
-            raise TypeError(
-                "A BooleanImage is warped with order 0: it does not take an order."
+        if order not in (None, 0):
+            raise ValueError(
+                "The order of the interpolation on a boolean image has to be 0 "
+                "(attempted to set {})".format(order)
             )
         return Image.warp_to_mask(
             self,
@@ -664,9 +670,8 @@ class BooleanImage(Image):
         Return a copy of this :map:`BooleanImage` warped into a different
         reference space.
 
-        Note that the order keyword argument is in fact ignored, as any order
-        other than 0 makes no sense on a binary image. The keyword argument is
-        present only for compatibility with the :map:`Image` warp_to_shape API.
+        Note that the order has to be 0 (or ``None``), as any order other than 0
+        makes no sense on a binary image: anything else raises a ``ValueError``.
 
         Parameters
         ----------
@@ -707,6 +712,11 @@ class BooleanImage(Image):
         """
         # call the super variant and get ourselves an Image back
         # note that we force the use of order=0 for BooleanImages.
+        if order not in (None, 0):
+            raise ValueError(
+                "The order of the interpolation on a boolean image has to be 0 "
+                "(attempted to set {})".format(order)
+            )
         warped = Image.warp_to_shape(
             self,
             template_shape,

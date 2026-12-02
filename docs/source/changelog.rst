@@ -34,10 +34,13 @@ Other breaking changes:
 
 - ``BooleanImage`` and ``MaskedImage`` take the arguments of ``Image`` where they overrode a method with fewer (`#915`_):
   ``BooleanImage.from_vector(vector, n_channels, copy)`` (the second positional argument was ``copy``; only ``1`` or ``None``
-  channels are accepted), ``BooleanImage.sample(points, order, mode, cval)`` (the order is ignored, and no longer swallowed in
-  ``**kwargs``), ``BooleanImage.warp_to_shape(..., warp_landmarks, order, mode, cval, ...)`` and ``warp_to_mask`` (``order`` before
-  ``mode``, as in ``Image``: ``warp_to_shape`` ignores it, ``warp_to_mask`` raises a ``TypeError`` if it is given), ``MaskedImage.from_vector(vector, n_channels, copy)`` and ``MaskedImage.normalize_std(mode, limit_to_mask,
-  **kwargs)``.
+  channels are accepted), ``MaskedImage.from_vector(vector, n_channels, copy)``, ``MaskedImage.normalize_std(mode,
+  limit_to_mask, **kwargs)``, and ``BooleanImage.sample``, ``warp_to_shape`` and ``warp_to_mask`` with ``order`` where ``Image``
+  has it (before ``mode``).
+- The ``order`` of the interpolation of ``Image`` methods defaults to ``None``: 1, and 0 for a ``BooleanImage`` (`#915`_). A
+  ``BooleanImage`` raises a ``ValueError`` if it is given an order that is not 0 (``warp_to_shape`` and ``sample`` used to
+  ignore it, and ``warp_to_mask`` raised a ``TypeError``), so ``mask.rescale(0.5, order=3)`` is an error instead of being
+  quietly interpolated with 0.
 - **Python 3.11 or newer is required** (it was 3.10). Python 3.10 reached end of life in
   October 2026. Menpo 0.12 keeps working on Python 3.10 (`#908`_).
 - ``.gif`` is no longer an image type (`#899`_). It is a video: ``import_image``
