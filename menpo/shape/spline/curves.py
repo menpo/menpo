@@ -7,7 +7,11 @@ import numpy as np
 from .catmull_rom import CatmullRom
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable, Mapping
+
     from numpy.typing import NDArray
+
+    from menpo.shape.spline.base import Spline
 
 
 def curves_from_edges(edges: NDArray[Any], n_points: int) -> list[Any]:
@@ -76,9 +80,9 @@ def curves_from_edges(edges: NDArray[Any], n_points: int) -> list[Any]:
 def resample_curves(
     points: NDArray[Any],
     edges: NDArray[Any],
-    anchors: Any = None,
-    spacing: Any = None,
-    spline_cls: Any = None,
+    anchors: Iterable[int] | None = None,
+    spacing: Mapping[int, float] | None = None,
+    spline_cls: type[Spline] | None = None,
     **spline_kwargs: Any,
 ) -> NDArray[Any]:
     r"""
@@ -112,15 +116,17 @@ def resample_curves(
     if spline_cls is None:
         spline_cls = CatmullRom
     points = np.asarray(points, dtype=float)
-    anchors = set() if anchors is None else {int(a) for a in anchors}
-    spacing = {} if spacing is None else {int(k): float(v) for k, v in spacing.items()}
+    fixed = set() if anchors is None else {int(a) for a in anchors}
+    fractions_at = (
+        {} if spacing is None else {int(k): float(v) for k, v in spacing.items()}
+    )
     result = points.copy()
     for indices, closed in curves_from_edges(edges, len(points)):
         local = {g: i for i, g in enumerate(indices)}
         curve = spline_cls(points[indices], closed=closed, **spline_kwargs)
         moved = curve.resample(
-            [local[a] for a in anchors if a in local],
-            {local[g]: f for g, f in spacing.items() if g in local},
+            [local[a] for a in fixed if a in local],
+            {local[g]: f for g, f in fractions_at.items() if g in local},
         )
         result[indices] = moved
     return result
