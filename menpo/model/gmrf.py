@@ -12,7 +12,7 @@ from menpo.shape import UndirectedGraph
 from menpo.visualize import bytes_str, print_dynamic, print_progress
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Iterable, Sequence
 
     from numpy.typing import DTypeLike, NDArray
 
@@ -75,7 +75,7 @@ def _create_sparse_precision(
 
     # Print information if asked
     if verbose:
-        edges = print_progress(
+        edges: Iterable[int] = print_progress(
             range(graph.n_edges),
             n_items=graph.n_edges,
             prefix="Precision per edge",
@@ -225,7 +225,7 @@ def _create_dense_precision(
         print_dynamic(
             "Allocated precision matrix of size {}".format(bytes_str(precision.nbytes))
         )
-        edges = print_progress(
+        edges: Iterable[int] = print_progress(
             range(graph.n_edges),
             n_items=graph.n_edges,
             prefix="Precision per edge",
@@ -320,7 +320,7 @@ def _create_sparse_diagonal_precision(
 
     # Print information if asked
     if verbose:
-        vertices = print_progress(
+        vertices: Iterable[int] = print_progress(
             range(graph.n_vertices),
             n_items=graph.n_vertices,
             prefix="Precision per vertex",
@@ -405,7 +405,7 @@ def _create_dense_diagonal_precision(
 
     # Print information if asked
     if verbose:
-        vertices = print_progress(
+        vertices: Iterable[int] = print_progress(
             range(graph.n_vertices),
             n_items=graph.n_vertices,
             prefix="Precision per vertex",
@@ -468,7 +468,7 @@ def _increment_sparse_precision(
 
     # Print information if asked
     if verbose:
-        edges = print_progress(
+        edges: Iterable[int] = print_progress(
             range(graph.n_edges),
             n_items=graph.n_edges,
             prefix="Precision per edge",
@@ -605,7 +605,7 @@ def _increment_dense_precision(
         print_dynamic(
             "Allocated precision matrix of size {}".format(bytes_str(precision.nbytes))
         )
-        edges = print_progress(
+        edges: Iterable[int] = print_progress(
             range(graph.n_edges),
             n_items=graph.n_edges,
             prefix="Precision per edge",
@@ -696,7 +696,7 @@ def _increment_sparse_diagonal_precision(
 
     # Print information if asked
     if verbose:
-        vertices = print_progress(
+        vertices: Iterable[int] = print_progress(
             range(graph.n_vertices),
             n_items=graph.n_vertices,
             prefix="Precision per vertex",
@@ -774,7 +774,7 @@ def _increment_dense_diagonal_precision(
         print_dynamic(
             "Allocated precision matrix of size {}".format(bytes_str(precision.nbytes))
         )
-        vertices = print_progress(
+        vertices: Iterable[int] = print_progress(
             range(graph.n_vertices),
             n_items=graph.n_vertices,
             prefix="Precision per vertex",

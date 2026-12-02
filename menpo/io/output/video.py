@@ -13,6 +13,8 @@ from menpo.visualize import print_progress
 from ..utils import _call_subprocess
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
     from menpo.image.base import Image
 
 _FFMPEG_CMD = lambda: str(Path(os.environ.get("MENPO_FFMPEG_CMD", "ffmpeg")))
@@ -116,13 +118,15 @@ def ffmpeg_video_exporter(
         cmd.extend(["-{}".format(key), value])
     cmd.append(str(out_path))
 
-    images = print_progress(images, prefix="Exporting frames") if verbose else images
+    frames: Iterable[Image] = (
+        print_progress(images, prefix="Exporting frames") if verbose else images
+    )
 
     # Pipe stdout to DEVNULL to ignore it
     with _call_subprocess(
         sp.Popen(cmd, stdin=sp.PIPE, stderr=sp.PIPE, stdout=sp.DEVNULL)
     ) as pipe:
-        for k, image in enumerate(images):
+        for k, image in enumerate(frames):
             try:
                 if image.n_channels != 1 and colour == "gray8":
                     warnings.warn(

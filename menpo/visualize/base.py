@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from typing import TYPE_CHECKING, Any, NoReturn, cast
 
 import numpy as np
@@ -14,7 +14,7 @@ class Menpo3dMissingError(MenpoMissingDependencyError):
     visualisation method, but 'menpo3d' is not installed.
     """
 
-    def __init__(self, actual_missing_import_name: Any) -> None:
+    def __init__(self, actual_missing_import_name: ImportError) -> None:
         super(Menpo3dMissingError, self).__init__(actual_missing_import_name)
         self.message += (
             "\nThis import is required in order to use the 'menpo3d' package"
@@ -134,12 +134,14 @@ class viewwrapper(object):
     view method for the dimensionality of the given object.
     """
 
-    def __init__(self, wrapped_func: Any) -> None:
+    def __init__(self, wrapped_func: Callable[..., Any]) -> None:
         fname = wrapped_func.__name__
         self._2d_fname = "_{}_2d".format(fname)
         self._3d_fname = "_{}_3d".format(fname)
 
-    def __get__(self, instance: Any, instancetype: Any) -> Any:
+    def __get__(
+        self, instance: Any, instancetype: type | None = None
+    ) -> Callable[..., Any]:
         if instance.n_dims == 2:
             return getattr(instance, self._2d_fname)
         elif instance.n_dims == 3:
@@ -210,6 +212,7 @@ from menpo.visualize.viewmatplotlib import (
 )
 
 if TYPE_CHECKING:
+    from matplotlib.axes import Axes
     from numpy.typing import NDArray
 
     from menpo.shape.pointcloud import PointCloud
@@ -600,9 +603,9 @@ class MultipleImageViewer(ImageViewer):
         figure_id: FigureId,
         new_figure: bool,
         dimensions: int,
-        pixels_list: Any,
+        pixels_list: Sequence[NDArray[Any]],
         channels: int | Sequence[int] | str | None = None,
-        mask: Any = None,
+        mask: NDArray[Any] | None = None,
     ) -> None:
         super(MultipleImageViewer, self).__init__(
             figure_id,
@@ -615,10 +618,10 @@ class MultipleImageViewer(ImageViewer):
         pixels_list = [self._parse_channels(channels, p)[0] for p in pixels_list]
         self.pixels_list = [self._masked_pixels(p, mask) for p in pixels_list]
 
-    def render(self, **kwargs: Any) -> Any:
+    def render(self, **kwargs: Any) -> Renderer:
         if self.dimensions == 2:
             if self.use_subplots:
-                MultiImageSubplotsViewer2d(
+                return MultiImageSubplotsViewer2d(
                     self.figure_id, self.new_figure, self.pixels_list
                 ).render(**kwargs)
             else:
@@ -947,7 +950,7 @@ def plot_curve(
 def render_rectangles_around_patches(
     centers: NDArray[Any],
     patch_shape: tuple[Any, ...] | list[Any] | NDArray[Any],
-    axes: Any = None,
+    axes: Axes | None = None,
     image_view: bool = True,
     line_colour: Colours = "r",
     line_style: str = "-",
