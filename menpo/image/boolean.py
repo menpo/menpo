@@ -333,7 +333,9 @@ class BooleanImage(Image):
             },
         )
 
-    def from_vector(self, vector: NDArray[Any], copy: bool = True) -> BooleanImage:  # type: ignore[override]  # differs from the base class on purpose
+    def from_vector(
+        self, vector: NDArray[Any], n_channels: int | None = None, copy: bool = True
+    ) -> BooleanImage:
         r"""
         Takes a flattened vector and returns a new :map:`BooleanImage` formed
         by reshaping the vector to the correct dimensions. Note that this is
@@ -347,6 +349,9 @@ class BooleanImage(Image):
         ----------
         vector : ``(n_pixels,)`` `bool ndarray`
             A flattened vector of all the pixels of a :map:`BooleanImage`.
+        n_channels : `int`, optional
+            A :map:`BooleanImage` has one channel: only ``None`` and ``1`` are
+            accepted (it is there for compatibility with :meth:`Image.from_vector`).
         copy : `bool`, optional
             If ``False``, no copy of the vector will be taken.
 
@@ -360,6 +365,10 @@ class BooleanImage(Image):
         Warning
             If ``copy=False`` cannot be honored.
         """
+        if n_channels not in (None, 1):
+            raise ValueError(
+                "A BooleanImage has one channel, not {}.".format(n_channels)
+            )
         mask = BooleanImage(vector.reshape(self.shape), copy=copy)
         if self.has_landmarks:
             mask.landmarks = self.landmarks
@@ -455,9 +464,9 @@ class BooleanImage(Image):
     def sample(
         self,
         points_to_sample: PointCloud | NDArray[Any],
-        mode: str = "constant",  # type: ignore[override]  # differs from the base class on purpose
-        cval: float = False,  # type: ignore[override]  # differs from the base class on purpose
-        **kwargs: Any,
+        order: int = 0,
+        mode: str = "constant",
+        cval: float = False,
     ) -> NDArray[Any]:
         r"""
         Sample this image at the given sub-pixel accurate points. The input
@@ -471,6 +480,9 @@ class BooleanImage(Image):
         points_to_sample : :map:`PointCloud`
             Array of points to sample from the image. Should be
             `(n_points, n_dims)`
+        order : `int`, optional
+            Ignored: a binary image is always sampled with the nearest pixel. It is
+            there for compatibility with :meth:`Image.sample`.
         mode : ``{constant, nearest, reflect, wrap}``, optional
             Points outside the boundaries of the input are filled according
             to the given mode.
@@ -493,6 +505,7 @@ class BooleanImage(Image):
         template_mask: BooleanImage,
         transform: Transform,
         warp_landmarks: bool = True,
+        order: int | None = None,
         mode: str = "constant",
         cval: float = False,
         batch_size: int | None = None,
@@ -504,6 +517,7 @@ class BooleanImage(Image):
         template_mask: BooleanImage,
         transform: Transform,
         warp_landmarks: bool = True,
+        order: int | None = None,
         mode: str = "constant",
         cval: float = False,
         batch_size: int | None = None,
@@ -516,6 +530,7 @@ class BooleanImage(Image):
         template_mask: BooleanImage,
         transform: Transform,
         warp_landmarks: bool = True,
+        order: int | None = None,
         mode: str = "constant",
         cval: float = False,
         batch_size: int | None = None,
@@ -526,6 +541,7 @@ class BooleanImage(Image):
         template_mask: BooleanImage,
         transform: Transform,
         warp_landmarks: bool = True,
+        order: int | None = None,
         mode: str = "constant",
         cval: float = False,
         batch_size: int | None = None,
@@ -550,6 +566,9 @@ class BooleanImage(Image):
         warp_landmarks : `bool`, optional
             If ``True``, result will have the same landmark dictionary
             as self, but with each landmark updated to the warped position.
+        order : `int`, optional
+            Ignored: any order other than 0 makes no sense on a binary image. It is
+            there for compatibility with the :map:`Image` warp_to_mask API.
         mode : ``{constant, nearest, reflect or wrap}``, optional
             Points outside the boundaries of the input are filled according
             to the given mode.
@@ -589,15 +608,15 @@ class BooleanImage(Image):
         )
 
     # noinspection PyMethodOverriding
-    @overload  # type: ignore[override]  # differs from the base class on purpose
+    @overload
     def warp_to_shape(
         self,
         template_shape: tuple[Any, ...] | NDArray[Any],
         transform: Transform,
         warp_landmarks: bool = True,
+        order: int | None = None,
         mode: str = "constant",
         cval: float = False,
-        order: int | None = None,
         batch_size: int | None = None,
         return_transform: Literal[False] = False,
     ) -> Self: ...
@@ -607,9 +626,9 @@ class BooleanImage(Image):
         template_shape: tuple[Any, ...] | NDArray[Any],
         transform: Transform,
         warp_landmarks: bool = True,
+        order: int | None = None,
         mode: str = "constant",
         cval: float = False,
-        order: int | None = None,
         batch_size: int | None = None,
         *,
         return_transform: Literal[True],
@@ -620,9 +639,9 @@ class BooleanImage(Image):
         template_shape: tuple[Any, ...] | NDArray[Any],
         transform: Transform,
         warp_landmarks: bool = True,
+        order: int | None = None,
         mode: str = "constant",
         cval: float = False,
-        order: int | None = None,
         batch_size: int | None = None,
         return_transform: bool = False,
     ) -> Self | tuple[Self, Transform]: ...
@@ -631,9 +650,9 @@ class BooleanImage(Image):
         template_shape: tuple[Any, ...] | NDArray[Any],
         transform: Transform,
         warp_landmarks: bool = True,
+        order: int | None = None,
         mode: str = "constant",
         cval: float = False,
-        order: int | None = None,
         batch_size: int | None = None,
         return_transform: bool = False,
     ) -> Any:
