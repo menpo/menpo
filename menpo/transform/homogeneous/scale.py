@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 import numpy as np
 
@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 
 
 def Scale(
-    scale_factor: Any, n_dims: int | None = None
+    scale_factor: float | NDArray[Any], n_dims: int | None = None
 ) -> UniformScale | NonUniformScale:
     r"""
     Factory function for producing Scale transforms. Zero scale factors are not
@@ -59,13 +59,14 @@ def Scale(
 
     if n_dims is None:
         # scale_factor better be a numpy array then
-        if np.allclose(scale_factor, scale_factor[0]):
-            return UniformScale(scale_factor[0], scale_factor.shape[0])
+        factors = cast("NDArray[Any]", scale_factor)
+        if np.allclose(factors, factors[0]):
+            return UniformScale(factors[0], factors.shape[0])
         else:
-            return NonUniformScale(scale_factor)
+            return NonUniformScale(factors)
     else:
         # interpret as a scalar then
-        return UniformScale(scale_factor, n_dims)
+        return UniformScale(cast("float", scale_factor), n_dims)
 
 
 class NonUniformScale(DiscreteAffine, Affine):

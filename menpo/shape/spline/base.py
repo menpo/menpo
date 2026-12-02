@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable, Mapping
+
     from numpy.typing import NDArray
 
 
@@ -143,7 +145,9 @@ class Spline(abc.ABC):
             axis=1,
         )
 
-    def resample(self, anchors: Any = (), spacing: Any = None) -> NDArray[Any]:
+    def resample(
+        self, anchors: Iterable[int] = (), spacing: Mapping[int, float] | None = None
+    ) -> NDArray[Any]:
         r"""
         Move the points along the curve so that they are evenly spaced
         between anchors.
@@ -177,42 +181,42 @@ class Spline(abc.ABC):
             increasing between two anchors.
         """
         n = self.n_points
-        anchors = sorted({int(a) for a in anchors})
-        if any(a < 0 or a >= n for a in anchors):
+        fixed = sorted({int(a) for a in anchors})
+        if any(a < 0 or a >= n for a in fixed):
             raise ValueError(
                 "anchors must be point indices between 0 and {}".format(n - 1)
             )
-        spacing = (
+        fractions_at = (
             {} if spacing is None else {int(k): float(v) for k, v in spacing.items()}
         )
-        if any(k < 0 or k >= n for k in spacing):
+        if any(k < 0 or k >= n for k in fractions_at):
             raise ValueError("spacing has an index out of range")
         if self.closed:
-            anchors = anchors or [0]
+            fixed = fixed or [0]
         else:
-            anchors = sorted(set(anchors) | {0, n - 1})
-        if any(k in anchors for k in spacing):
+            fixed = sorted(set(fixed) | {0, n - 1})
+        if any(k in fixed for k in fractions_at):
             raise ValueError("an anchor does not move: it cannot have a spacing")
 
         arc = self.arc_positions
         length = self.length
         out = self.points.copy()
         if self.closed:
-            start = anchors[0]
+            start = fixed[0]
             order = list(range(start, n)) + list(range(0, start))
             along = np.mod(arc[order] - arc[start], length)
-            positions = [order.index(a) for a in anchors] + [n]
+            positions = [order.index(a) for a in fixed] + [n]
             along = np.concatenate([along, [length]])
         else:
             order = list(range(n))
             along = arc
-            positions = anchors
+            positions = fixed
         for lo, hi in zip(positions[:-1], positions[1:]):
             interior = order[lo + 1 : hi]
             if not interior:
                 continue
             fractions = [
-                spacing.get(i, (k + 1) / (hi - lo)) for k, i in enumerate(interior)
+                fractions_at.get(i, (k + 1) / (hi - lo)) for k, i in enumerate(interior)
             ]
             if not all(0.0 < f < 1.0 for f in fractions) or any(
                 b <= a for a, b in zip(fractions[:-1], fractions[1:])

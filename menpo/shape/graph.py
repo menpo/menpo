@@ -10,7 +10,7 @@ from menpo.base import describe
 from . import PointCloud
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Iterable, Mapping, Sequence
 
     from numpy.typing import NDArray
 
@@ -2820,8 +2820,8 @@ class PointUndirectedGraph(PointGraph, UndirectedGraph):
 
     def resampled(
         self,
-        anchors: Sequence[Any] | None = None,
-        spacing: Sequence[float] | NDArray[Any] | None = None,
+        anchors: Iterable[int] | None = None,
+        spacing: Mapping[int, float] | None = None,
         alpha: float = 0.5,
     ) -> PointUndirectedGraph:
         r"""
