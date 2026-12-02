@@ -768,7 +768,7 @@ class PointCloud(Shape):
         axes_y_limits: tuple[float, float] | None = None,
         axes_x_ticks: list[Any] | tuple[Any, ...] | None = None,
         axes_y_ticks: list[Any] | tuple[Any, ...] | None = None,
-        figure_size: tuple[float, float] | None = (7, 7),
+        figure_size: FigureSize = (7, 7),
     ) -> Renderer:
         """
         Visualize the landmarks. This method will appear on the `PointCloud` as

@@ -863,7 +863,7 @@ class PCAVectorModel(MeanLinearVectorModel):
         axes_font_size: int = 10,
         axes_font_style: str = "normal",
         axes_font_weight: FontWeight = "normal",
-        figure_size: tuple[float, float] | None = (10, 6),
+        figure_size: FigureSize = (10, 6),
         render_grid: bool = True,
         grid_line_style: str = "--",
         grid_line_width: float = 0.5,
