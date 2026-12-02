@@ -1145,7 +1145,7 @@ class GMRFVectorModel(object):
         )
 
     def _mahalanobis_distance(
-        self, samples: Any, subtract_mean: Any, square_root: Any
+        self, samples: NDArray[Any], subtract_mean: bool, square_root: bool
     ) -> NDArray[Any]:
         # we assume that samples is an ndarray of n_samples x n_features
 
