@@ -1,7 +1,7 @@
 """Names that annotations across Menpo share."""
 
-from collections.abc import Sequence
-from typing import TYPE_CHECKING, TypeAlias
+from collections.abc import Callable, Sequence
+from typing import TYPE_CHECKING, Any, TypeAlias
 
 import numpy as np
 from numpy.typing import NDArray
@@ -15,5 +15,7 @@ Coordinates: TypeAlias = Sequence[float] | NDArray[np.generic]
 Points: TypeAlias = NDArray[np.float64]
 #: ``(n_channels, *shape)`` pixels of an image.
 Pixels: TypeAlias = NDArray[np.generic]
+#: what is passed to ``_transform``: a function from the spatial data of an object to its transformed data.
+TransformFunc: TypeAlias = Callable[[NDArray[Any]], NDArray[Any]]
 
-__all__ = ["Coordinates", "Pixels", "Points", "override"]
+__all__ = ["Coordinates", "Pixels", "Points", "TransformFunc", "override"]
