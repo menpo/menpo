@@ -1698,7 +1698,7 @@ class PCAModel(VectorizableBackedModel, PCAVectorModel):  # type: ignore[misc]  
 
     def increment_inplace(  # type: ignore[override]  # the model of the instances, not the vector model
         self,
-        samples: list[Vectorizable],
+        samples: Sequence[Vectorizable],
         n_samples: int | None = None,
         forgetting_factor: float = 1.0,
         verbose: bool = False,
