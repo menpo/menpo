@@ -32,6 +32,8 @@ else leaves it alone.
 
 Other breaking changes:
 
+- **Python 3.11 or newer is required** (it was 3.10). Python 3.10 reached end of life in
+  October 2026. Menpo 0.12 keeps working on Python 3.10.
 - ``.gif`` is no longer an image type (`#899`_). It is a video: ``import_image``
   of a GIF raises a ``ValueError`` that says to use ``import_video``, and
   ``import_images`` and ``image_paths`` no longer include GIFs (a folder with a
