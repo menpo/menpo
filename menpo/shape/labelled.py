@@ -16,6 +16,8 @@ if TYPE_CHECKING:
     from numpy.typing import NDArray
     from scipy.sparse import csr_matrix
 
+    from menpo.visualize.types import Colours, MarkerStyle
+
 
 def indices_to_masks(
     labels_to_indices: Any, n_points: int
@@ -853,23 +855,23 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
 
     def _view_3d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
         self,
-        with_labels: Any = None,
-        without_labels: Any = None,
-        group: Any = "group",
+        with_labels: str | list[str] | None = None,
+        without_labels: str | list[str] | None = None,
+        group: str | None = "group",
         figure_id: Any = None,
-        new_figure: Any = False,
-        render_lines: Any = True,
-        line_colour: Any = None,
-        line_width: Any = 2,
-        render_markers: Any = True,
-        marker_style: Any = "sphere",
-        marker_size: Any = None,
-        marker_colour: Any = None,
+        new_figure: bool = False,
+        render_lines: bool = True,
+        line_colour: Colours | None = None,
+        line_width: float = 2,
+        render_markers: bool = True,
+        marker_style: MarkerStyle = "sphere",
+        marker_size: float | None = None,
+        marker_colour: Colours | None = None,
         marker_resolution: Any = 8,
         step: Any = None,
-        alpha: Any = 1.0,
-        render_numbering: Any = False,
-        numbers_colour: Any = "k",
+        alpha: float = 1.0,
+        render_numbering: bool = False,
+        numbers_colour: Colours = "k",
         numbers_size: Any = None,
     ) -> Any:
         try:
