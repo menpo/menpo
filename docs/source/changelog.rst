@@ -88,6 +88,11 @@ Fixes:
   ``conda install None`` for a missing submodule, a missing name or a missing
   system library, hiding the real error, which it now always includes. The
   advice is ``pip install``.
+- ``ThinPlateSplines.pseudoinverse()`` is a real inverse (`#907`_). It kept the kernel centred on the old source points, so
+  ``pseudoinverse().apply(target)`` missed the source (by 5.7 on random points) and
+  ``warp_to_mask`` / ``warp_to_shape`` put the landmarks of a warped image in the wrong place
+  (the landmarks of an AAM ``instance()`` landed outside the image for any shape but the mean).
+  The warped pixels were never affected. It also keeps ``min_singular_val``. Thanks to @chenyangsu.
 - The documentation says that interpolation orders above 1 can leave pixel
   values slightly outside the range of the image, and what ``clip_pixels`` does
   about it (`#898`_).
@@ -116,6 +121,7 @@ Github Pull Requests
 - `#901`_ PCA models: trim_components() shares memory, arrays are never written to (breaking) (@patricksnape)
 - `#904`_ Exporting a JPEG failed after importing a PNG (@patricksnape)
 - `#905`_ CatmullRom, and PointUndirectedGraph.resampled to space points evenly along their curves (@patricksnape)
+- `#907`_ Re-center ThinPlateSplines kernel on target in pseudoinverse (@chenyangsu)
 
 .. _#886: https://github.com/menpo/menpo/pull/886
 .. _#887: https://github.com/menpo/menpo/pull/887
@@ -135,6 +141,7 @@ Github Pull Requests
 .. _#901: https://github.com/menpo/menpo/pull/901
 .. _#904: https://github.com/menpo/menpo/pull/904
 .. _#905: https://github.com/menpo/menpo/pull/905
+.. _#907: https://github.com/menpo/menpo/pull/907
 
 0.12.1 (2026/11/19)
 -------------------
