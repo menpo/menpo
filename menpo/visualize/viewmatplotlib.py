@@ -326,9 +326,9 @@ def _set_grid_options(render_grid=True, grid_line_style="--", grid_line_width=2)
     import matplotlib.pyplot as plt
 
     if render_grid:
-        plt.grid("on", linestyle=grid_line_style, linewidth=grid_line_width)
+        plt.grid(True, linestyle=grid_line_style, linewidth=grid_line_width)
     else:
-        plt.grid("off")
+        plt.grid(False)
 
 
 def _set_figure_size(fig, figure_size=(7, 7)):

@@ -59,3 +59,17 @@ def test_save_figure(tmp_path, format):
     path = tmp_path / f"figure.{format}"
     renderer.save_figure(path, format=format, face_colour="k", transparent=False)
     assert path.stat().st_size > 0
+
+
+def test_set_grid_options_turns_the_grid_on_and_off():
+    import matplotlib.pyplot as plt
+
+    from menpo.visualize.viewmatplotlib import _set_grid_options
+
+    for render_grid in (True, False):
+        plt.figure()
+        plt.plot([0, 1])
+        _set_grid_options(render_grid=render_grid)
+        # a string such as "off" is truthy, so the grid would have stayed on
+        assert plt.gca().xaxis.get_gridlines()[0].get_visible() is render_grid
+        plt.close()
