@@ -1,16 +1,9 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Self
-
-if TYPE_CHECKING:
-    from numpy.typing import ArrayLike, NDArray
-
-    from menpo._typing import Coordinates
-    from menpo.image.base import Image
-    from menpo.shape.graph import PointDirectedGraph
 import collections.abc as collections_abc
 import numbers
 import warnings
+from typing import TYPE_CHECKING, Any, Self
 from warnings import warn
 
 import numpy as np
@@ -21,6 +14,13 @@ from menpo.base import copy_landmarks_and_path, describe
 from menpo.transform import WithDims
 
 from .base import Shape
+
+if TYPE_CHECKING:
+    from numpy.typing import ArrayLike, NDArray
+
+    from menpo._typing import Coordinates
+    from menpo.image.base import Image
+    from menpo.shape.graph import PointDirectedGraph
 
 
 def bounding_box(

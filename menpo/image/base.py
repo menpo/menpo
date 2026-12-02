@@ -2736,7 +2736,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         # Warp image
         return self.warp_to_shape(
             shape,
-            applied_transform.pseudoinverse(),
+            applied_transform.pseudoinverse(),  # type: ignore[attr-defined]  # an Invertible transform
             order=order,
             warp_landmarks=warp_landmarks,
             mode=mode,
@@ -2817,7 +2817,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         # Warp image
         return self.warp_to_shape(
             self.shape,
-            trans.pseudoinverse(),
+            trans.pseudoinverse(),  # type: ignore[attr-defined]  # an Invertible transform
             mode="nearest",
             order=order,
             warp_landmarks=warp_landmarks,

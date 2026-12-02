@@ -8,12 +8,6 @@ from numpy.typing import NDArray
 
 if TYPE_CHECKING:
     from typing_extensions import override
-else:
-
-    def override(method):
-        """``typing.override`` (Python 3.12) for the checker only: it does nothing when the code runs."""
-        return method
-
 
 #: the corners and points that are passed around as tuples, lists or arrays.
 Coordinates: TypeAlias = Sequence[float] | NDArray[np.generic]

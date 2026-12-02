@@ -1,3 +1,11 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from menpo.shape.pointcloud import PointCloud
+
+
 class MultipleAlignment(object):
     r"""
     Abstract base class for aligning multiple `source` shapes to a `target`
@@ -17,11 +25,13 @@ class MultipleAlignment(object):
         Need at least two sources to align
     """
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         # as for the other Menpo objects: the notebook shows str (see issue #752)
         return self.__str__()
 
-    def __init__(self, sources, target=None):
+    def __init__(
+        self, sources: list[PointCloud], target: PointCloud | None = None
+    ) -> None:
         from menpo.shape import PointCloud
 
         if len(sources) < 2 and target is None:

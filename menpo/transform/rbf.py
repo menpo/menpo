@@ -1,9 +1,16 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
 import numpy as np
 from scipy.spatial.distance import cdist
 
 from menpo.base import describe
 
 from .base import Transform
+
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
 
 
 class RadialBasisFunction(Transform):
@@ -20,14 +27,14 @@ class RadialBasisFunction(Transform):
         source landmarks.
     """
 
-    def __str__(self):
+    def __str__(self) -> str:
         return describe(self, {"n_centres": self.n_centres, "n_dims": self.n_dims})
 
-    def __init__(self, c):
+    def __init__(self, c: NDArray[Any]) -> None:
         self.c = c
 
     @property
-    def n_centres(self):
+    def n_centres(self) -> int:
         r"""
         The number of centres.
 
@@ -36,7 +43,7 @@ class RadialBasisFunction(Transform):
         return self.c.shape[0]
 
     @property
-    def n_dims(self):
+    def n_dims(self) -> int:
         r"""
         The RBF can only be applied on points with the same dimensionality as
         the centres.
@@ -46,7 +53,7 @@ class RadialBasisFunction(Transform):
         return self.c.shape[1]
 
     @property
-    def n_dims_output(self):
+    def n_dims_output(self) -> int:
         r"""
         The result of the transform has a dimension (weight) for every centre.
 
@@ -72,10 +79,10 @@ class R2LogR2RBF(RadialBasisFunction):
         source landmarks.
     """
 
-    def __init__(self, c):
+    def __init__(self, c: NDArray[Any]) -> None:
         super(R2LogR2RBF, self).__init__(c)
 
-    def _apply(self, x, **kwargs):
+    def _apply(self, x: NDArray[Any], **kwargs: Any) -> NDArray[Any]:
         r"""
         Apply the basis function.
 
@@ -120,10 +127,10 @@ class R2LogRRBF(RadialBasisFunction):
         source landmarks.
     """
 
-    def __init__(self, c):
+    def __init__(self, c: NDArray[Any]) -> None:
         super(R2LogRRBF, self).__init__(c)
 
-    def _apply(self, x, **kwargs):
+    def _apply(self, x: NDArray[Any], **kwargs: Any) -> NDArray[Any]:
         r"""
         Apply the basis function :math:`r^2 \log{r}`.
 

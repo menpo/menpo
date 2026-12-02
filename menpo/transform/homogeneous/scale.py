@@ -1,11 +1,20 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
 import numpy as np
 
 from .affine import Affine, DiscreteAffine
 from .base import HomogFamilyAlignment
 from .similarity import Similarity
 
+if TYPE_CHECKING:
+    from numpy.typing import ArrayLike, NDArray
 
-def Scale(scale_factor, n_dims=None):
+    from menpo.shape.pointcloud import PointCloud
+
+
+def Scale(scale_factor: Any, n_dims: int | None = None) -> Any:
     r"""
     Factory function for producing Scale transforms. Zero scale factors are not
     permitted.
@@ -69,7 +78,7 @@ class NonUniformScale(DiscreteAffine, Affine):
         If ``True`` avoid sanity checks on ``h_matrix`` for performance.
     """
 
-    def __init__(self, scale, skip_checks=False):
+    def __init__(self, scale: ArrayLike, skip_checks: bool = False) -> None:
         scale = np.asarray(scale)
         if not skip_checks:
             if scale.size > 3 or scale.size < 2:
@@ -82,7 +91,7 @@ class NonUniformScale(DiscreteAffine, Affine):
         Affine.__init__(self, h_matrix, skip_checks=True, copy=False)
 
     @classmethod
-    def init_identity(cls, n_dims):
+    def init_identity(cls, n_dims: int) -> Any:
         r"""
         Creates an identity transform.
 
@@ -99,7 +108,7 @@ class NonUniformScale(DiscreteAffine, Affine):
         return NonUniformScale(np.ones(n_dims))
 
     @property
-    def scale(self):
+    def scale(self) -> NDArray[Any]:
         r"""
         The scale vector.
 
@@ -108,21 +117,21 @@ class NonUniformScale(DiscreteAffine, Affine):
         # Copy the vector as Numpy 1.10 will return a writeable view
         return self.h_matrix.diagonal()[:-1].copy()
 
-    def _transform_str(self):
+    def _transform_str(self) -> Any:
         message = "NonUniformScale by {}".format(self.scale)
         return message
 
     @property
-    def n_parameters(self):
+    def n_parameters(self) -> int:
         """
         The number of parameters: ``n_dims``. They have the form
         ``[scale_x, scale_y, ....]`` representing the scale across each axis.
 
-        :type: `list` of `int`
+        :type: `int`
         """
         return self.scale.size
 
-    def _as_vector(self):
+    def _as_vector(self) -> NDArray[Any]:
         r"""
         Return the parameters of the transform as a 1D array. These parameters
         are parametrised as deltas from the identity warp. The parameters
@@ -147,7 +156,7 @@ class NonUniformScale(DiscreteAffine, Affine):
         """
         return self.scale
 
-    def _from_vector_inplace(self, vector):
+    def _from_vector_inplace(self, vector: NDArray[Any]) -> None:
         r"""
         Updates the :class:`NonUniformScale` inplace.
 
@@ -160,14 +169,14 @@ class NonUniformScale(DiscreteAffine, Affine):
         self.h_matrix[-1, -1] = 1
 
     @property
-    def composes_inplace_with(self):
+    def composes_inplace_with(self) -> Any:
         r"""
         :class:`NonUniformScale` can swallow composition with any other
         :class:`NonUniformScale` and :class:`UniformScale`.
         """
         return NonUniformScale, UniformScale
 
-    def pseudoinverse(self):
+    def pseudoinverse(self) -> Any:
         """
         The inverse scale matrix.
 
@@ -192,7 +201,7 @@ class UniformScale(DiscreteAffine, Similarity):
         If ``True`` avoid sanity checks on ``h_matrix`` for performance.
     """
 
-    def __init__(self, scale, n_dims, skip_checks=False):
+    def __init__(self, scale: float, n_dims: int, skip_checks: bool = False) -> None:
         if not skip_checks:
             if n_dims > 3 or n_dims < 2:
                 raise ValueError(
@@ -204,7 +213,7 @@ class UniformScale(DiscreteAffine, Similarity):
         Similarity.__init__(self, h_matrix, copy=False, skip_checks=True)
 
     @classmethod
-    def init_identity(cls, n_dims):
+    def init_identity(cls, n_dims: int) -> Any:
         r"""
         Creates an identity transform.
 
@@ -221,7 +230,7 @@ class UniformScale(DiscreteAffine, Similarity):
         return UniformScale(1, n_dims)
 
     @property
-    def scale(self):
+    def scale(self) -> float:
         r"""
         The single scale value.
 
@@ -229,12 +238,12 @@ class UniformScale(DiscreteAffine, Similarity):
         """
         return self.h_matrix[0, 0]
 
-    def _transform_str(self):
+    def _transform_str(self) -> Any:
         message = "UniformScale by {}".format(self.scale)
         return message
 
     @property
-    def n_parameters(self):
+    def n_parameters(self) -> int:
         r"""
         The number of parameters: 1
 
@@ -242,7 +251,7 @@ class UniformScale(DiscreteAffine, Similarity):
         """
         return 1
 
-    def _as_vector(self):
+    def _as_vector(self) -> NDArray[Any]:
         r"""
         Return the parameters of the transform as a 1D array. These parameters
         are parametrised as deltas from the identity warp. The parameters
@@ -261,7 +270,7 @@ class UniformScale(DiscreteAffine, Similarity):
         """
         return np.asarray(self.scale)
 
-    def _from_vector_inplace(self, p):
+    def _from_vector_inplace(self, p: NDArray[Any]) -> None:
         r"""
         Returns an instance of the transform from the given parameters,
         expected to be in Fortran ordering.
@@ -275,14 +284,14 @@ class UniformScale(DiscreteAffine, Similarity):
         self.h_matrix[-1, -1] = 1
 
     @property
-    def composes_inplace_with(self):
+    def composes_inplace_with(self) -> Any:
         r"""
         :class:`UniformScale` can swallow composition with any other
         :class:`UniformScale`.
         """
         return UniformScale
 
-    def pseudoinverse(self):
+    def pseudoinverse(self) -> Any:
         r"""
         The inverse scale.
 
@@ -304,11 +313,11 @@ class AlignmentUniformScale(HomogFamilyAlignment, UniformScale):
         The target pointcloud instance used in the alignment
     """
 
-    def __init__(self, source, target):
+    def __init__(self, source: PointCloud, target: PointCloud) -> None:
         HomogFamilyAlignment.__init__(self, source, target)
         UniformScale.__init__(self, target.norm() / source.norm(), source.n_dims)
 
-    def _from_vector_inplace(self, p):
+    def _from_vector_inplace(self, p: NDArray[Any]) -> None:
         r"""
         Returns an instance of the transform from the given parameters,
         expected to be in Fortran ordering.
@@ -321,12 +330,12 @@ class AlignmentUniformScale(HomogFamilyAlignment, UniformScale):
         UniformScale._from_vector_inplace(self, p)
         self._sync_target_from_state()
 
-    def _sync_state_from_target(self):
+    def _sync_state_from_target(self) -> None:
         new_scale = self.target.norm() / self.source.norm()
         np.fill_diagonal(self.h_matrix, new_scale)
         self.h_matrix[-1, -1] = 1
 
-    def as_non_alignment(self):
+    def as_non_alignment(self) -> UniformScale:
         r"""Returns a copy of this uniform scale without it's alignment nature.
 
         Returns

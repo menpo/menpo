@@ -1,8 +1,16 @@
+from __future__ import annotations
+
 from functools import reduce
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
 from .base import Homogeneous, HomogFamilyAlignment
+
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
+
+    from menpo.shape.pointcloud import PointCloud
 
 
 class Affine(Homogeneous):
@@ -22,11 +30,13 @@ class Affine(Homogeneous):
         If ``True`` avoid sanity checks on ``h_matrix`` for performance.
     """
 
-    def __init__(self, h_matrix, copy=True, skip_checks=False):
+    def __init__(
+        self, h_matrix: NDArray[Any], copy: bool = True, skip_checks: bool = False
+    ) -> None:
         Homogeneous.__init__(self, h_matrix, copy=copy, skip_checks=skip_checks)
 
     @classmethod
-    def init_identity(cls, n_dims):
+    def init_identity(cls, n_dims: int) -> Any:
         r"""
         Creates an identity matrix Affine transform.
 
@@ -43,7 +53,7 @@ class Affine(Homogeneous):
         return cls(np.eye(n_dims + 1), copy=False, skip_checks=True)
 
     @classmethod
-    def init_from_2d_shear(cls, phi, psi, degrees=True):
+    def init_from_2d_shear(cls, phi: float, psi: float, degrees: bool = True) -> Affine:
         r"""
         Convenience constructor for 2D shear transformations about the origin.
 
@@ -72,7 +82,7 @@ class Affine(Homogeneous):
         return cls(h_matrix, skip_checks=True)
 
     @property
-    def h_matrix(self):
+    def h_matrix(self) -> NDArray[Any]:
         r"""
         The homogeneous matrix defining this transform.
 
@@ -80,7 +90,9 @@ class Affine(Homogeneous):
         """
         return self._h_matrix
 
-    def _set_h_matrix(self, value, copy=True, skip_checks=False):
+    def _set_h_matrix(
+        self, value: NDArray[Any], copy: bool = True, skip_checks: bool = False
+    ) -> None:
         r"""
         Updates the `h_matrix`, performing sanity checks.
 
@@ -113,7 +125,7 @@ class Affine(Homogeneous):
         self._h_matrix = value
 
     @property
-    def linear_component(self):
+    def linear_component(self) -> NDArray[Any]:
         r"""
         The linear component of this affine transform.
 
@@ -122,7 +134,7 @@ class Affine(Homogeneous):
         return self.h_matrix[:-1, :-1]
 
     @property
-    def translation_component(self):
+    def translation_component(self) -> NDArray[Any]:
         r"""
         The translation component of this affine transform.
 
@@ -130,7 +142,7 @@ class Affine(Homogeneous):
         """
         return self.h_matrix[:-1, -1]
 
-    def decompose(self):
+    def decompose(self) -> list[DiscreteAffine]:
         r"""
         Decompose this transform into discrete Affine Transforms.
 
@@ -157,7 +169,7 @@ class Affine(Homogeneous):
         translation = Translation(self.translation_component)
         return [rotation_1, scale, rotation_2, translation]
 
-    def _transform_str(self):
+    def _transform_str(self) -> str:
         r"""
         A string representation explaining what this affine transform does.
         Has to be implemented by base classes.
@@ -168,10 +180,10 @@ class Affine(Homogeneous):
             String representation of transform.
         """
         header = "Affine decomposing into:"
-        list_str = [t._transform_str() for t in self.decompose()]
+        list_str = [t._transform_str() for t in self.decompose()]  # type: ignore[attr-defined]
         return header + reduce(lambda x, y: x + "\n" + "  " + y, list_str, "  ")
 
-    def _apply(self, x, **kwargs):
+    def _apply(self, x: NDArray[Any], **kwargs: Any) -> NDArray[Any]:
         r"""
         Applies this transform to a new set of vectors.
 
@@ -188,7 +200,7 @@ class Affine(Homogeneous):
         return np.dot(x, self.linear_component.T) + self.translation_component
 
     @property
-    def n_parameters(self):
+    def n_parameters(self) -> int:
         r"""
         ``n_dims * (n_dims + 1)`` parameters - every element of the matrix but
         the homogeneous part.
@@ -212,7 +224,7 @@ class Affine(Homogeneous):
         """
         return self.n_dims * (self.n_dims + 1)
 
-    def _as_vector(self):
+    def _as_vector(self) -> NDArray[Any]:
         r"""
         Return the parameters of the transform as a 1D array. These parameters
         are parametrised as deltas from the identity warp. This does not
@@ -242,7 +254,7 @@ class Affine(Homogeneous):
         params = self.h_matrix - np.eye(self.n_dims + 1)
         return params[: self.n_dims, :].ravel(order="F")
 
-    def _from_vector_inplace(self, p):
+    def _from_vector_inplace(self, p: Any) -> None:
         r"""
         Updates this Affine in-place from the new parameters. See
         from_vector for details of the parameter format
@@ -259,10 +271,10 @@ class Affine(Homogeneous):
                 "Only 2D (6 parameters) or 3D (12 parameters) "
                 "homogeneous matrices are supported."
             )
-        self._set_h_matrix(h_matrix, copy=False, skip_checks=True)
+        self._set_h_matrix(h_matrix, copy=False, skip_checks=True)  # type: ignore[arg-type]  # BUG: None after the unraised ValueError
 
     @property
-    def composes_inplace_with(self):
+    def composes_inplace_with(self) -> Any:
         r"""
         :class:`Affine` can swallow composition with any other :class:`Affine`.
         """
@@ -300,7 +312,7 @@ class AlignmentAffine(HomogFamilyAlignment, Affine):
     required.
     """
 
-    def __init__(self, source, target):
+    def __init__(self, source: PointCloud, target: PointCloud) -> None:
         # first, initialize the alignment
         HomogFamilyAlignment.__init__(self, source, target)
         # now, the Affine
@@ -308,7 +320,7 @@ class AlignmentAffine(HomogFamilyAlignment, Affine):
         Affine.__init__(self, optimal_h, copy=False, skip_checks=True)
 
     @staticmethod
-    def _build_alignment_h_matrix(source, target):
+    def _build_alignment_h_matrix(source: PointCloud, target: PointCloud) -> Any:
         r"""
         Returns the optimal alignment of `source` to `target`.
 
@@ -323,7 +335,9 @@ class AlignmentAffine(HomogFamilyAlignment, Affine):
         b = target.h_points()
         return np.linalg.solve(np.dot(a, a.T), np.dot(a, b.T)).T
 
-    def _set_h_matrix(self, value, copy=True, skip_checks=False):
+    def _set_h_matrix(
+        self, value: NDArray[Any], copy: bool = True, skip_checks: bool = False
+    ) -> None:
         r"""
         Updates ``h_matrix``, optionally performing sanity checks.
 
@@ -356,13 +370,13 @@ class AlignmentAffine(HomogFamilyAlignment, Affine):
         # now update the state
         self._sync_target_from_state()
 
-    def _sync_state_from_target(self):
+    def _sync_state_from_target(self) -> None:
         optimal_h = self._build_alignment_h_matrix(self.source, self.target)
         # Use the pure Affine setter (so we don't get syncing)
         # We know the resulting affine is correct so skip the checks
         Affine._set_h_matrix(self, optimal_h, copy=False, skip_checks=True)
 
-    def as_non_alignment(self):
+    def as_non_alignment(self) -> Affine:
         r"""
         Returns a copy of this :map:`Affine` without its alignment nature.
 
@@ -383,7 +397,7 @@ class DiscreteAffine(object):
     `decompose()` behavior.
     """
 
-    def decompose(self):
+    def decompose(self) -> Any:
         r"""
         A :class:`DiscreteAffine` is already maximally decomposed -
         return a copy of self in a `list`.

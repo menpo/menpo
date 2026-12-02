@@ -1,8 +1,17 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
 import numpy as np
 
 from .affine import DiscreteAffine
 from .base import HomogFamilyAlignment
 from .similarity import Similarity
+
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
+
+    from menpo.shape.pointcloud import PointCloud
 
 
 class Translation(DiscreteAffine, Similarity):
@@ -17,14 +26,14 @@ class Translation(DiscreteAffine, Similarity):
         If ``True`` avoid sanity checks on ``h_matrix`` for performance.
     """
 
-    def __init__(self, translation, skip_checks=False):
+    def __init__(self, translation: NDArray[Any], skip_checks: bool = False) -> None:
         translation = np.asarray(translation)
         h_matrix = np.eye(translation.shape[0] + 1)
         h_matrix[:-1, -1] = translation
         Similarity.__init__(self, h_matrix, copy=False, skip_checks=skip_checks)
 
     @classmethod
-    def init_identity(cls, n_dims):
+    def init_identity(cls, n_dims: int) -> Any:
         r"""
         Creates an identity transform.
 
@@ -40,12 +49,12 @@ class Translation(DiscreteAffine, Similarity):
         """
         return Translation(np.zeros(n_dims))
 
-    def _transform_str(self):
+    def _transform_str(self) -> Any:
         message = "Translation by {}".format(self.translation_component)
         return message
 
     @property
-    def n_parameters(self):
+    def n_parameters(self) -> int:
         r"""
         The number of parameters: ``n_dims``
 
@@ -53,7 +62,7 @@ class Translation(DiscreteAffine, Similarity):
         """
         return self.n_dims
 
-    def _as_vector(self):
+    def _as_vector(self) -> NDArray[Any]:
         r"""
         Return the parameters of the transform as a 1D array. These parameters
         are parametrised as deltas from the identity warp. The parameters
@@ -75,7 +84,7 @@ class Translation(DiscreteAffine, Similarity):
         """
         return self.h_matrix[:-1, -1]
 
-    def _from_vector_inplace(self, p):
+    def _from_vector_inplace(self, p: Any) -> None:
         r"""
         Updates the :class:`Translation` inplace.
 
@@ -86,7 +95,7 @@ class Translation(DiscreteAffine, Similarity):
         """
         self.h_matrix[:-1, -1] = p
 
-    def pseudoinverse(self):
+    def pseudoinverse(self) -> Any:
         r"""
         The inverse translation (negated).
 
@@ -108,11 +117,11 @@ class AlignmentTranslation(HomogFamilyAlignment, Translation):
         The target pointcloud instance used in the alignment
     """
 
-    def __init__(self, source, target):
+    def __init__(self, source: PointCloud, target: PointCloud) -> None:
         HomogFamilyAlignment.__init__(self, source, target)
         Translation.__init__(self, target.centre() - source.centre())
 
-    def _from_vector_inplace(self, p):
+    def _from_vector_inplace(self, p: Any) -> None:
         r"""
         Updates the :class:`Translation` inplace.
 
@@ -124,11 +133,11 @@ class AlignmentTranslation(HomogFamilyAlignment, Translation):
         Translation._from_vector_inplace(self, p)
         self._sync_target_from_state()
 
-    def _sync_state_from_target(self):
+    def _sync_state_from_target(self) -> None:
         translation = self.target.centre() - self.source.centre()
         self.h_matrix[:-1, -1] = translation
 
-    def as_non_alignment(self):
+    def as_non_alignment(self) -> Translation:
         r"""
         Returns a copy of this translation without its alignment nature.
 

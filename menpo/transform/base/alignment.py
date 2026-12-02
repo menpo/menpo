@@ -1,7 +1,14 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
 import numpy as np
 
 from menpo.base import Targetable
 from menpo.visualize.base import Viewable
+
+if TYPE_CHECKING:
+    from menpo.shape.pointcloud import PointCloud
 
 
 class Alignment(Targetable, Viewable):
@@ -24,13 +31,13 @@ class Alignment(Targetable, Viewable):
         A PointCloud that the alignment is targeted towards
     """
 
-    def __init__(self, source, target):
+    def __init__(self, source: PointCloud, target: PointCloud) -> None:
         self._verify_source_and_target(source, target)
         self._source = source
         self._target = target
 
     @staticmethod
-    def _verify_source_and_target(source, target):
+    def _verify_source_and_target(source: PointCloud, target: PointCloud) -> None:
         r"""
         Checks that the dimensions and number of points match up of the source
         and the target.
@@ -55,7 +62,7 @@ class Alignment(Targetable, Viewable):
             raise ValueError("Source and target must have the same number of points")
 
     @property
-    def source(self):
+    def source(self) -> PointCloud:
         r"""
         The source :map:`PointCloud` that is used in the alignment.
 
@@ -65,7 +72,7 @@ class Alignment(Targetable, Viewable):
         """
         return self._source
 
-    def aligned_source(self):
+    def aligned_source(self) -> Any:
         r"""
         The result of applying ``self`` to :attr:`source`
 
@@ -74,7 +81,7 @@ class Alignment(Targetable, Viewable):
         # Note that here we have the dependency that we are a Transform
         return self.apply(self.source)  # type: ignore[attr-defined]
 
-    def alignment_error(self):
+    def alignment_error(self) -> Any:
         r"""
         The Frobenius Norm of the difference between the target and the aligned
         source.
@@ -84,7 +91,7 @@ class Alignment(Targetable, Viewable):
         return np.linalg.norm(self.target.points - self.aligned_source().points)
 
     @property
-    def target(self):
+    def target(self) -> PointCloud:
         r"""
         The current :map:`PointCloud` that this object produces.
 
@@ -94,7 +101,7 @@ class Alignment(Targetable, Viewable):
         """
         return self._target
 
-    def _target_setter(self, new_target):
+    def _target_setter(self, new_target: PointCloud) -> None:
         r"""
         Fulfils the :map:`Targetable` `_target_setter` interface for all
         Alignments. This method should purely set the target - we know how to do
@@ -107,7 +114,7 @@ class Alignment(Targetable, Viewable):
         """
         self._target = new_target
 
-    def _new_target_from_state(self):
+    def _new_target_from_state(self) -> Any:
         r"""
         Fulfils the :map:`Targetable` :meth:`_new_target_from_state` interface
         for all Alignments.
@@ -117,7 +124,9 @@ class Alignment(Targetable, Viewable):
         """
         return self.aligned_source()
 
-    def _view_2d(self, figure_id=None, new_figure=False, **kwargs):
+    def _view_2d(
+        self, figure_id: object | None = None, new_figure: bool = False, **kwargs: Any
+    ) -> Any:
         r"""
         Plots the source points and vectors that represent the shift from
         source to target.
