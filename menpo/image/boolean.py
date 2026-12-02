@@ -1,8 +1,7 @@
 from __future__ import annotations
 
-from collections.abc import Callable
 from functools import partial
-from typing import TYPE_CHECKING, Any, Literal, NoReturn, Self, overload
+from typing import TYPE_CHECKING, Any, Literal, NoReturn, Protocol, Self, overload
 from warnings import warn
 
 import numpy as np
@@ -15,10 +14,16 @@ from .base import Image
 if TYPE_CHECKING:
     from numpy.typing import NDArray
 
-    from menpo.image.masked import MaskedImage
     from menpo.shape.mesh.base import TriMesh
     from menpo.shape.pointcloud import PointCloud
     from menpo.transform.base import Transform
+
+
+class PointInPointcloud(Protocol):
+    """The ``point_in_pointcloud`` of :meth:`BooleanImage.init_from_pointcloud` and friends: given the
+    boundary and the ``(n, n_dims)`` indices of the pixels to test, say which of them are inside."""
+
+    def __call__(self, pcloud: PointCloud, indices: NDArray[Any]) -> NDArray[Any]: ...
 
 
 def pwa_point_in_pointcloud(
@@ -784,7 +789,7 @@ class BooleanImage(Image):
         self,
         pointcloud: PointCloud | TriMesh,
         batch_size: int | None = None,
-        point_in_pointcloud: str | Callable[..., Any] = "pwa",
+        point_in_pointcloud: str | PointInPointcloud = "pwa",
     ) -> BooleanImage:
         r"""
         Returns a copy of this image whereby the ``True`` values in the image
