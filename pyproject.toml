@@ -26,7 +26,7 @@ Source = "https://github.com/menpo/menpo"
 Documentation = "https://menpo.readthedocs.io/en/stable/"
 
 [dependency-groups]
-dev = ["pytest>=6", "pytest-mock>=3", "mypy", "ruff", "imageio"]
+dev = ["pytest>=6", "pytest-mock>=3", "mypy", "ruff", "imageio", "scipy-stubs"]
 
 [tool.setuptools.packages.find]
 include = ["menpo*"]
@@ -90,7 +90,7 @@ module = ["menpo.testing"]
 ignore_errors = true
 
 [[tool.mypy.overrides]]
-module = ["cv2.*", "cyvlfeat.*", "imageio.*", "menpo3d.*", "menpowidgets.*", "matplotlib.*", "numpy.*", "PIL.*", "pytest.*", "scipy.*"]
+module = ["cv2.*", "cyvlfeat.*", "imageio.*", "menpo3d.*", "menpowidgets.*", "matplotlib.*", "numpy.*", "PIL.*", "pytest.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]

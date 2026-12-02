@@ -75,7 +75,7 @@ def bounding_box(
     if len(closest_to_origin) != 2 or len(opposite_corner) != 2:
         raise ValueError("Only 2D bounding boxes can be created.")
 
-    adjacency_matrix = csr_matrix(([1] * 4, ([0, 1, 2, 3], [1, 2, 3, 0])), shape=(4, 4))
+    adjacency_matrix = csr_matrix(([1] * 4, ([0, 1, 2, 3], [1, 2, 3, 0])), shape=(4, 4))  # type: ignore[var-annotated]  # scipy-stubs cannot infer the dtype
     box = np.array(
         [
             closest_to_origin,
@@ -115,7 +115,7 @@ def bounding_cuboid(
     if len(near_closest_to_origin) != 3 or len(far_opposite_corner) != 3:
         raise ValueError("Only 3D bounding cuboids can be created.")
 
-    adjacency_matrix = csr_matrix(
+    adjacency_matrix = csr_matrix(  # type: ignore[var-annotated]  # scipy-stubs cannot infer the dtype
         (
             [1] * 12,
             (

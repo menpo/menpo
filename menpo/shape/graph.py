@@ -148,45 +148,40 @@ class Graph(object):
     _directed: bool  # set by UndirectedGraph and DirectedGraph
 
     def __init__(
-        self, adjacency_matrix: Any, copy: bool = True, skip_checks: bool = False
+        self,
+        adjacency_matrix: NDArray[Any] | csr_matrix[Any],
+        copy: bool = True,
+        skip_checks: bool = False,
     ) -> None:
         # check if adjacency_matrix is numpy.ndarray or scipy.sparse.csr_matrix
+        matrix: csr_matrix[Any]
         if isinstance(adjacency_matrix, np.ndarray):
             # it is numpy.ndarray, thus convert it to scipy.sparse.csr_matrix
-            adjacency_matrix = csr_matrix(adjacency_matrix)
-        elif not (
-            isinstance(adjacency_matrix, np.ndarray)
-            or isinstance(adjacency_matrix, csr_matrix)
-        ):
+            matrix = csr_matrix(adjacency_matrix)
+        elif isinstance(adjacency_matrix, csr_matrix):
+            matrix = adjacency_matrix
+        else:
             raise ValueError(
                 "adjacency_matrix must be either a numpy.ndarray"
                 "or a scipy.sparse.csr_matrix."
             )
-
         if not skip_checks:
             # check that adjacency_matrix has expected shape
-            if adjacency_matrix.shape[0] == 0:
+            if matrix.shape[0] == 0:
                 raise ValueError("Graph must have at least one vertex.")
-            elif adjacency_matrix.shape[0] != adjacency_matrix.shape[1]:
+            elif matrix.shape[0] != matrix.shape[1]:
                 raise ValueError(
                     "adjacency_matrix must be square "
                     "(n_vertices, n_vertices, ), ({}, {}) given "
-                    "instead".format(
-                        adjacency_matrix.shape[0], adjacency_matrix.shape[1]
-                    )
+                    "instead".format(matrix.shape[0], matrix.shape[1])
                 )
-
             # check if adjacency matrix of undirected graph is symmetric
-            if not self._directed and not _is_symmetric(adjacency_matrix):
+            if not self._directed and not _is_symmetric(matrix):
                 raise ValueError(
                     "The adjacency matrix of an undirected graph must be symmetric."
                 )
-
         # store adjacency_matrix
-        if copy:
-            self.adjacency_matrix = adjacency_matrix.copy()
-        else:
-            self.adjacency_matrix = adjacency_matrix
+        self.adjacency_matrix: csr_matrix[Any] = matrix.copy() if copy else matrix
 
     @classmethod
     def init_from_edges(
@@ -568,7 +563,7 @@ class Graph(object):
             ``predecessors[i, j] = -9999``.
         """
         # find costs and predecessors of all shortest paths
-        return csgraph.shortest_path(
+        return csgraph.shortest_path(  # type: ignore[call-overload]  # an algorithm name that scipy knows
             self.adjacency_matrix,
             directed=self._directed,
             method=algorithm,
@@ -789,7 +784,10 @@ class UndirectedGraph(Graph):
     """
 
     def __init__(
-        self, adjacency_matrix: Any, copy: bool = True, skip_checks: bool = False
+        self,
+        adjacency_matrix: NDArray[Any] | csr_matrix[Any],
+        copy: bool = True,
+        skip_checks: bool = False,
     ) -> None:
         self._directed = False
         super(UndirectedGraph, self).__init__(
@@ -954,7 +952,7 @@ class UndirectedGraph(Graph):
         mst_adjacency = csgraph.depth_first_tree(
             mst_adjacency, root_vertex, directed=False
         )
-        return Tree(mst_adjacency, root_vertex, skip_checks=True)
+        return Tree(mst_adjacency, root_vertex, skip_checks=True)  # type: ignore[arg-type]  # scipy-stubs: the spanning tree of a csr_matrix is a csr_matrix
 
     def __str__(self) -> str:
         return describe(self, self._graph_fields("n_vertices"))
@@ -1054,7 +1052,10 @@ class DirectedGraph(Graph):
     """
 
     def __init__(
-        self, adjacency_matrix: Any, copy: bool = True, skip_checks: bool = False
+        self,
+        adjacency_matrix: NDArray[Any] | csr_matrix[Any],
+        copy: bool = True,
+        skip_checks: bool = False,
     ) -> None:
         self._directed = True
         super(DirectedGraph, self).__init__(
@@ -1243,7 +1244,7 @@ class Tree(DirectedGraph):
 
     def __init__(
         self,
-        adjacency_matrix: Any,
+        adjacency_matrix: NDArray[Any] | csr_matrix[Any],
         root_vertex: int,
         copy: bool = True,
         skip_checks: bool = False,
@@ -1659,7 +1660,7 @@ class PointGraph(Graph, PointCloud):
     def __init__(
         self,
         points: NDArray[Any],
-        adjacency_matrix: Any,
+        adjacency_matrix: NDArray[Any] | csr_matrix[Any],
         copy: bool = True,
         skip_checks: bool = False,
     ) -> None:
@@ -1774,7 +1775,7 @@ class PointGraph(Graph, PointCloud):
         cls,
         shape: tuple[int, ...],
         spacing: int | tuple[int, ...] | None = None,
-        adjacency_matrix: Any = None,
+        adjacency_matrix: NDArray[Any] | csr_matrix[Any] | None = None,
         skip_checks: bool = False,
     ) -> Any:
         r"""
@@ -1832,7 +1833,7 @@ class PointGraph(Graph, PointCloud):
         cls,
         depth_image: Image,
         spacing: int | tuple[int, ...] | None = None,
-        adjacency_matrix: Any = None,
+        adjacency_matrix: NDArray[Any] | csr_matrix[Any] | None = None,
         skip_checks: bool = False,
     ) -> Self:
         r"""
@@ -2712,7 +2713,7 @@ class PointUndirectedGraph(PointGraph, UndirectedGraph):
     def __init__(
         self,
         points: NDArray[Any],
-        adjacency_matrix: Any,
+        adjacency_matrix: NDArray[Any] | csr_matrix[Any],
         copy: bool = True,
         skip_checks: bool = False,
     ) -> None:
@@ -2921,7 +2922,11 @@ class PointUndirectedGraph(PointGraph, UndirectedGraph):
         )
         # remove isolated vertices from the points
         return PointTree(
-            self.points, mst_adjacency, root_vertex, copy=True, skip_checks=True
+            self.points,
+            mst_adjacency,  # type: ignore[arg-type]  # scipy-stubs: the spanning tree of a csr_matrix is a csr_matrix
+            root_vertex,
+            copy=True,
+            skip_checks=True,
         )
 
     def __str__(self) -> str:
@@ -3037,7 +3042,7 @@ class PointDirectedGraph(PointGraph, DirectedGraph):
     def __init__(
         self,
         points: NDArray[Any],
-        adjacency_matrix: Any,
+        adjacency_matrix: NDArray[Any] | csr_matrix[Any],
         copy: bool = True,
         skip_checks: bool = False,
     ) -> None:
@@ -3236,7 +3241,7 @@ class PointTree(PointDirectedGraph, Tree):
     def __init__(
         self,
         points: NDArray[Any],
-        adjacency_matrix: Any,
+        adjacency_matrix: NDArray[Any] | csr_matrix[Any],
         root_vertex: int,
         copy: bool = True,
         skip_checks: bool = False,
@@ -3380,7 +3385,7 @@ class PointTree(PointDirectedGraph, Tree):
         cls,
         depth_image: Image,
         spacing: int | tuple[int, ...] | None = None,
-        adjacency_matrix: Any = None,
+        adjacency_matrix: NDArray[Any] | csr_matrix[Any] | None = None,
         root_vertex: int | None = None,
         skip_checks: bool = False,
     ) -> PointTree:
@@ -3569,7 +3574,9 @@ def _is_symmetric(array: NDArray[Any] | csr_matrix) -> bool:
         return np.count_nonzero(array != array.T) == 0
 
 
-def _check_n_points(points: NDArray[Any], adjacency_matrix: NDArray[Any]) -> None:
+def _check_n_points(
+    points: NDArray[Any], adjacency_matrix: NDArray[Any] | csr_matrix[Any]
+) -> None:
     r"""
     Checks whether the ``points`` array and the ``adjacency_matrix`` have the
     same number of points.
@@ -3644,8 +3651,10 @@ def _has_cycles(adjacency_list: Sequence[Any], directed: bool) -> bool:
 
 
 def _mask_adjacency_matrix_and_points(
-    mask: NDArray[Any], adjacency_matrix: NDArray[Any], points: NDArray[Any]
-) -> tuple[NDArray[Any], NDArray[Any]]:
+    mask: NDArray[Any],
+    adjacency_matrix: NDArray[Any] | csr_matrix[Any],
+    points: NDArray[Any],
+) -> tuple[NDArray[Any] | csr_matrix[Any], NDArray[Any]]:
     r"""
     Function that masks a provided adjacency matrix and points array.
 
@@ -3675,7 +3684,7 @@ def _mask_adjacency_matrix_and_points(
     return adjacency_matrix, points
 
 
-def _isolated_vertices(adjacency_matrix: Any) -> list[Any]:
+def _isolated_vertices(adjacency_matrix: NDArray[Any] | csr_matrix[Any]) -> list[Any]:
     all_vertices = set(range(adjacency_matrix.shape[0]))
     # find the set difference between {0, 1, ..., n_vertices} and the set
     # of rows (columns) that have at least one non-zero element.
