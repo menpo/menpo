@@ -495,13 +495,8 @@ class BooleanImage(Image):
         sampled_pixels : (`n_points`, `n_channels`) `bool ndarray`
             The interpolated values taken across every channel of the image.
         """
-        # enforce the order as 0, as this is boolean data, then call super
-        if order not in (None, 0):
-            raise ValueError(
-                "The order of the interpolation on a boolean image has to be 0 "
-                "(attempted to set {})".format(order)
-            )
-        return Image.sample(self, points_to_sample, order=0, mode=mode, cval=cval)
+        # the order is 0 (or a ValueError): Image knows that bool pixels take no other
+        return Image.sample(self, points_to_sample, order=order, mode=mode, cval=cval)
 
     # noinspection PyMethodOverriding
     @overload  # type: ignore[override]  # returns a BooleanImage: Image.warp_to_mask returns a MaskedImage
@@ -599,18 +594,13 @@ class BooleanImage(Image):
             The transform that was used. It only applies if
             `return_transform` is ``True``.
         """
-        # enforce the order as 0, as this is boolean data, then call super
-        if order not in (None, 0):
-            raise ValueError(
-                "The order of the interpolation on a boolean image has to be 0 "
-                "(attempted to set {})".format(order)
-            )
+        # the order is 0 (or a ValueError): Image knows that bool pixels take no other
         return Image.warp_to_mask(
             self,
             template_mask,
             transform,
             warp_landmarks=warp_landmarks,
-            order=0,
+            order=order,
             mode=mode,
             cval=cval,
             batch_size=batch_size,
@@ -710,19 +700,14 @@ class BooleanImage(Image):
             The transform that was used. It only applies if
             `return_transform` is ``True``.
         """
-        # call the super variant and get ourselves an Image back
-        # note that we force the use of order=0 for BooleanImages.
-        if order not in (None, 0):
-            raise ValueError(
-                "The order of the interpolation on a boolean image has to be 0 "
-                "(attempted to set {})".format(order)
-            )
+        # call the super variant and get ourselves an Image back (the order is 0, or a ValueError: Image
+        # knows that bool pixels take no other)
         warped = Image.warp_to_shape(
             self,
             template_shape,
             transform,
             warp_landmarks=warp_landmarks,
-            order=0,
+            order=order,
             mode=mode,
             cval=cval,
             batch_size=batch_size,

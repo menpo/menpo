@@ -893,3 +893,23 @@ def test_boolean_image_has_the_api_of_image_for_from_vector_sample_and_warps():
     assert mask.zoom(1.5).shape == (4, 5)
     with raises(ValueError, match="has to be 0"):
         mask.rescale(0.5, order=3)
+
+
+def test_the_interpolation_order_follows_the_dtype_of_the_pixels():
+    from menpo.shape import PointCloud
+
+    rs = np.random.RandomState(0)
+    # an Image with bool pixels takes order 0 and no other: None is 0, anything else is an error
+    image = Image(rs.rand(1, 12, 12) > 0.5)
+    default = image.rescale(0.5)
+    assert default.pixels.dtype == bool
+    assert (default.pixels == image.rescale(0.5, order=0).pixels).all()
+    with raises(ValueError, match="has to be 0"):
+        image.rescale(0.5, order=1)
+    with raises(ValueError, match="has to be 0"):
+        image.sample(PointCloud(np.array([[1.5, 2.5]])), order=1)
+    # the other dtypes keep order 1 as their default, and their dtype
+    grey = Image((rs.rand(1, 12, 12) * 255).astype(np.uint8))
+    assert grey.rescale(0.5).pixels.dtype == np.uint8
+    as_float = Image(grey.pixels.astype(float))
+    assert_allclose(grey.rescale(0.5).pixels, as_float.rescale(0.5).pixels, atol=1)

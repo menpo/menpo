@@ -1036,7 +1036,7 @@ class MaskedImage(Image):
             Array of points to sample from the image. Should be
             `(n_points, n_dims)`
         order : `int`, optional
-            The order of interpolation. The order has to be in the range [0,5]. ``None``, the default, is 1 (and 0 for a :map:`BooleanImage`).
+            The order of interpolation. The order has to be in the range [0,5]. ``None``, the default, is 1 (and 0 for an image of bool pixels, which takes no other).
             See warp_to_shape for more information.
             Orders above 1 can leave values slightly outside the range of the
             pixels: see ``clip_pixels()``.
@@ -1139,7 +1139,7 @@ class MaskedImage(Image):
             If ``True``, result will have the same landmark dictionary
             as ``self``, but with each landmark updated to the warped position.
         order : `int`, optional
-            The order of interpolation. The order has to be in the range [0,5]. ``None``, the default, is 1 (and 0 for a :map:`BooleanImage`).
+            The order of interpolation. The order has to be in the range [0,5]. ``None``, the default, is 1 (and 0 for an image of bool pixels, which takes no other).
 
             ========= =====================
             Order     Interpolation
@@ -1267,7 +1267,7 @@ class MaskedImage(Image):
             If ``True``, result will have the same landmark dictionary
             as self, but with each landmark updated to the warped position.
         order : `int`, optional
-            The order of interpolation. The order has to be in the range [0,5]. ``None``, the default, is 1 (and 0 for a :map:`BooleanImage`).
+            The order of interpolation. The order has to be in the range [0,5]. ``None``, the default, is 1 (and 0 for an image of bool pixels, which takes no other).
 
             ========= =====================
             Order     Interpolation
