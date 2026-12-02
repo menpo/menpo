@@ -45,7 +45,7 @@ g_undirected = UndirectedGraph(adj_undirected)
 pg_undirected = PointUndirectedGraph(points, adj_undirected)
 
 # Define directed graph and pointgraph
-adj_directed = csr_matrix(
+adj_directed = csr_matrix(  # type: ignore[var-annotated]  # scipy-stubs cannot infer the dtype
     ([1] * 8, ([1, 2, 1, 2, 1, 2, 3, 3], [0, 0, 2, 1, 3, 4, 4, 5])), shape=(6, 6)
 )
 g_directed = DirectedGraph(adj_directed)
@@ -69,7 +69,7 @@ g_tree = Tree(adj_tree, 0)
 pg_tree = PointTree(points2, adj_tree, 0)
 
 # Define undirected graph and pointgraph with isolated vertices
-adj_isolated = csr_matrix(
+adj_isolated = csr_matrix(  # type: ignore[var-annotated]  # scipy-stubs cannot infer the dtype
     ([1] * 6, ([0, 2, 2, 4, 3, 4], [2, 0, 4, 2, 4, 3])), shape=(6, 6)
 )
 g_isolated = UndirectedGraph(adj_isolated)

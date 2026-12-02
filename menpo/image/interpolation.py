@@ -56,7 +56,7 @@ def scipy_interpolation(
     # to us so we transpose
     points_to_sample_t = points_to_sample.T
     for i in range(pixels.shape[0]):
-        map_coordinates(
+        map_coordinates(  # type: ignore[call-overload]  # a mode name that scipy knows
             pixels[i],
             points_to_sample_t,
             mode=mode,
