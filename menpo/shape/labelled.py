@@ -16,7 +16,9 @@ if TYPE_CHECKING:
     from numpy.typing import NDArray
 
 
-def indices_to_masks(labels_to_indices: Any, n_points: int) -> Any:
+def indices_to_masks(
+    labels_to_indices: Any, n_points: int
+) -> OrderedDict[str, NDArray[Any]]:
     r"""
     Take a dictionary of labels to indices and convert it to a dictionary
     that maps labels to masks. This dictionary is the correct format for

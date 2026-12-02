@@ -292,7 +292,7 @@ class PointCloud(Shape):
         return WithDims(dims).apply(self)
 
     @property
-    def lms(self) -> Any:
+    def lms(self) -> Self:
         """Deprecated.
         Maintained for compatibility, will be removed in a future version.
         Returns a copy of this object, which previously would have held

@@ -133,7 +133,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         )
         return False
 
-    def from_vector(self, vector: NDArray[Any]) -> Any:
+    def from_vector(self, vector: NDArray[Any]) -> Self:
         """
         Build a new instance of the object from its vectorized state.
 
@@ -442,7 +442,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         )
 
     @property
-    def has_true_inverse(self) -> Any:
+    def has_true_inverse(self) -> bool:
         r"""
         The pseudoinverse is an exact inverse.
 
@@ -472,6 +472,8 @@ from .affine import Affine
 from .similarity import Similarity
 
 if TYPE_CHECKING:
+    from typing import Self
+
     from numpy.typing import NDArray
 
     from menpo.transform.homogeneous.affine import Affine

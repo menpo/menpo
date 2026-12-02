@@ -1517,7 +1517,7 @@ class PCAModel(VectorizableBackedModel, PCAVectorModel):  # type: ignore[misc]  
         n_samples: int,
         centred: bool,
         max_n_components: int | None = None,
-    ) -> Any:
+    ) -> PCAModel:
         r"""
         Build the Principal Component Analysis (PCA) using the provided
         components (eigenvectors) and eigenvalues.
@@ -1574,23 +1574,25 @@ class PCAModel(VectorizableBackedModel, PCAVectorModel):  # type: ignore[misc]  
         return _read_only(self._mean)
 
     @doc_inherit(name="project_out")
-    def project_out_vector(self, instance_vector: NDArray[Any]) -> Any:
+    def project_out_vector(self, instance_vector: NDArray[Any]) -> NDArray[Any]:
         return PCAVectorModel.project_out(self, instance_vector)
 
     @doc_inherit(name="reconstruct")
-    def reconstruct_vector(self, instance_vector: NDArray[Any]) -> Any:
+    def reconstruct_vector(self, instance_vector: NDArray[Any]) -> NDArray[Any]:
         return PCAVectorModel.reconstruct(self, instance_vector)
 
     @doc_inherit(name="project")
-    def project_vector(self, instance_vector: NDArray[Any]) -> Any:
+    def project_vector(self, instance_vector: NDArray[Any]) -> NDArray[Any]:
         return PCAVectorModel.project(self, instance_vector)
 
     @doc_inherit(name="impute")
-    def impute_vector(self, instance_vector: NDArray[Any], mask: Any) -> Any:
+    def impute_vector(self, instance_vector: NDArray[Any], mask: Any) -> NDArray[Any]:
         return PCAVectorModel.impute(self, instance_vector, mask)
 
     @doc_inherit(name="instance")
-    def instance_vector(self, weights: Any, normalized_weights: Any = False) -> Any:
+    def instance_vector(
+        self, weights: Any, normalized_weights: Any = False
+    ) -> NDArray[Any]:
         return PCAVectorModel.instance(
             self, weights, normalized_weights=normalized_weights
         )
@@ -1598,11 +1600,11 @@ class PCAModel(VectorizableBackedModel, PCAVectorModel):  # type: ignore[misc]  
     @doc_inherit(name="component")
     def component_vector(
         self, index: Any, with_mean: Any = True, scale: Any = 1.0
-    ) -> Any:
+    ) -> NDArray[Any]:
         return PCAVectorModel.component(self, index, with_mean=with_mean, scale=scale)
 
     @doc_inherit(name="project_whitened")
-    def project_whitened_vector(self, vector_instance: Any) -> Any:
+    def project_whitened_vector(self, vector_instance: Any) -> NDArray[Any]:
         return PCAVectorModel.project_whitened(self, vector_instance)
 
     def component(self, index: int, with_mean: bool = True, scale: float = 1.0) -> Any:

@@ -289,7 +289,7 @@ class MaskedImage(Image):
         """
         return self.mask.n_true()
 
-    def n_false_pixels(self) -> Any:
+    def n_false_pixels(self) -> int:
         r"""
         The number of ``False`` values in the mask.
 
@@ -297,7 +297,7 @@ class MaskedImage(Image):
         """
         return self.mask.n_false()
 
-    def n_true_elements(self) -> Any:
+    def n_true_elements(self) -> int:
         r"""
         The number of ``True`` elements of the image over all the channels.
 
@@ -305,7 +305,7 @@ class MaskedImage(Image):
         """
         return self.n_true_pixels() * self.n_channels
 
-    def n_false_elements(self) -> Any:
+    def n_false_elements(self) -> int:
         r"""
         The number of ``False`` elements of the image over all the channels.
 
