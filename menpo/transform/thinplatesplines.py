@@ -79,13 +79,13 @@ class ThinPlateSplines(Alignment, Transform, Invertible):
         # coefficients.
         self._build_coefficients()
 
-    def _apply(self, points, **kwargs):
+    def _apply(self, x, **kwargs):
         r"""
         Performs a TPS transform on the given points.
 
         Parameters
         ----------
-        points : ``(N, D)`` `ndarray`
+        x : ``(N, D)`` `ndarray`
             The points to transform.
 
         Returns
@@ -98,6 +98,7 @@ class ThinPlateSplines(Alignment, Transform, Invertible):
         ValueError
             TPS can only be applied to 2D data.
         """
+        points = x
         if points.shape[1] != self.n_dims:
             raise ValueError("TPS can only be applied to 2D data.")
         x = points[..., 0][:, None]

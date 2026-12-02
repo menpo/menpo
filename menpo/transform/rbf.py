@@ -123,13 +123,13 @@ class R2LogRRBF(RadialBasisFunction):
     def __init__(self, c):
         super(R2LogRRBF, self).__init__(c)
 
-    def _apply(self, points, **kwargs):
+    def _apply(self, x, **kwargs):
         r"""
         Apply the basis function :math:`r^2 \log{r}`.
 
         Parameters
         ----------
-        points : ``(n_points, n_dims)`` `ndarray`
+        x : ``(n_points, n_dims)`` `ndarray`
             Set of points to apply the basis to.
 
         Returns
@@ -138,7 +138,7 @@ class R2LogRRBF(RadialBasisFunction):
             The basis function applied to each distance,
             :math:`\lVert points - c \rVert`.
         """
-        euclidean_distance = cdist(points, self.c)
+        euclidean_distance = cdist(x, self.c)
         mask = euclidean_distance == 0
         with np.errstate(divide="ignore", invalid="ignore"):
             u = euclidean_distance**2 * np.log(euclidean_distance)
