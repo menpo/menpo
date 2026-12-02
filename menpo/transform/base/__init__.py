@@ -101,7 +101,7 @@ class Transform(Copyable):
         """
         raise NotImplementedError()
 
-    def apply_inplace(self, *args: Any, **kwargs: Any) -> Any:
+    def apply_inplace(self, *args: Any, **kwargs: Any) -> None:
         r"""
         Deprecated as public supported API, use the non-mutating `apply()`
         instead.

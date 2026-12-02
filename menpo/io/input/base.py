@@ -28,6 +28,7 @@ from .extensions import (
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Mapping, Sequence
+    from pathlib import Path
 
     from menpo.image.base import Image
     from menpo.image.boolean import BooleanImage
@@ -1260,7 +1261,9 @@ def _pathlib_glob_for_pattern(pattern: str | Path, sort: bool = True) -> Iterabl
     return sorted(paths) if sort else paths
 
 
-def glob_with_suffix(pattern: Any, extensions_map: Any, sort: bool = True) -> Any:
+def glob_with_suffix(
+    pattern: Any, extensions_map: Any, sort: bool = True
+) -> Iterator[Path]:
     r"""
     Filters the results from the glob pattern passed in to only those files
     that have an importer given in `extensions_map`.
@@ -1348,7 +1351,7 @@ class BuiltinAssets(object):
     def __getattr__(self, file_name: str) -> Any:
         return self._builtin_files[file_name]
 
-    def __dir__(self) -> Any:
+    def __dir__(self) -> list[str]:
         return dir(super()) + list(self._builtin_files)
 
 

@@ -16,9 +16,12 @@ from menpo.image.base import normalize_pixels_range
 from ..utils import _call_subprocess
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
     from typing import IO
 
     from numpy.typing import NDArray
+
+    from menpo.image import Image
 
 _FFMPEG_CMD = lambda: str(Path(os.environ.get("MENPO_FFMPEG_CMD", "ffmpeg")))
 _FFPROBE_CMD = lambda: str(Path(os.environ.get("MENPO_FFPROBE_CMD", "ffprobe")))
@@ -207,7 +210,7 @@ class FFMpegVideoReader(object):
         # We have not yet read the specified frame
         self.index = frame - 1
 
-    def __iter__(self) -> Any:
+    def __iter__(self) -> Iterator[Image]:
         r"""
         Iterate through all frames of the video in order
 
