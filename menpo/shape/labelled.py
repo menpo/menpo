@@ -18,6 +18,7 @@ if TYPE_CHECKING:
 
     from menpo.visualize.types import (
         Colours,
+        FigureId,
         FigureSize,
         FontName,
         FontWeight,
@@ -550,7 +551,7 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
         with_labels: None | str | list[str] = None,
         without_labels: None | str | list[str] = None,
         group: str | None = "group",
-        figure_id: object | None = None,
+        figure_id: FigureId = None,
         new_figure: bool = False,
         image_view: bool = True,
         render_lines: bool = True,
@@ -864,7 +865,7 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
         with_labels: str | list[str] | None = None,
         without_labels: str | list[str] | None = None,
         group: str | None = "group",
-        figure_id: int | str | None = None,
+        figure_id: FigureId = None,
         new_figure: bool = False,
         render_lines: bool = True,
         line_colour: Colours | None = None,

@@ -22,6 +22,7 @@ if TYPE_CHECKING:
     from menpo.shape.graph import PointUndirectedGraph
     from menpo.visualize.types import (
         Colours,
+        FigureId,
         FigureSize,
         FontName,
         FontStyle,
@@ -714,7 +715,7 @@ class TriMesh(PointCloud):
 
     def _view_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
         self,
-        figure_id: int | str | None = None,
+        figure_id: FigureId = None,
         new_figure: bool = False,
         image_view: bool = True,
         render_lines: bool = True,
@@ -916,7 +917,7 @@ class TriMesh(PointCloud):
         group: str | None = None,
         with_labels: None | str | list[str] = None,
         without_labels: None | str | list[str] = None,
-        figure_id: object | None = None,
+        figure_id: FigureId = None,
         new_figure: bool = False,
         image_view: bool = True,
         render_lines: bool = True,
@@ -1289,7 +1290,7 @@ class TriMesh(PointCloud):
 
     def _view_3d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
         self,
-        figure_id: object | None = None,
+        figure_id: FigureId = None,
         new_figure: bool = True,
         mesh_type: str = "wireframe",
         line_width: float = 2,

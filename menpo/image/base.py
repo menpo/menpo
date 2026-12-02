@@ -52,6 +52,7 @@ if TYPE_CHECKING:
     from menpo.transform.homogeneous.similarity import Similarity
     from menpo.visualize.types import (
         Colours,
+        FigureId,
         FigureSize,
         FontName,
         FontStyle,
@@ -900,7 +901,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
 
     def _view_2d(
         self,
-        figure_id: int | str | None = None,
+        figure_id: FigureId = None,
         new_figure: bool = False,
         channels: int | Sequence[int] | str | None = None,
         interpolation: str = "bilinear",
@@ -1011,7 +1012,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         group: str | None = None,
         with_labels: None | str | list[str] = None,
         without_labels: None | str | list[str] = None,
-        figure_id: object | None = None,
+        figure_id: FigureId = None,
         new_figure: bool = False,
         interpolation: str = "bilinear",
         cmap_name: str | None = None,

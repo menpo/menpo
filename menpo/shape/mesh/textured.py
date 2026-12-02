@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from menpo.shape.mesh.coloured import ColouredTriMesh
     from menpo.visualize.types import (
         Colours,
+        FigureId,
         FigureSize,
         FontName,
         FontStyle,
@@ -331,7 +332,7 @@ class TexturedTriMesh(TriMesh):
 
     def _view_3d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
         self,
-        figure_id: object | None = None,
+        figure_id: FigureId = None,
         new_figure: bool = True,
         render_texture: bool = True,
         mesh_type: str = "surface",
@@ -481,7 +482,7 @@ class TexturedTriMesh(TriMesh):
 
     def _view_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
         self,
-        figure_id: int | str | None = None,
+        figure_id: FigureId = None,
         new_figure: bool = False,
         image_view: bool = True,
         render_lines: bool = True,

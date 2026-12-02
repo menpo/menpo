@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     from menpo.model.linear import LinearVectorModel
     from menpo.visualize.types import (
         Colours,
+        FigureId,
         FigureSize,
         FontName,
         FontWeight,
@@ -842,7 +843,7 @@ class PCAVectorModel(MeanLinearVectorModel):
 
     def plot_eigenvalues(
         self,
-        figure_id: object | None = None,
+        figure_id: FigureId = None,
         new_figure: bool = False,
         render_lines: bool = True,
         line_colour: Colours = "b",
@@ -998,7 +999,7 @@ class PCAVectorModel(MeanLinearVectorModel):
 
     def plot_eigenvalues_ratio(
         self,
-        figure_id: object | None = None,
+        figure_id: FigureId = None,
         new_figure: bool = False,
         render_lines: bool = True,
         line_colour: Colours = "b",
@@ -1154,7 +1155,7 @@ class PCAVectorModel(MeanLinearVectorModel):
 
     def plot_eigenvalues_cumulative_ratio(
         self,
-        figure_id: object | None = None,
+        figure_id: FigureId = None,
         new_figure: bool = False,
         render_lines: bool = True,
         line_colour: Colours = "b",

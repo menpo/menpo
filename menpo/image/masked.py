@@ -22,6 +22,7 @@ if TYPE_CHECKING:
     from menpo.transform.base import Transform
     from menpo.visualize.types import (
         Colours,
+        FigureId,
         FigureSize,
         FontName,
         FontStyle,
@@ -507,7 +508,7 @@ class MaskedImage(Image):
 
     def _view_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
         self,
-        figure_id: int | str | None = None,
+        figure_id: FigureId = None,
         new_figure: bool = False,
         channels: int | Sequence[int] | str | None = None,
         masked: bool = True,
@@ -629,7 +630,7 @@ class MaskedImage(Image):
         group: str | None = None,
         with_labels: None | str | list[str] = None,
         without_labels: None | str | list[str] = None,
-        figure_id: object | None = None,
+        figure_id: FigureId = None,
         new_figure: bool = False,
         interpolation: str = "bilinear",
         cmap_name: str | None = None,
