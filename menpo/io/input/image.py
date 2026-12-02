@@ -163,7 +163,7 @@ def flo_importer(filepath, asset=None, **kwargs):
 
         width, height = np.fromfile(f, dtype=np.uint32, count=2)
         # read the raw flow data (u0, v0, u1, v1, u2, v2,...)
-        rawData = np.fromfile(f, dtype=np.float32, count=width * height * 2)
+        rawData = np.fromfile(f, dtype=np.float32, count=int(width) * int(height) * 2)
 
     shape = (height, width)
     u_raw = rawData[::2].reshape(shape)

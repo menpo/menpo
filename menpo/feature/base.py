@@ -62,7 +62,7 @@ def rebuild_feature_image(image, f_pixels):
         else:
             # feature is same size as input
             mask = image.mask.copy()
-        new_image = MaskedImage(f_pixels, mask=mask, copy=False)
+        new_image: Image = MaskedImage(f_pixels, mask=mask, copy=False)
     else:
         new_image = Image(f_pixels, copy=False)
     if image.has_landmarks:
@@ -78,7 +78,7 @@ def rebuild_feature_image(image, f_pixels):
 def rebuild_feature_image_with_centres(image, f_pixels, centres):
     if hasattr(image, "mask"):
         mask = sample_mask_for_centres(image.mask.mask, centres)
-        new_image = MaskedImage(f_pixels, mask=mask, copy=False)
+        new_image: Image = MaskedImage(f_pixels, mask=mask, copy=False)
     else:
         new_image = Image(f_pixels, copy=False)
     if image.has_landmarks:

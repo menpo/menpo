@@ -22,7 +22,7 @@ def _centered_patch(patch_shape):
     """
     assert len(patch_shape) == 2, "Only 2D images are supported"
     half_pixel = (np.array([patch_shape]) % 2) / 2
-    patch = np.meshgrid(
+    grid = np.meshgrid(
         np.linspace(
             -patch_shape[0] / 2,
             patch_shape[0] / 2,
@@ -39,7 +39,7 @@ def _centered_patch(patch_shape):
         ),
         indexing="ij",
     )
-    patch = np.stack(patch, axis=2).reshape([-1, 2])
+    patch = np.stack(grid, axis=2).reshape([-1, 2])
     return np.require(patch, requirements=["C"]) + half_pixel
 
 

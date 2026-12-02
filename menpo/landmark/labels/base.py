@@ -108,10 +108,10 @@ def pcloud_and_lgroup_from_ranges(pointcloud, labels_to_ranges):
         connectivity = connectivity_from_range(range_tuple, close_loop=close_loop)
         all_connectivity.append(connectivity)
         mapping[label] = np.arange(*range_tuple)
-    all_connectivity = np.vstack(all_connectivity)
+    connectivity_array = np.vstack(all_connectivity)
 
     new_pcloud = LabelledPointUndirectedGraph.init_from_indices_mapping(
-        pointcloud.points, all_connectivity, mapping
+        pointcloud.points, connectivity_array, mapping
     )
 
     return new_pcloud, mapping

@@ -154,10 +154,10 @@ def stencil_grid(stencil, shape, dtype=None, format=None):
 
     data = stencil[stencil != 0].repeat(N_v).reshape(N_s, N_v)
 
-    indices = np.vstack(indices).T
+    index_pairs = np.vstack(indices).T
 
     # zero boundary connections
-    for index, diag in zip(indices, data):
+    for index, diag in zip(index_pairs, data):
         diag = diag.reshape(shape)
         for n, i in enumerate(index):
             if i > 0:
