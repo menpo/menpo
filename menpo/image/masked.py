@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Literal, Self, cast, overload
 from warnings import warn
 
@@ -19,6 +18,7 @@ if TYPE_CHECKING:
     from numpy.typing import DTypeLike, NDArray
 
     from menpo._typing import ScaleFunc
+    from menpo.image.boolean import PointInPointcloud
     from menpo.shape.pointcloud import PointCloud
     from menpo.transform.base import Transform
     from menpo.visualize.base import Renderer
@@ -1447,7 +1447,7 @@ class MaskedImage(Image):
         self,
         group: str | None = None,
         batch_size: int | None = None,
-        point_in_pointcloud: str | Callable[..., Any] = "pwa",
+        point_in_pointcloud: str | PointInPointcloud = "pwa",
     ) -> MaskedImage:
         r"""
         Returns a copy of this image whereby the mask is restricted to be equal

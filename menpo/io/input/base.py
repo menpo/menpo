@@ -35,6 +35,8 @@ if TYPE_CHECKING:
     from menpo.image.masked import MaskedImage
     from menpo.io.types import (
         ImageLandmarkResolver,
+        Importer,
+        Importers,
         LandmarkGroups,
         VideoLandmarkResolver,
     )
@@ -162,7 +164,7 @@ def _ls_builtin_assets(data_dir_path: Callable[[], Path]) -> list[str]:
 
 
 def _register_importer(
-    ext_map: dict[str, Callable[..., Any]], extension: str, callable: Callable[..., Any]
+    ext_map: dict[str, Importer], extension: str, callable: Callable[..., Any]
 ) -> None:
     r"""
     Register a new importer for the given extension.
@@ -1047,7 +1049,7 @@ def import_landmark_files(
 
 def _import_glob_lazy_list(
     pattern: Path | str,
-    extension_map: Mapping[str, Callable[..., Any]],
+    extension_map: Importers,
     max_assets: int | None = None,
     landmark_resolver: ImageLandmarkResolver | VideoLandmarkResolver | None = same_name,
     shuffle: bool = False,
@@ -1146,7 +1148,7 @@ def _import_lazylist_attach_landmarks(
 
 def _import(
     filepath: Path | str,
-    extensions_map: Mapping[str, Callable[..., Any]],
+    extensions_map: Importers,
     landmark_resolver: ImageLandmarkResolver | VideoLandmarkResolver | None = same_name,
     landmark_ext_map: Mapping[str, Any] | None = None,
     landmark_attach_func: Callable[..., None] | None = None,
