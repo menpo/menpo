@@ -9,10 +9,16 @@ from menpo.image import Image
 from menpo.shape import TriMesh
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from matplotlib.backends.backend_agg import FigureCanvasAgg
 
+    from menpo.shape import PointCloud
 
-def check_param(n: int, types: Any, param_name: str, param: object) -> Any:
+
+def check_param(
+    n: int, types: type | tuple[type, ...], param_name: str, param: Any
+) -> list[Any]:
     r"""
     Utility method for validating a given parameter. Since parameters may be
     a single option applied to all items in the list, or a list of different
@@ -62,17 +68,17 @@ def check_param(n: int, types: Any, param_name: str, param: object) -> Any:
 
 def _rasterize_matplotlib(
     image: Image,
-    pclouds: Any,
-    render_lines: Any = True,
-    line_style: Any = "-",
-    line_colour: Any = "b",
-    line_width: Any = 1,
-    render_markers: Any = True,
-    marker_style: Any = "o",
-    marker_size: Any = 1,
-    marker_face_colour: Any = "b",
-    marker_edge_colour: Any = "b",
-    marker_edge_width: Any = 1,
+    pclouds: Sequence[PointCloud],
+    render_lines: Sequence[bool],
+    line_style: Sequence[str],
+    line_colour: Sequence[str | tuple[float, ...]],
+    line_width: Sequence[int],
+    render_markers: Sequence[bool],
+    marker_style: Sequence[str],
+    marker_size: Sequence[int],
+    marker_face_colour: Sequence[str | tuple[float, ...]],
+    marker_edge_colour: Sequence[str | tuple[float, ...]],
+    marker_edge_width: Sequence[int],
 ) -> Image:
     import matplotlib.pyplot as plt
 
@@ -122,7 +128,7 @@ def _rasterize_matplotlib(
         return Image.init_from_channels_at_back(pixels)
 
 
-def _parse_colour(x: Any) -> tuple[int, ...]:
+def _parse_colour(x: str | Sequence[float]) -> tuple[int, ...]:
     if isinstance(x, str):
         from matplotlib.colors import ColorConverter
 
@@ -138,17 +144,17 @@ def _parse_colour(x: Any) -> tuple[int, ...]:
 
 def _rasterize_pillow(
     image: Image,
-    pclouds: Any,
-    render_lines: Any = True,
-    line_style: Any = "-",
-    line_colour: Any = "b",
-    line_width: Any = 1,
-    render_markers: Any = True,
-    marker_style: Any = "o",
-    marker_size: Any = 1,
-    marker_face_colour: Any = "b",
-    marker_edge_colour: Any = "b",
-    marker_edge_width: Any = 1,
+    pclouds: list[PointCloud],
+    render_lines: Sequence[bool],
+    line_style: Sequence[str],
+    line_colour: Sequence[str | tuple[float, ...]],
+    line_width: Sequence[int],
+    render_markers: Sequence[bool],
+    marker_style: Sequence[str],
+    marker_size: Sequence[int],
+    marker_face_colour: Sequence[str | tuple[float, ...]],
+    marker_edge_colour: Sequence[str | tuple[float, ...]],
+    marker_edge_width: Sequence[int],
 ) -> Image:
     from PIL import ImageDraw
 
@@ -174,9 +180,9 @@ def _rasterize_pillow(
     pil_im = image.as_PILImage()
     draw = ImageDraw.Draw(pil_im)
 
-    line_colour = [_parse_colour(x) for x in line_colour]
-    marker_edge_colour = [_parse_colour(x) for x in marker_edge_colour]
-    marker_face_colour = [_parse_colour(x) for x in marker_face_colour]
+    line_rgb = [_parse_colour(x) for x in line_colour]
+    marker_edge_rgb = [_parse_colour(x) for x in marker_edge_colour]
+    marker_face_rgb = [_parse_colour(x) for x in marker_face_colour]
 
     for k in range(len(pclouds)):
         p = pclouds[k]
@@ -196,13 +202,13 @@ def _rasterize_pillow(
             for l1, l2 in lines:
                 draw.line(
                     [tuple(l1[::-1]), tuple(l2[::-1])],
-                    fill=line_colour[k],
+                    fill=line_rgb[k],
                     width=line_width[k],
                 )
 
         if render_markers[k] and marker_size[k] > 0:
             draw_func = draw.ellipse if marker_style[k] == "o" else draw.rectangle
-            outline = marker_edge_colour[k] if marker_edge_width[k] == 1 else None
+            outline = marker_edge_rgb[k] if marker_edge_width[k] == 1 else None
             for p in points:
                 y, x = p
                 draw_func(
@@ -212,7 +218,7 @@ def _rasterize_pillow(
                         x + marker_size[k],
                         y + marker_size[k],
                     ),
-                    fill=marker_face_colour[k],
+                    fill=marker_face_rgb[k],
                     outline=outline,
                 )
 
@@ -231,16 +237,20 @@ _RASTERIZE_BACKENDS = {"matplotlib": _rasterize_matplotlib, "pillow": _rasterize
 def rasterize_landmarks_2d(
     image: Image,
     group: str | list[str] | None = None,
-    render_lines: bool = True,
-    line_style: str = "-",
-    line_colour: str | tuple[Any, ...] = "b",
-    line_width: int = 1,
-    render_markers: bool = True,
-    marker_style: str = "o",
-    marker_size: int = 1,
-    marker_face_colour: str = "b",
-    marker_edge_colour: str = "b",
-    marker_edge_width: int = 1,
+    render_lines: bool | Sequence[bool] = True,
+    line_style: str | Sequence[str] = "-",
+    line_colour: str | tuple[float, ...] | Sequence[str | tuple[float, ...]] = "b",
+    line_width: int | Sequence[int] = 1,
+    render_markers: bool | Sequence[bool] = True,
+    marker_style: str | Sequence[str] = "o",
+    marker_size: int | Sequence[int] = 1,
+    marker_face_colour: str
+    | tuple[float, ...]
+    | Sequence[str | tuple[float, ...]] = "b",
+    marker_edge_colour: str
+    | tuple[float, ...]
+    | Sequence[str | tuple[float, ...]] = "b",
+    marker_edge_width: int | Sequence[int] = 1,
     backend: str = "matplotlib",
 ) -> Image:
     r"""
@@ -318,36 +328,40 @@ def rasterize_landmarks_2d(
         # Validate all the parameters for multiple landmark groups being
         # passed in
         n_pclouds = len(landmarks)
-        render_lines = check_param(n_pclouds, bool, "render_lines", render_lines)
-        line_style = check_param(n_pclouds, str, "line_style", line_style)
-        line_colour = check_param(n_pclouds, (str, tuple), "line_colour", line_colour)
-        line_width = check_param(n_pclouds, int, "line_width", line_width)
-        render_markers = check_param(n_pclouds, bool, "render_markers", render_markers)
-        marker_style = check_param(n_pclouds, str, "marker_style", marker_style)
-        marker_size = check_param(n_pclouds, int, "marker_size", marker_size)
-        marker_face_colour = check_param(
+        render_lines_list = check_param(n_pclouds, bool, "render_lines", render_lines)
+        line_style_list = check_param(n_pclouds, str, "line_style", line_style)
+        line_colour_list = check_param(
+            n_pclouds, (str, tuple), "line_colour", line_colour
+        )
+        line_width_list = check_param(n_pclouds, int, "line_width", line_width)
+        render_markers_list = check_param(
+            n_pclouds, bool, "render_markers", render_markers
+        )
+        marker_style_list = check_param(n_pclouds, str, "marker_style", marker_style)
+        marker_size_list = check_param(n_pclouds, int, "marker_size", marker_size)
+        marker_face_colour_list = check_param(
             n_pclouds, (str, tuple), "marker_face_colour", marker_face_colour
         )
-        marker_edge_colour = check_param(
+        marker_edge_colour_list = check_param(
             n_pclouds, (str, tuple), "marker_edge_colour", marker_edge_colour
         )
-        marker_edge_width = check_param(
+        marker_edge_width_list = check_param(
             n_pclouds, int, "marker_edge_width", marker_edge_width
         )
 
         return _RASTERIZE_BACKENDS[backend](
             image,
             landmarks,
-            render_lines=render_lines,
-            line_style=line_style,
-            line_colour=line_colour,
-            line_width=line_width,
-            render_markers=render_markers,
-            marker_style=marker_style,
-            marker_size=marker_size,
-            marker_face_colour=marker_face_colour,
-            marker_edge_colour=marker_edge_colour,
-            marker_edge_width=marker_edge_width,
+            render_lines=render_lines_list,
+            line_style=line_style_list,
+            line_colour=line_colour_list,
+            line_width=line_width_list,
+            render_markers=render_markers_list,
+            marker_style=marker_style_list,
+            marker_size=marker_size_list,
+            marker_face_colour=marker_face_colour_list,
+            marker_edge_colour=marker_edge_colour_list,
+            marker_edge_width=marker_edge_width_list,
         )
     else:
         raise ValueError("Unsupported backend: {}".format(backend))
