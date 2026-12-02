@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from typing import Any
 from .base import Transform, TransformChain
 from .homogeneous import *
@@ -15,6 +17,9 @@ from .compositions import (
 )
 from .tcoords import image_coords_to_tcoords, tcoords_to_image_coords
 
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
 
 class WithDims(Transform):
     r"""
@@ -28,7 +33,7 @@ class WithDims(Transform):
         [0, 1] could be provided or np.array([True, True, False]).
     """
 
-    def __init__(self, dims: Any) -> None:
+    def __init__(self, dims: float | Sequence[Any]) -> None:
         self.dims = dims
 
     def _apply(self, x: Any, **kwargs: Any) -> Any:

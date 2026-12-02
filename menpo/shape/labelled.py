@@ -11,6 +11,8 @@ from menpo.shape import PointCloud, PointUndirectedGraph, TriMesh
 from menpo.shape.graph import PointGraph, _convert_edges_to_symmetric_adjacency_matrix
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from numpy.typing import NDArray
 
 
@@ -89,7 +91,7 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
         adjacency_matrix: Any,
         labels_to_masks: Any,
         copy: bool = True,
-        skip_checks: Any = False,
+        skip_checks: bool = False,
     ) -> None:
         PointUndirectedGraph.__init__(
             self, points, adjacency_matrix, copy=copy, skip_checks=skip_checks
@@ -154,7 +156,7 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
     def init_from_indices_mapping(
         cls,
         points: NDArray[Any],
-        adjacency: Any,
+        adjacency: NDArray[Any],
         labels_to_indices: Any,
         copy: bool = True,
     ) -> LabelledPointUndirectedGraph:
@@ -209,7 +211,7 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
         labels_to_masks: Any,
         copy: bool = True,
         skip_checks: bool = False,
-    ) -> Any:
+    ) -> LabelledPointUndirectedGraph:
         r"""
         Construct a :map:`LabelledPointUndirectedGraph` from an edges array.
 
@@ -303,7 +305,7 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
         return new
 
     def add_label(
-        self, label: Any, indices: NDArray[Any]
+        self, label: str, indices: NDArray[Any]
     ) -> LabelledPointUndirectedGraph:
         """
         Add a new label by creating a new mask over the points. A new
@@ -328,7 +330,7 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
         new._labels_to_masks[label] = mask
         return new
 
-    def get_label(self, label: Any) -> PointUndirectedGraph:
+    def get_label(self, label: str) -> PointUndirectedGraph:
         """
         Returns a new :map:`PointUndirectedGraph` that contains the subset of
         points that this label represents.
@@ -347,7 +349,7 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
         mask = self._labels_to_masks[label]
         return PointUndirectedGraph.from_mask(self, mask)
 
-    def remove_label(self, label: Any) -> Any:
+    def remove_label(self, label: str) -> LabelledPointUndirectedGraph:
         """
         Returns a new :map:`LabelledPointUndirectedGraph` that does not contain
         the given label.
@@ -472,7 +474,9 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
                 "Points {0} were unlabelled.".format(nonzero)
             )
 
-    def _new_group_with_only_labels(self, labels: Any) -> LabelledPointUndirectedGraph:
+    def _new_group_with_only_labels(
+        self, labels: Sequence[Any]
+    ) -> LabelledPointUndirectedGraph:
         """
         Deal with changing indices when you add and remove points. In this case
         we only deal with building a new dataset that keeps masks.
@@ -509,7 +513,7 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
             OrderedDict(zip(labels, masks_to_keep)),
         )
 
-    def tojson(self) -> Any:
+    def tojson(self) -> dict[str, Any]:
         r"""
         Convert this `LabelledPointUndirectedGraph` to a dictionary JSON
         representation.

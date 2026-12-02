@@ -145,7 +145,7 @@ class LandmarkManager(MutableMapping, Transformable):
         """
         return iter(self._landmark_groups)
 
-    def __setitem__(self, group: Any, value: PointCloud) -> None:
+    def __setitem__(self, group: str | None, value: PointCloud) -> None:
         """
         Sets a new landmark group for the given label. This can be set using
         any :map`PointCloud` subclass. Existing landmark groups will be
@@ -187,7 +187,7 @@ class LandmarkManager(MutableMapping, Transformable):
         self._landmark_groups[group] = lmark_group
 
     def __getitem__(
-        self, group: Any = None
+        self, group: str | None = None
     ) -> PointCloud | LabelledPointUndirectedGraph:
         """
         Returns the group for the provided label.
@@ -214,7 +214,7 @@ class LandmarkManager(MutableMapping, Transformable):
                 )
         return self._landmark_groups[group]
 
-    def __delitem__(self, group: Any) -> None:
+    def __delitem__(self, group: str) -> None:
         """
         Delete the group for the provided label.
 
@@ -304,7 +304,7 @@ class LandmarkManager(MutableMapping, Transformable):
             if fnmatch.fnmatch(k, glob_pattern):
                 yield k, v
 
-    def _transform_inplace(self, transform: Any) -> Any:
+    def _transform_inplace(self, transform: Any) -> LandmarkManager:
         for group in self._landmark_groups.values():
             group._transform_inplace(transform)
         return self

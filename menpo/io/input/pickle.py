@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 
-def _unpickle_with_encoding(f: Any, encoding: Any = None) -> Any:
+def _unpickle_with_encoding(f: Any, encoding: str | None = None) -> dict[str, Any]:
     # Support the encoding kwarg on Python 3.x only.
     if encoding is not None and sys.version_info.major > 2:
         return pickle.load(f, encoding=encoding)

@@ -91,7 +91,7 @@ class NonUniformScale(DiscreteAffine, Affine):
         Affine.__init__(self, h_matrix, skip_checks=True, copy=False)
 
     @classmethod
-    def init_identity(cls, n_dims: int) -> Any:
+    def init_identity(cls, n_dims: int) -> NonUniformScale:
         r"""
         Creates an identity transform.
 
@@ -117,7 +117,7 @@ class NonUniformScale(DiscreteAffine, Affine):
         # Copy the vector as Numpy 1.10 will return a writeable view
         return self.h_matrix.diagonal()[:-1].copy()
 
-    def _transform_str(self) -> Any:
+    def _transform_str(self) -> str:
         message = "NonUniformScale by {}".format(self.scale)
         return message
 
@@ -169,14 +169,14 @@ class NonUniformScale(DiscreteAffine, Affine):
         self.h_matrix[-1, -1] = 1
 
     @property
-    def composes_inplace_with(self) -> Any:
+    def composes_inplace_with(self) -> tuple[Any, ...]:
         r"""
         :class:`NonUniformScale` can swallow composition with any other
         :class:`NonUniformScale` and :class:`UniformScale`.
         """
         return NonUniformScale, UniformScale
 
-    def pseudoinverse(self) -> Any:
+    def pseudoinverse(self) -> NonUniformScale:
         """
         The inverse scale matrix.
 
@@ -213,7 +213,7 @@ class UniformScale(DiscreteAffine, Similarity):
         Similarity.__init__(self, h_matrix, copy=False, skip_checks=True)
 
     @classmethod
-    def init_identity(cls, n_dims: int) -> Any:
+    def init_identity(cls, n_dims: int) -> UniformScale:
         r"""
         Creates an identity transform.
 
@@ -238,7 +238,7 @@ class UniformScale(DiscreteAffine, Similarity):
         """
         return self.h_matrix[0, 0]
 
-    def _transform_str(self) -> Any:
+    def _transform_str(self) -> str:
         message = "UniformScale by {}".format(self.scale)
         return message
 
@@ -291,7 +291,7 @@ class UniformScale(DiscreteAffine, Similarity):
         """
         return UniformScale
 
-    def pseudoinverse(self) -> Any:
+    def pseudoinverse(self) -> UniformScale:
         r"""
         The inverse scale.
 

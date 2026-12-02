@@ -27,11 +27,15 @@ from .extensions import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from menpo.image.base import Image
+    from menpo.image.boolean import BooleanImage
+    from menpo.image.masked import MaskedImage
 
 
 # TODO: Remove once deprecated
-def _parse_deprecated_normalise(normalise: Any, normalize: Any) -> Any:
+def _parse_deprecated_normalise(normalise: bool | None, normalize: bool | None) -> bool:
     if normalise is not None and normalize is not None:
         raise ValueError(
             "normalise is now deprecated, do not set both normalize and normalise."
@@ -48,7 +52,7 @@ def _parse_deprecated_normalise(normalise: Any, normalize: Any) -> Any:
     return normalize
 
 
-def _data_dir_path(base_path: Any) -> Any:
+def _data_dir_path(base_path: Any) -> Path:
     r"""A path to the built in ./data folder on this machine.
 
     Returns
@@ -89,8 +93,8 @@ def _data_path_to(data_dir_path: Any, builtin_assets: Any, asset_filename: str) 
 
 def _import_builtin_asset(
     data_path_to: Any,
-    object_types: Any,
-    landmark_types: Any,
+    object_types: dict[str, Any],
+    landmark_types: dict[str, Any],
     asset_name: str,
     **kwargs: Any,
 ) -> Any:
@@ -134,7 +138,7 @@ def _import_builtin_asset(
         return _import(asset_path, landmark_types, importer_kwargs=kwargs)
 
 
-def _ls_builtin_assets(data_dir_path: Any) -> Any:
+def _ls_builtin_assets(data_dir_path: Any) -> list[Any]:
     r"""List all the builtin asset examples provided.
 
     Returns
@@ -193,21 +197,21 @@ _menpo_import_builtin_asset = partial_doc(
 )
 
 
-def image_paths(pattern: Any) -> Any:
+def image_paths(pattern: Path | str) -> Any:
     r"""
     Return image filepaths that Menpo can import that match the glob pattern.
     """
     return glob_with_suffix(pattern, image_types)
 
 
-def video_paths(pattern: Any) -> Any:
+def video_paths(pattern: str) -> Any:
     r"""
     Return video filepaths that Menpo can import that match the glob pattern.
     """
     return glob_with_suffix(pattern, ffmpeg_video_types)
 
 
-def landmark_file_paths(pattern: Any) -> Any:
+def landmark_file_paths(pattern: Path) -> Any:
     r"""
     Return landmark file filepaths that Menpo can import that match the glob
     pattern.
@@ -251,7 +255,7 @@ def merge_all_dicts(dicts: list[Any]) -> dict[str, Any]:
     return new_dict
 
 
-def same_name(path: Any, paths_callable: Any = landmark_file_paths) -> Any:
+def same_name(path: Path, paths_callable: Any = landmark_file_paths) -> Any:
     r"""
     Default image landmark resolver. Returns all landmarks found to have
     the same stem as the asset.
@@ -265,7 +269,7 @@ def same_name(path: Any, paths_callable: Any = landmark_file_paths) -> Any:
 
 
 def same_name_video(
-    path: Any, frame_number: Any, paths_callable: Any = landmark_file_paths
+    path: Path, frame_number: float, paths_callable: Any = landmark_file_paths
 ) -> Any:
     r"""
     Default video landmark resolver. Returns all landmarks found to have
@@ -336,7 +340,7 @@ def import_image(
     landmark_resolver: Any = same_name,
     normalize: bool | None = None,
     normalise: bool | None = None,
-) -> Any:
+) -> BooleanImage | MaskedImage | Image:
     r"""Single image (and associated landmarks) importer.
 
     If an image file is found at `filepath`, returns an :map:`Image` or
@@ -603,7 +607,7 @@ def import_pickles(
 
 def import_images(
     pattern: str,
-    max_images: Any = None,
+    max_images: float | None = None,
     shuffle: bool = False,
     landmark_resolver: Any = same_name,
     normalize: bool | None = None,
@@ -939,7 +943,9 @@ def _import_glob_lazy_list(
 
 
 def _import_object_attach_landmarks(
-    built_objects: Any, landmark_resolver: Any, landmark_ext_map: Any = None
+    built_objects: Sequence[Any],
+    landmark_resolver: Any,
+    landmark_ext_map: dict[str, Any] | None = None,
 ) -> None:
     # handle landmarks
     if landmark_ext_map is not None and landmark_resolver is not None:
@@ -981,9 +987,9 @@ def _import_lazylist_attach_landmarks(
 
 def _import(
     filepath: Path | str,
-    extensions_map: Any,
+    extensions_map: dict[str, Any],
     landmark_resolver: Any = same_name,
-    landmark_ext_map: Any = None,
+    landmark_ext_map: dict[str, Any] | None = None,
     landmark_attach_func: Any = None,
     asset: Any = None,
     importer_kwargs: dict[str, Any] | None = None,
@@ -1195,10 +1201,10 @@ class BuiltinAssets(object):
             for asset in menpo_ls_builtin_assets()
         }
 
-    def __call__(self, asset_name: Any, **kwargs: Any) -> Any:
+    def __call__(self, asset_name: str, **kwargs: Any) -> Any:
         return self.import_builtin_asset(asset_name, **kwargs)
 
-    def __getattr__(self, file_name: Any) -> Any:
+    def __getattr__(self, file_name: str) -> Any:
         return self._builtin_files[file_name]
 
     def __dir__(self) -> Any:

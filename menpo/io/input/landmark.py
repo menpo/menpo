@@ -5,13 +5,18 @@ import json
 import warnings
 from collections import OrderedDict, namedtuple
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from scipy.sparse import csr_matrix
 
 from menpo.shape import LabelledPointUndirectedGraph, PointCloud, PointUndirectedGraph
 from menpo.transform import Scale
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from numpy.typing import NDArray
 
 ASFPath = namedtuple(
     "ASFPath",
@@ -121,7 +126,9 @@ def asf_importer(filepath: Path, asset: Any = None, **kwargs: Any) -> Any:
     }
 
 
-def pts_importer(filepath: Path, image_origin: bool = True, **kwargs: Any) -> Any:
+def pts_importer(
+    filepath: Path, image_origin: bool = True, **kwargs: Any
+) -> dict[str, Any]:
     r"""
     Importer for the PTS file format. Assumes version 1 of the format.
 
@@ -289,14 +296,14 @@ def lm2_importer(filepath: Path, **kwargs: Any) -> Any:
     }
 
 
-def _ljson_parse_null_values(points_list: Any) -> Any:
+def _ljson_parse_null_values(points_list: Sequence[Any]) -> NDArray[Any]:
     filtered_points = [
         np.nan if x is None else x for x in itertools.chain(*points_list)
     ]
     return np.array(filtered_points, dtype=float).reshape([-1, len(points_list[0])])
 
 
-def _parse_ljson_v1(lms_dict: Any) -> Any:
+def _parse_ljson_v1(lms_dict: dict[str, Any]) -> dict[str, Any]:
     all_points = []
     labels = []  # label per group
     labels_slices = []  # slices into the full pointcloud per label
@@ -333,7 +340,7 @@ def _parse_ljson_v1(lms_dict: Any) -> Any:
     return {"LJSON": lmarks}
 
 
-def _parse_ljson_v2(lms_dict: Any) -> Any:
+def _parse_ljson_v2(lms_dict: dict[str, Any]) -> dict[str, Any]:
     points = _ljson_parse_null_values(lms_dict["landmarks"]["points"])
     connectivity = lms_dict["landmarks"].get("connectivity")
 
@@ -356,7 +363,7 @@ def _parse_ljson_v2(lms_dict: Any) -> Any:
 
 
 def _parse_ljson_v3(lms_dict: Any) -> Any:
-    all_lms = {}
+    all_lms: dict[str, Any] = {}
     for key, lms_dict_group in lms_dict["groups"].items():
         points = _ljson_parse_null_values(lms_dict_group["landmarks"]["points"])
         connectivity = lms_dict_group["landmarks"].get("connectivity")
@@ -385,7 +392,7 @@ def _parse_ljson_v3(lms_dict: Any) -> Any:
 _ljson_parser_for_version = {1: _parse_ljson_v1, 2: _parse_ljson_v2, 3: _parse_ljson_v3}
 
 
-def ljson_importer(filepath: Path, **kwargs: Any) -> Any:
+def ljson_importer(filepath: Path, **kwargs: Any) -> dict[str, Any]:
     r"""
     Importer for the Menpo JSON format. This is an n-dimensional
     landmark type for both images and meshes that encodes semantic labels in
@@ -431,7 +438,7 @@ def ljson_importer(filepath: Path, **kwargs: Any) -> Any:
     return parser(lms_dict)
 
 
-def tem_importer(filepath: Path, **kwargs: Any) -> Any:
+def tem_importer(filepath: Path, **kwargs: Any) -> dict[str, Any]:
     r"""
     Importer for the PsychoMorph ``.tem`` template (landmark) format.
 

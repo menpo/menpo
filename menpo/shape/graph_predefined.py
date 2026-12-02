@@ -16,9 +16,17 @@ from . import (
     UndirectedGraph,
 )
 
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from numpy.typing import NDArray
+
 
 def stencil_grid(
-    stencil: Any, shape: Any, dtype: Any = None, format: str | None = None
+    stencil: NDArray[Any],
+    shape: Sequence[Any],
+    dtype: Any = None,
+    format: str | None = None,
 ) -> Any:
     """Construct a sparse matrix form a local matrix stencil
 

@@ -33,7 +33,7 @@ class Translation(DiscreteAffine, Similarity):
         Similarity.__init__(self, h_matrix, copy=False, skip_checks=skip_checks)
 
     @classmethod
-    def init_identity(cls, n_dims: int) -> Any:
+    def init_identity(cls, n_dims: int) -> Translation:
         r"""
         Creates an identity transform.
 
@@ -49,7 +49,7 @@ class Translation(DiscreteAffine, Similarity):
         """
         return Translation(np.zeros(n_dims))
 
-    def _transform_str(self) -> Any:
+    def _transform_str(self) -> str:
         message = "Translation by {}".format(self.translation_component)
         return message
 
@@ -84,7 +84,7 @@ class Translation(DiscreteAffine, Similarity):
         """
         return self.h_matrix[:-1, -1]
 
-    def _from_vector_inplace(self, p: Any) -> None:
+    def _from_vector_inplace(self, p: NDArray[Any]) -> None:
         r"""
         Updates the :class:`Translation` inplace.
 
@@ -95,7 +95,7 @@ class Translation(DiscreteAffine, Similarity):
         """
         self.h_matrix[:-1, -1] = p
 
-    def pseudoinverse(self) -> Any:
+    def pseudoinverse(self) -> Translation:
         r"""
         The inverse translation (negated).
 
@@ -121,7 +121,7 @@ class AlignmentTranslation(HomogFamilyAlignment, Translation):
         HomogFamilyAlignment.__init__(self, source, target)
         Translation.__init__(self, target.centre() - source.centre())
 
-    def _from_vector_inplace(self, p: Any) -> None:
+    def _from_vector_inplace(self, p: NDArray[Any]) -> None:
         r"""
         Updates the :class:`Translation` inplace.
 

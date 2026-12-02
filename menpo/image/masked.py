@@ -34,7 +34,9 @@ class OutOfMaskSampleError(ValueError):
         The sampled values, no attempt at masking is made.
     """
 
-    def __init__(self, sampled_mask: Any, sampled_values: NDArray[Any]) -> None:
+    def __init__(
+        self, sampled_mask: NDArray[Any], sampled_values: NDArray[Any]
+    ) -> None:
         super(OutOfMaskSampleError, self).__init__()
         self.sampled_mask = sampled_mask
         self.sampled_values = sampled_values
@@ -68,7 +70,10 @@ class MaskedImage(Image):
     """
 
     def __init__(
-        self, image_data: NDArray[Any], mask: Any = None, copy: bool = True
+        self,
+        image_data: NDArray[Any],
+        mask: BooleanImage | NDArray[Any] | None = None,
+        copy: bool = True,
     ) -> None:
         super(MaskedImage, self).__init__(image_data, copy=copy)
         if mask is not None:
@@ -100,7 +105,7 @@ class MaskedImage(Image):
         n_channels: int = 1,
         fill: int = 0,
         dtype: Any = float,
-        mask: Any = None,
+        mask: BooleanImage | NDArray[Any] | None = None,
     ) -> MaskedImage:
         r"""Generate a blank masked image
 
@@ -145,7 +150,7 @@ class MaskedImage(Image):
 
     @classmethod
     def init_from_channels_at_back(
-        cls, pixels: NDArray[Any], mask: Any = None
+        cls, pixels: NDArray[Any], mask: BooleanImage | NDArray[Any] | None = None
     ) -> Image:
         r"""
         Create an Image from a set of pixels where the channels axis is on
@@ -276,7 +281,7 @@ class MaskedImage(Image):
             img.pixels[..., ~self.mask.mask] = fill
         return copy_landmarks_and_path(self, img)
 
-    def n_true_pixels(self) -> Any:
+    def n_true_pixels(self) -> int:
         r"""
         The number of ``True`` values in the mask.
 
@@ -308,7 +313,7 @@ class MaskedImage(Image):
         """
         return self.n_false_pixels() * self.n_channels
 
-    def indices(self) -> Any:
+    def indices(self) -> NDArray[Any]:
         r"""
         Return the indices of all true pixels in this image.
 
@@ -316,7 +321,7 @@ class MaskedImage(Image):
         """
         return self.mask.true_indices()
 
-    def masked_pixels(self) -> Any:
+    def masked_pixels(self) -> NDArray[Any]:
         r"""
         Get the pixels covered by the `True` values in the mask.
 
@@ -392,7 +397,7 @@ class MaskedImage(Image):
             },
         )
 
-    def _as_vector(self, keep_channels: bool = False) -> Any:
+    def _as_vector(self, keep_channels: bool = False) -> NDArray[Any]:
         r"""
         Convert image to a vectorized form. Note that the only pixels
         returned here are from the masked region on the image.
@@ -460,7 +465,7 @@ class MaskedImage(Image):
         new_image = MaskedImage(image_data, mask=self.mask)
         return copy_landmarks_and_path(self, new_image)
 
-    def _from_vector_inplace(self, vector: Any, copy: bool = True) -> None:
+    def _from_vector_inplace(self, vector: NDArray[Any], copy: bool = True) -> None:
         r"""
         Takes a flattened vector and updates this image by reshaping
         the vector to the correct pixels and channels. Note that the only
@@ -1004,7 +1009,7 @@ class MaskedImage(Image):
         mode: str = "constant",
         cval: float = 0.0,
         verify_mask: bool = False,
-    ) -> Any:
+    ) -> NDArray[Any]:
         r"""
         Sample this image at the given sub-pixel accurate points. The input
         PointCloud should have the same number of dimensions as the image e.g.
@@ -1523,7 +1528,7 @@ class MaskedImage(Image):
         copy.mask = copy.mask.set_patches(patches, pc)
         return copy
 
-    def set_boundary_pixels(self, value: Any = 0.0, n_pixels: int = 1) -> MaskedImage:
+    def set_boundary_pixels(self, value: float = 0.0, n_pixels: int = 1) -> MaskedImage:
         r"""
         Returns a copy of this :map:`MaskedImage` for which n pixels along
         the its mask boundary have been set to a particular value. This is

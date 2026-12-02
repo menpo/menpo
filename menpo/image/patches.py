@@ -124,12 +124,12 @@ def extract_patches_by_sampling(
 
 
 def extract_patches_with_slice(
-    pixels: Any,
-    patch_centers: Any,
+    pixels: NDArray[Any],
+    patch_centers: NDArray[Any],
     patch_shape: tuple[Any, ...] | NDArray[Any],
     offsets: NDArray[Any] | None = None,
     cval: float = 0.0,
-) -> Any:
+) -> NDArray[Any]:
     r"""
     Extract a set of patches from the given pixels. Given a set of patch centers
     and a patch size, patches are extracted from within the pixels, centered
@@ -220,7 +220,7 @@ def extract_patches_with_slice(
 
 def set_patches(
     patches: NDArray[Any],
-    pixels: Any,
+    pixels: NDArray[Any],
     patch_centers: NDArray[Any],
     offset: list[Any] | tuple[Any, ...] | NDArray[Any],
     offset_index: int,

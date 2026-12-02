@@ -3,10 +3,10 @@ from __future__ import annotations
 import contextlib
 import os
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 
-def _norm_path(filepath: Any) -> Any:
+def _norm_path(filepath: Path | str) -> Any:
     r"""
     Uses all the tricks in the book to expand a path out to an absolute one.
     """

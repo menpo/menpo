@@ -63,7 +63,7 @@ def sample_mask_for_centres(mask: Any, centres: Any) -> Any:
     return BooleanImage(mask[centres[..., 0], centres[..., 1]], copy=False)
 
 
-def rebuild_feature_image(image: Any, f_pixels: Any) -> Any:
+def rebuild_feature_image(image: Image, f_pixels: NDArray[Any]) -> Image:
     shape_changed = f_pixels.shape[1:] != image.shape
     if hasattr(image, "mask"):
         # original image had a mask. Did the feature generate an image of the

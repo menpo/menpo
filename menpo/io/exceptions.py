@@ -1,6 +1,9 @@
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 class MeshImportError(Exception):
@@ -17,7 +20,7 @@ class OverwriteError(ValueError):
     without explit intention.
     """
 
-    def __init__(self, message: Any, path: Any, *args: Any) -> None:
+    def __init__(self, message: str, path: Path, *args: Any) -> None:
         self.message = message  # without this you may get DeprecationWarning
         self.path = path
         # allow users initialize misc. arguments as any other builtin Error

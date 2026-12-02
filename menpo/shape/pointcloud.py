@@ -16,11 +16,14 @@ from menpo.transform import WithDims
 from .base import Shape
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from numpy.typing import ArrayLike, NDArray
 
     from menpo._typing import Coordinates
     from menpo.image.base import Image
     from menpo.shape.graph import PointDirectedGraph
+    from menpo.shape.labelled import LabelledPointUndirectedGraph
 
 
 def bounding_box(
@@ -271,7 +274,7 @@ class PointCloud(Shape):
             copy=False,
         )
 
-    def with_dims(self, dims: Any) -> Any:
+    def with_dims(self, dims: Sequence[Any]) -> PointCloud:
         r"""
         Return a copy of this shape with only particular dimensions retained.
 
@@ -327,7 +330,7 @@ class PointCloud(Shape):
         """
         return self.points.shape[1]
 
-    def h_points(self) -> Any:
+    def h_points(self) -> NDArray[Any]:
         r"""
         Convert poincloud to a homogeneous array: ``(n_dims + 1, n_points)``
 
@@ -1286,7 +1289,9 @@ class PointCloud(Shape):
 
         return landmark_view
 
-    def _transform_self_inplace(self, transform: Any) -> Any:
+    def _transform_self_inplace(
+        self, transform: Any
+    ) -> PointCloud | LabelledPointUndirectedGraph | PointDirectedGraph:
         self.points = transform(self.points)
         return self
 
@@ -1362,7 +1367,7 @@ class PointCloud(Shape):
         pc.points = pc.points[mask, :]
         return pc
 
-    def constrain_to_bounds(self, bounds: Any) -> PointCloud:
+    def constrain_to_bounds(self, bounds: Sequence[Any]) -> PointCloud:
         r"""
         Returns a copy of this PointCloud, constrained to lie exactly within
         the given bounds. Any points outside the bounds will be 'snapped'

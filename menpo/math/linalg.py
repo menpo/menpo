@@ -13,7 +13,9 @@ if TYPE_CHECKING:
     from menpo.base import Vectorizable
 
 
-def dot_inplace_left(a: NDArray[Any], b: Any, block_size: int = 1000) -> NDArray[Any]:
+def dot_inplace_left(
+    a: NDArray[Any], b: NDArray[Any], block_size: int = 1000
+) -> NDArray[Any]:
     r"""
     Inplace dot product for memory efficiency. It computes ``a * b = c``, where
     ``a`` will be replaced inplace with ``c``.
@@ -54,7 +56,9 @@ def dot_inplace_left(a: NDArray[Any], b: Any, block_size: int = 1000) -> NDArray
     return a[:, :n_small]
 
 
-def dot_inplace_right(a: Any, b: NDArray[Any], block_size: int = 1000) -> NDArray[Any]:
+def dot_inplace_right(
+    a: NDArray[Any], b: NDArray[Any], block_size: int = 1000
+) -> NDArray[Any]:
     r"""
     Inplace dot product for memory efficiency. It computes ``a * b = c`` where
     ``b`` will be replaced inplace with ``c``.
@@ -191,7 +195,7 @@ def as_matrix(
         return data
 
 
-def from_matrix(matrix: Any, template: Vectorizable) -> Any:
+def from_matrix(matrix: NDArray[Any], template: Vectorizable) -> Any:
     r"""
     Create a generator from a matrix given a template :map:`Vectorizable`
     objects as a template. The ``from_vector`` method will be used to

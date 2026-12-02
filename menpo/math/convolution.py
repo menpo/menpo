@@ -21,10 +21,12 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from numpy.typing import NDArray
 
 
-def __adjusted_meshgrid(shape: Any) -> Any:
+def __adjusted_meshgrid(shape: Sequence[Any]) -> tuple[Any, ...]:
     """
     Creates an adjusted meshgrid that accounts for odd image sizes. Linearly
     interpolates the values. This meshgrid assumes 'ij' indexing - which is
@@ -50,7 +52,9 @@ def __adjusted_meshgrid(shape: Any) -> Any:
     return np.meshgrid(*adjust_range, indexing="ij")
 
 
-def __frequency_butterworth_filter(shape: Any, cutoff: Any, order: Any) -> Any:
+def __frequency_butterworth_filter(
+    shape: Sequence[Any], cutoff: float, order: float
+) -> NDArray[Any]:
     r"""
     Builds an N-D butterworth filter
 

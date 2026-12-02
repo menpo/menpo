@@ -1,17 +1,15 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from menpo.landmark.labels.base import LabelledResult
-    from menpo.shape import PointCloud
-
 from collections import OrderedDict
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
 from .base import connectivity_from_array, labeller_func, validate_input
+
+if TYPE_CHECKING:
+    from menpo.landmark.labels.base import LabelledResult
+    from menpo.shape import PointCloud
 
 
 @labeller_func(group_label="car_streetscene_view_0_8")

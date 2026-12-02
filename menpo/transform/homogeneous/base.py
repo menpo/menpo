@@ -98,7 +98,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         self._set_h_matrix(h_matrix, copy=copy, skip_checks=skip_checks)
 
     @classmethod
-    def init_identity(cls, n_dims: int) -> Any:
+    def init_identity(cls, n_dims: int) -> Homogeneous:
         r"""
         Creates an identity matrix Homogeneous transform.
 
@@ -273,7 +273,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         # doesn't have to be a square homogeneous matrix...
         return self.h_matrix.shape[0] - 1
 
-    def _apply(self, x: Any, **kwargs: Any) -> Any:
+    def _apply(self, x: NDArray[Any], **kwargs: Any) -> NDArray[Any]:
         # convert to homogeneous
         h_x = np.hstack([x, np.ones([x.shape[0], 1])])
         # apply the transform
@@ -281,7 +281,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         # normalize and return
         return (h_y / h_y[:, -1][:, None])[:, :-1]
 
-    def _as_vector(self) -> Any:
+    def _as_vector(self) -> NDArray[Any]:
         return self.h_matrix.ravel()
 
     def _from_vector_inplace(self, vector: NDArray[Any]) -> None:
@@ -306,7 +306,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         """
         return Homogeneous
 
-    def compose_after_from_vector_inplace(self, vector: Any) -> None:
+    def compose_after_from_vector_inplace(self, vector: NDArray[Any]) -> None:
         self.compose_after_inplace(self.from_vector(vector))
 
     @property
@@ -317,7 +317,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         return Homogeneous
 
     # noinspection PyProtectedMember
-    def _compose_before(self, t: Any) -> Any:
+    def _compose_before(self, t: Any) -> Rotation | Similarity | Homogeneous:
         r"""
         Chains an Homogeneous family transform with another transform of the
         same family, producing a new transform that is the composition of
@@ -371,7 +371,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         return new_self
 
     # noinspection PyProtectedMember
-    def _compose_after(self, t: Any) -> Any:
+    def _compose_after(self, t: Any) -> Similarity | Affine | Homogeneous:
         r"""
         Chains an Homogeneous family transform with another transform of the
         same family, producing a new transform that is the composition of
@@ -450,7 +450,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         """
         return True
 
-    def pseudoinverse(self) -> Any:
+    def pseudoinverse(self) -> Similarity | Affine | Homogeneous:
         r"""
         The pseudoinverse of the transform - that is, the transform that
         results from swapping `source` and `target`, or more formally, negating
@@ -464,7 +464,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
             self._h_matrix_pseudoinverse(), copy=False, skip_checks=True
         )
 
-    def _h_matrix_pseudoinverse(self) -> Any:
+    def _h_matrix_pseudoinverse(self) -> NDArray[Any]:
         return np.linalg.inv(self.h_matrix)
 
 
@@ -473,3 +473,7 @@ from .similarity import Similarity
 
 if TYPE_CHECKING:
     from numpy.typing import NDArray
+
+    from menpo.transform.homogeneous.affine import Affine
+    from menpo.transform.homogeneous.rotation import Rotation
+    from menpo.transform.homogeneous.similarity import Similarity

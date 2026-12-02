@@ -6,6 +6,7 @@ if TYPE_CHECKING:
     from numpy.typing import NDArray
 
     from menpo.base import Vectorizable
+    from menpo.shape.pointcloud import PointCloud
 
 
 class VectorizableBackedModel(object):
@@ -212,7 +213,7 @@ class VectorizableBackedModel(object):
         """
         raise NotImplementedError()
 
-    def reconstruct(self, instance: Any) -> Any:
+    def reconstruct(self, instance: Any) -> PointCloud:
         """
         Projects a `instance` onto the linear space and rebuilds from the
         weights found.

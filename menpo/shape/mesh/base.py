@@ -14,6 +14,8 @@ from ..adjacency import mask_adjacency_array, reindex_adjacency_array
 from .normals import compute_face_normals, compute_vertex_normals
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from numpy.typing import NDArray
 
     from menpo.image.base import Image
@@ -130,7 +132,9 @@ def subsampled_grid_triangulation(
     return np.vstack([tri_down_left, tri_up_right]).astype(np.uint32)
 
 
-def _check_trilist(trilist: Any, n_points: Any) -> Any:
+def _check_trilist(
+    trilist: NDArray[Any] | Sequence[Any], n_points: float
+) -> NDArray[Any]:
     r"""
     Check that `trilist` is a triangle list of ``n_points`` points: an
     ``(M, 3)`` array of point indices that are integers from ``0`` to
@@ -375,7 +379,7 @@ class TriMesh(PointCloud):
             tm.points = tm.points[isolated_mask, :]
             return tm
 
-    def from_tri_mask(self, tri_mask: Any) -> TriMesh:
+    def from_tri_mask(self, tri_mask: NDArray[Any]) -> TriMesh:
         """
         A 1D boolean array with the same number of elements as the number of
         triangles in the TriMesh. This is then broadcast across the dimensions
@@ -399,7 +403,7 @@ class TriMesh(PointCloud):
         point_mask[np.unique(self.trilist[tri_mask].ravel())] = True
         return self.from_mask(point_mask)
 
-    def _isolated_mask(self, mask: Any) -> Any:
+    def _isolated_mask(self, mask: NDArray[Any]) -> NDArray[Any]:
         # Find the triangles we need to keep
         masked_adj = mask_adjacency_array(mask, self.trilist)
         # Find isolated vertices (vertices that don't exist in valid
@@ -506,7 +510,7 @@ class TriMesh(PointCloud):
         else:
             raise ValueError("tri_areas can only be calculated on a 2D or 3D mesh")
 
-    def mean_tri_area(self) -> Any:
+    def mean_tri_area(self) -> float:
         r"""The mean area of each triangle face in this :map:`TriMesh`.
 
         Returns
@@ -681,7 +685,7 @@ class TriMesh(PointCloud):
         """
         return np.linalg.norm(self.unique_edge_vectors(), axis=1)
 
-    def mean_edge_length(self, unique: bool = True) -> Any:
+    def mean_edge_length(self, unique: bool = True) -> float:
         r"""The mean length of each edge in this :map:`TriMesh`.
 
         Parameters

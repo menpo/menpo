@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from numpy.typing import NDArray
 
     from menpo.shape import PointCloud
+    from menpo.transform.rbf import R2LogRRBF
 
 
 # Note we inherit from Alignment first to get it's n_dims behavior
@@ -51,7 +52,7 @@ class ThinPlateSplines(Alignment, Transform, Invertible):
         self,
         source: PointCloud,
         target: PointCloud,
-        kernel: Any = None,
+        kernel: R2LogR2RBF | R2LogRRBF | None = None,
         min_singular_val: float = 1e-4,
     ) -> None:
         Alignment.__init__(self, source, target)
@@ -141,7 +142,7 @@ class ThinPlateSplines(Alignment, Transform, Invertible):
         """
         return False
 
-    def pseudoinverse(self) -> Any:
+    def pseudoinverse(self) -> ThinPlateSplines:
         r"""
         The pseudoinverse of the transform - that is, the transform that
         results from swapping `source` and `target`, or more formally, negating
