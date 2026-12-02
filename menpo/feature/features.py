@@ -3,7 +3,7 @@ from __future__ import annotations
 import itertools
 import warnings
 from collections.abc import Callable
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 import numpy as np
 
@@ -12,6 +12,7 @@ from .base import imgfeature, ndfeature
 if TYPE_CHECKING:
     from numpy.typing import NDArray
 
+    from menpo._typing import ScaleFunc
     from menpo.image.base import Image
 
 
@@ -406,7 +407,7 @@ def daisy(
 @imgfeature
 def normalize(
     img: Image,
-    scale_func: Callable[..., Any] | None = None,
+    scale_func: ScaleFunc | None = None,
     mode: str = "all",
     error_on_divide_by_zero: bool = True,
 ) -> Image:
@@ -455,10 +456,12 @@ def normalize(
 
     if mode == "all":
         centered_pixels = pixels - np.mean(pixels)
-        scale_factor = scale_func(centered_pixels)
+        scale_factor = cast("NDArray[Any]", scale_func(centered_pixels))
     elif mode == "per_channel":
         centered_pixels = pixels - np.mean(pixels, axis=1, keepdims=True)
-        scale_factor = scale_func(centered_pixels, axis=1).reshape([-1, 1])
+        scale_factor = cast(
+            "NDArray[Any]", scale_func(centered_pixels, axis=1)
+        ).reshape([-1, 1])
     else:
         raise ValueError(
             "Supported modes are {{'all', 'per_channel'}} - '{}' is not known".format(
