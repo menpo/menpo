@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+from io import BufferedIOBase
 from pathlib import Path
-from typing import Any, TypeAlias
+from typing import IO, Any, TypeAlias
 
 from menpo.shape import PointCloud
 
@@ -26,7 +27,11 @@ Exporter: TypeAlias = Callable[..., None]
 Importers: TypeAlias = Mapping[str, Importer]
 Exporters: TypeAlias = Mapping[str, Exporter]
 
+#: what an exporter writes to: a path, or an open binary file
+ExportTarget: TypeAlias = Path | str | IO[bytes] | BufferedIOBase
+
 __all__ = [
+    "ExportTarget",
     "Exporter",
     "Exporters",
     "Importer",

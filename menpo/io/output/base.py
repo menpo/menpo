@@ -12,9 +12,10 @@ from ..utils import _norm_path, _normalize_extension, _possible_extensions_from_
 from .extensions import image_types, landmark_types, pickle_types, video_types
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Mapping, Sequence
 
     from menpo.image.base import Image
+    from menpo.io.types import ExportTarget
     from menpo.shape.labelled import LabelledPointUndirectedGraph
     from menpo.shape.pointcloud import PointCloud
 
@@ -23,8 +24,8 @@ gzip_open = partial(gzip.open, compresslevel=3)
 
 
 def export_landmark_file(
-    landmarks_object: Any,
-    fp: Any,
+    landmarks_object: PointCloud | LabelledPointUndirectedGraph,
+    fp: ExportTarget,
     extension: str | None = None,
     overwrite: bool = False,
 ) -> None:
@@ -75,9 +76,8 @@ def export_landmark_file(
         landmarks_object.n_points
     except AttributeError:
         # unless this is LJSON, this is not correct.
-        fp_is_path = isinstance(fp, (str, Path))
         if (extension is not None and extension != ".ljson") or (
-            fp_is_path and Path(fp).suffix != ".ljson"
+            isinstance(fp, (str, Path)) and Path(fp).suffix != ".ljson"
         ):
             m1 = (
                 "Only the LJSON format supports multiple "
@@ -90,7 +90,10 @@ def export_landmark_file(
 
 
 def export_image(
-    image: Image, fp: Any, extension: str | None = None, overwrite: bool = False
+    image: Image,
+    fp: ExportTarget,
+    extension: str | None = None,
+    overwrite: bool = False,
 ) -> None:
     r"""
     Exports a given image. The ``fp`` argument can be either
@@ -132,7 +135,11 @@ def export_image(
 
 
 def export_video(
-    images: Any, file_path: Any, overwrite: bool = False, fps: int = 30, **kwargs: Any
+    images: Sequence[Image],
+    file_path: Path,
+    overwrite: bool = False,
+    fps: int = 30,
+    **kwargs: Any,
 ) -> None:
     r"""
     Exports a given list of images as a video. Ensure that all the images
@@ -175,15 +182,15 @@ def export_video(
     exporter_kwargs = {"fps": fps}
     exporter_kwargs.update(kwargs)
 
-    file_path = _enforce_only_paths_supported(file_path, "FFMPEG")
+    target = _enforce_only_paths_supported(file_path, "FFMPEG")
     _export_paths_only(
-        images, file_path, video_types, None, overwrite, exporter_kwargs=exporter_kwargs
+        images, target, video_types, None, overwrite, exporter_kwargs=exporter_kwargs
     )
 
 
 def export_pickle(
-    obj: Any,
-    fp: Any,
+    obj: object,
+    fp: ExportTarget,
     overwrite: bool = False,
     protocol: int = 2,
 ) -> None:
@@ -256,7 +263,7 @@ def export_pickle(
 
 
 def _extension_to_export_function(
-    extension: str | None, extensions_map: Any
+    extension: str | None, extensions_map: Mapping[str, Callable[..., Any]]
 ) -> Callable[..., Any]:
     r"""
     Simple function that wraps the extensions map indexing and raises
@@ -282,7 +289,7 @@ def _extension_to_export_function(
     """
     # This just ensures that a sensible, user friendly Exception is raised.
     try:
-        return extensions_map[extension]
+        return extensions_map[extension or ""]
     except KeyError:
         raise ValueError(
             "The output file extension ({}) provided is not "
@@ -384,7 +391,9 @@ def _parse_and_validate_extension(
     return known_extension
 
 
-def _enforce_only_paths_supported(file_path: Path, exporter_name: str) -> str | Path:
+def _enforce_only_paths_supported(
+    file_path: ExportTarget, exporter_name: str
+) -> str | Path:
     r"""
     If a given exporter only supports paths rather than open file handles
     or buffers then this function can be used to enforce that. If a file
@@ -491,7 +500,7 @@ def _validate_and_get_export_func(
 
 def _export_paths_only(
     obj: object,
-    file_path: Path,
+    file_path: Path | str,
     extensions_map: dict[str, Any],
     extension: str | None,
     overwrite: bool,
@@ -521,14 +530,14 @@ def _export_paths_only(
     if exporter_kwargs is None:
         exporter_kwargs = {}
     export_function = _validate_and_get_export_func(
-        file_path, extensions_map, extension, overwrite
+        Path(file_path), extensions_map, extension, overwrite
     )
     export_function(obj, file_path, **exporter_kwargs)
 
 
 def _export(
     obj: object,
-    fp: Any,
+    fp: ExportTarget,
     extensions_map: Mapping[str, Any],
     extension: str | None,
     overwrite: bool,
@@ -586,7 +595,7 @@ def _export(
             # Follow PIL like behaviour. Check the file handle extension
             # and check if matches the given extension
             export_function = _validate_and_get_export_func(
-                Path(fp.name), extensions_map, extension, overwrite
+                Path(getattr(fp, "name")), extensions_map, extension, overwrite
             )
         except AttributeError:
             # Just use the extension to get the export function
