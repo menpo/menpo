@@ -1,3 +1,7 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any, Self
+
 import numpy as np
 
 from menpo.base import Vectorizable, describe, doc_inherit, name_of_callable
@@ -6,6 +10,11 @@ from menpo.visualize import print_progress
 
 from .linear import MeanLinearVectorModel, _as_components, _read_only
 from .vectorizable import VectorizableBackedModel
+
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
+
+    from menpo.visualize.viewmatplotlib import MatplotlibRenderer
 
 
 class PCAVectorModel(MeanLinearVectorModel):
@@ -47,13 +56,13 @@ class PCAVectorModel(MeanLinearVectorModel):
 
     def __init__(
         self,
-        samples,
-        centre=True,
-        n_samples=None,
-        max_n_components=None,
-        inplace=True,
-        verbose=False,
-    ):
+        samples: Any,
+        centre: bool = True,
+        n_samples: int | None = None,
+        max_n_components: int | None = None,
+        inplace: bool = True,
+        verbose: Any = False,
+    ) -> None:
         # Generate data matrix
         data, self.n_samples = self._data_to_matrix(samples, n_samples, verbose)
 
@@ -71,8 +80,14 @@ class PCAVectorModel(MeanLinearVectorModel):
 
     @classmethod
     def init_from_covariance_matrix(
-        cls, C, mean, n_samples, centred=True, is_inverse=False, max_n_components=None
-    ):
+        cls,
+        C: Any,
+        mean: NDArray[Any],
+        n_samples: int,
+        centred: bool = True,
+        is_inverse: bool = False,
+        max_n_components: int | None = None,
+    ) -> Any:
         r"""
         Build the Principal Component Analysis (PCA) by eigenvalue
         decomposition of the provided covariance/scatter matrix. For details
@@ -117,8 +132,14 @@ class PCAVectorModel(MeanLinearVectorModel):
 
     @classmethod
     def init_from_components(
-        cls, components, eigenvalues, mean, n_samples, centred, max_n_components=None
-    ):
+        cls,
+        components: NDArray[Any],
+        eigenvalues: NDArray[Any],
+        mean: NDArray[Any],
+        n_samples: int,
+        centred: bool,
+        max_n_components: int | None = None,
+    ) -> Any:
         r"""
         Build the Principal Component Analysis (PCA) using the provided
         components (eigenvectors) and eigenvalues.
@@ -157,8 +178,13 @@ class PCAVectorModel(MeanLinearVectorModel):
         return model
 
     def _constructor_helper(
-        self, eigenvalues, eigenvectors, mean, centred, max_n_components
-    ):
+        self,
+        eigenvalues: Any,
+        eigenvectors: Any,
+        mean: Any,
+        centred: Any,
+        max_n_components: Any,
+    ) -> None:
         # if covariance is not centred, mean must be zeros.
         if centred:
             MeanLinearVectorModel.__init__(self, eigenvectors, mean)
@@ -172,7 +198,7 @@ class PCAVectorModel(MeanLinearVectorModel):
         if max_n_components is not None:
             self.trim_components_inplace(max_n_components)
 
-    def _data_to_matrix(self, data, n_samples, verbose=False):
+    def _data_to_matrix(self, data: Any, n_samples: Any, verbose: Any = False) -> Any:
         # data is an ndarray of (n_samples, n_features), or a list or LazyList
         # of vectors of (n_features,). The vectors are copied once, straight
         # into a matrix allocated up front, so that a LazyList is never held
@@ -213,14 +239,14 @@ class PCAVectorModel(MeanLinearVectorModel):
             matrix[i] = sample
         return matrix, n_samples
 
-    def __setstate__(self, state):
+    def __setstate__(self, state: Any) -> None:
         if "mean_vector" in state:
             state["_mean"] = state["mean_vector"]
             del state["mean_vector"]
 
         self.__dict__ = state
 
-    def _parse_n_components(self, value):
+    def _parse_n_components(self, value: Any) -> Any:
         # The number of components that `value` (an int, or the ratio of the
         # variance to keep as a float) asks for, from 1 to self.n_components
         # (more than there are means all of them). Raises ValueError if it can not
@@ -261,7 +287,7 @@ class PCAVectorModel(MeanLinearVectorModel):
             raise ValueError(err_str)
 
     @property
-    def components(self):
+    def components(self) -> NDArray[Any]:
         r"""
         Returns the active components of the model: a read-only view of the
         memory of the model, not a copy. It can not be written to (to change
@@ -273,7 +299,7 @@ class PCAVectorModel(MeanLinearVectorModel):
         return _read_only(self._components)
 
     @property
-    def eigenvalues(self):
+    def eigenvalues(self) -> NDArray[Any]:
         r"""
         Returns the eigenvalues associated with the active components of the
         model, i.e. the amount of variance captured by each active component,
@@ -285,7 +311,7 @@ class PCAVectorModel(MeanLinearVectorModel):
         """
         return _read_only(self._eigenvalues)
 
-    def whitened_components(self):
+    def whitened_components(self) -> NDArray[Any]:
         r"""
         Returns the active components of the model, whitened.
 
@@ -303,7 +329,7 @@ class PCAVectorModel(MeanLinearVectorModel):
             )
         )
 
-    def original_variance(self):
+    def original_variance(self) -> float:
         r"""
         Returns the total amount of variance captured by the original model,
         i.e. the amount of variance present on the original samples.
@@ -315,7 +341,7 @@ class PCAVectorModel(MeanLinearVectorModel):
         """
         return self._eigenvalues.sum() + self._trimmed_eigenvalues.sum()
 
-    def variance(self):
+    def variance(self) -> float:
         r"""
         Returns the total amount of variance retained by the active
         components.
@@ -325,9 +351,9 @@ class PCAVectorModel(MeanLinearVectorModel):
         variance : `float`
             Total variance captured by the active components.
         """
-        return self.eigenvalues.sum()
+        return float(self.eigenvalues.sum())
 
-    def _total_variance(self):
+    def _total_variance(self) -> float:
         r"""
         Returns the total amount of variance retained by all components
         (active and inactive). Useful when the model has been trimmed.
@@ -339,7 +365,7 @@ class PCAVectorModel(MeanLinearVectorModel):
         """
         return self._eigenvalues.sum()
 
-    def variance_ratio(self):
+    def variance_ratio(self) -> float:
         r"""
         Returns the ratio between the amount of variance retained by the
         active components and the total amount of variance present on the
@@ -353,7 +379,7 @@ class PCAVectorModel(MeanLinearVectorModel):
         """
         return self.variance() / self.original_variance()
 
-    def _total_variance_ratio(self):
+    def _total_variance_ratio(self) -> float:
         r"""
         Returns the ratio between the total amount of variance retained by
         all components (active and inactive) and the total amount of variance
@@ -366,7 +392,7 @@ class PCAVectorModel(MeanLinearVectorModel):
         """
         return self._total_variance() / self.original_variance()
 
-    def eigenvalues_ratio(self):
+    def eigenvalues_ratio(self) -> NDArray[Any]:
         r"""
         Returns the ratio between the variance captured by each active
         component and the total amount of variance present on the original
@@ -379,7 +405,7 @@ class PCAVectorModel(MeanLinearVectorModel):
         """
         return self.eigenvalues / self.original_variance()
 
-    def _total_eigenvalues_ratio(self):
+    def _total_eigenvalues_ratio(self) -> NDArray[Any]:
         r"""
         Returns the ratio between the variance captured by each active
         component and the total amount of variance present on the original
@@ -392,7 +418,7 @@ class PCAVectorModel(MeanLinearVectorModel):
         """
         return self._eigenvalues / self.original_variance()
 
-    def eigenvalues_cumulative_ratio(self):
+    def eigenvalues_cumulative_ratio(self) -> NDArray[Any]:
         r"""
         Returns the cumulative ratio between the variance captured by the
         active components and the total amount of variance present on the
@@ -405,7 +431,7 @@ class PCAVectorModel(MeanLinearVectorModel):
         """
         return np.cumsum(self.eigenvalues_ratio())
 
-    def _total_eigenvalues_cumulative_ratio(self):
+    def _total_eigenvalues_cumulative_ratio(self) -> NDArray[Any]:
         r"""
         Returns the cumulative ratio between the variance captured by the
         active components and the total amount of variance present on the
@@ -418,7 +444,7 @@ class PCAVectorModel(MeanLinearVectorModel):
         """
         return np.cumsum(self._total_eigenvalues_ratio())
 
-    def noise_variance(self):
+    def noise_variance(self) -> float:
         r"""
         Returns the average variance captured by the inactive components,
         i.e. the sample noise assumed in a Probabilistic PCA formulation.
@@ -434,7 +460,7 @@ class PCAVectorModel(MeanLinearVectorModel):
             return self._trimmed_eigenvalues.mean()
         return 0.0
 
-    def noise_variance_ratio(self):
+    def noise_variance_ratio(self) -> float:
         r"""
         Returns the ratio between the noise variance and the total amount of
         variance present on the original samples.
@@ -447,7 +473,7 @@ class PCAVectorModel(MeanLinearVectorModel):
         """
         return self.noise_variance() / self.original_variance()
 
-    def inverse_noise_variance(self):
+    def inverse_noise_variance(self) -> float:
         r"""
         Returns the inverse of the noise variance.
 
@@ -468,7 +494,9 @@ class PCAVectorModel(MeanLinearVectorModel):
             )
         return 1.0 / noise_variance
 
-    def component(self, index, with_mean=True, scale=1.0):
+    def component(
+        self, index: int, with_mean: bool = True, scale: float = 1.0
+    ) -> NDArray[Any]:
         r"""
         A particular component of the model, in vectorized form.
 
@@ -499,7 +527,9 @@ class PCAVectorModel(MeanLinearVectorModel):
         else:
             return self.components[index]
 
-    def instance_vectors(self, weights, normalized_weights=False):
+    def instance_vectors(
+        self, weights: Any, normalized_weights: bool = False
+    ) -> NDArray[Any]:
         """
         Creates new vectorized instances of the model using the first
         components in a particular weighting.
@@ -552,7 +582,9 @@ class PCAVectorModel(MeanLinearVectorModel):
             weights *= self.eigenvalues**0.5
         return self._instance_vectors_for_full_weights(weights)
 
-    def instance(self, weights, normalized_weights=False):
+    def instance(
+        self, weights: NDArray[Any] | list[Any], normalized_weights: bool = False
+    ) -> NDArray[Any]:
         r"""
         Creates a new vector instance of the model by weighting together the
         components.
@@ -580,7 +612,7 @@ class PCAVectorModel(MeanLinearVectorModel):
             weights[None, :], normalized_weights=normalized_weights
         ).flatten()
 
-    def trim_components(self, n_components):
+    def trim_components(self, n_components: Any) -> Self:
         r"""
         Returns a new model with only the first ``n_components`` components,
         leaving this model as it is. (To trim this model itself, use
@@ -645,7 +677,7 @@ class PCAVectorModel(MeanLinearVectorModel):
         )
         return new
 
-    def trim_components_inplace(self, n_components):
+    def trim_components_inplace(self, n_components: Any) -> None:
         r"""
         Permanently trims the components down to ``n_components``, in place,
         freeing up memory in the process: the components that are kept are
@@ -679,7 +711,7 @@ class PCAVectorModel(MeanLinearVectorModel):
             self._components = self._components[:n].copy()
             self._eigenvalues = self._eigenvalues[:n].copy()
 
-    def project_whitened(self, vector_instance):
+    def project_whitened(self, vector_instance: NDArray[Any]) -> NDArray[Any]:
         """
         Projects the `vector_instance` onto the whitened components,
         retrieving the whitened linear weightings.
@@ -697,7 +729,7 @@ class PCAVectorModel(MeanLinearVectorModel):
         whitened_components = self.whitened_components()
         return np.dot(vector_instance, whitened_components.T)
 
-    def orthonormalize_against_inplace(self, linear_model):
+    def orthonormalize_against_inplace(self, linear_model: Any) -> None:
         r"""
         Enforces that the union of this model's components and another are
         both mutually orthonormal.
@@ -743,8 +775,12 @@ class PCAVectorModel(MeanLinearVectorModel):
         )
 
     def increment_inplace(
-        self, data, n_samples=None, forgetting_factor=1.0, verbose=False
-    ):
+        self,
+        data: Any,
+        n_samples: int | None = None,
+        forgetting_factor: float = 1.0,
+        verbose: Any = False,
+    ) -> None:
         r"""
         Update the eigenvectors, eigenvalues and mean vector of this model,
         in place, by performing incremental PCA on the given samples.
@@ -793,28 +829,28 @@ class PCAVectorModel(MeanLinearVectorModel):
 
     def plot_eigenvalues(
         self,
-        figure_id=None,
-        new_figure=False,
-        render_lines=True,
-        line_colour="b",
-        line_style="-",
-        line_width=2,
-        render_markers=True,
-        marker_style="o",
-        marker_size=6,
-        marker_face_colour="b",
-        marker_edge_colour="k",
-        marker_edge_width=1.0,
-        render_axes=True,
-        axes_font_name="sans-serif",
-        axes_font_size=10,
-        axes_font_style="normal",
-        axes_font_weight="normal",
-        figure_size=(10, 6),
-        render_grid=True,
-        grid_line_style="--",
-        grid_line_width=0.5,
-    ):
+        figure_id: object | None = None,
+        new_figure: bool = False,
+        render_lines: bool = True,
+        line_colour: Any = "b",
+        line_style: str = "-",
+        line_width: float = 2,
+        render_markers: bool = True,
+        marker_style: Any = "o",
+        marker_size: int = 6,
+        marker_face_colour: Any = "b",
+        marker_edge_colour: Any = "k",
+        marker_edge_width: float = 1.0,
+        render_axes: bool = True,
+        axes_font_name: Any = "sans-serif",
+        axes_font_size: int = 10,
+        axes_font_style: str = "normal",
+        axes_font_weight: Any = "normal",
+        figure_size: tuple[float, float] | None = (10, 6),
+        render_grid: bool = True,
+        grid_line_style: str = "--",
+        grid_line_width: float = 0.5,
+    ) -> MatplotlibRenderer:
         r"""
         Plot of the eigenvalues.
 
@@ -949,28 +985,28 @@ class PCAVectorModel(MeanLinearVectorModel):
 
     def plot_eigenvalues_ratio(
         self,
-        figure_id=None,
-        new_figure=False,
-        render_lines=True,
-        line_colour="b",
-        line_style="-",
-        line_width=2,
-        render_markers=True,
-        marker_style="o",
-        marker_size=6,
-        marker_face_colour="b",
-        marker_edge_colour="k",
-        marker_edge_width=1.0,
-        render_axes=True,
-        axes_font_name="sans-serif",
-        axes_font_size=10,
-        axes_font_style="normal",
-        axes_font_weight="normal",
-        figure_size=(10, 6),
-        render_grid=True,
-        grid_line_style="--",
-        grid_line_width=0.5,
-    ):
+        figure_id: object | None = None,
+        new_figure: bool = False,
+        render_lines: bool = True,
+        line_colour: Any = "b",
+        line_style: str = "-",
+        line_width: float = 2,
+        render_markers: bool = True,
+        marker_style: Any = "o",
+        marker_size: int = 6,
+        marker_face_colour: Any = "b",
+        marker_edge_colour: Any = "k",
+        marker_edge_width: float = 1.0,
+        render_axes: bool = True,
+        axes_font_name: Any = "sans-serif",
+        axes_font_size: int = 10,
+        axes_font_style: str = "normal",
+        axes_font_weight: Any = "normal",
+        figure_size: Any = (10, 6),
+        render_grid: bool = True,
+        grid_line_style: str = "--",
+        grid_line_width: float = 0.5,
+    ) -> MatplotlibRenderer:
         r"""
         Plot of the variance ratio captured by the eigenvalues.
 
@@ -1105,28 +1141,28 @@ class PCAVectorModel(MeanLinearVectorModel):
 
     def plot_eigenvalues_cumulative_ratio(
         self,
-        figure_id=None,
-        new_figure=False,
-        render_lines=True,
-        line_colour="b",
-        line_style="-",
-        line_width=2,
-        render_markers=True,
-        marker_style="o",
-        marker_size=6,
-        marker_face_colour="b",
-        marker_edge_colour="k",
-        marker_edge_width=1.0,
-        render_axes=True,
-        axes_font_name="sans-serif",
-        axes_font_size=10,
-        axes_font_style="normal",
-        axes_font_weight="normal",
-        figure_size=(10, 6),
-        render_grid=True,
-        grid_line_style="--",
-        grid_line_width=0.5,
-    ):
+        figure_id: object | None = None,
+        new_figure: bool = False,
+        render_lines: bool = True,
+        line_colour: Any = "b",
+        line_style: str = "-",
+        line_width: float = 2,
+        render_markers: bool = True,
+        marker_style: Any = "o",
+        marker_size: int = 6,
+        marker_face_colour: Any = "b",
+        marker_edge_colour: Any = "k",
+        marker_edge_width: float = 1.0,
+        render_axes: bool = True,
+        axes_font_name: Any = "sans-serif",
+        axes_font_size: int = 10,
+        axes_font_style: str = "normal",
+        axes_font_weight: Any = "normal",
+        figure_size: Any = (10, 6),
+        render_grid: bool = True,
+        grid_line_style: str = "--",
+        grid_line_width: float = 0.5,
+    ) -> MatplotlibRenderer:
         r"""
         Plot of the cumulative variance ratio captured by the eigenvalues.
 
@@ -1259,7 +1295,7 @@ class PCAVectorModel(MeanLinearVectorModel):
             grid_line_width=grid_line_width,
         )
 
-    def _str_details(self):
+    def _str_details(self) -> Any:
         # the lines that follow the summary in str(): shared by PCAModel
         return [
             ("centred", self.centred),
@@ -1276,7 +1312,7 @@ class PCAVectorModel(MeanLinearVectorModel):
             ("components_shape", self.components.shape),
         ]
 
-    def __str__(self):
+    def __str__(self) -> str:
         return describe(
             self,
             {
@@ -1287,7 +1323,7 @@ class PCAVectorModel(MeanLinearVectorModel):
         )
 
 
-class PCAModel(VectorizableBackedModel, PCAVectorModel):
+class PCAModel(VectorizableBackedModel, PCAVectorModel):  # type: ignore[misc]  # the instance and vector models differ on purpose
     r"""
     A :map:`MeanLinearModel` where components are Principal Components
     and the components are vectorized instances.
@@ -1320,13 +1356,13 @@ class PCAModel(VectorizableBackedModel, PCAVectorModel):
 
     def __init__(
         self,
-        samples,
-        centre=True,
-        n_samples=None,
-        max_n_components=None,
-        inplace=True,
-        verbose=False,
-    ):
+        samples: Any,
+        centre: bool = True,
+        n_samples: int | None = None,
+        max_n_components: int | None = None,
+        inplace: bool = True,
+        verbose: bool = False,
+    ) -> None:
         # build a data matrix from all the samples
         data, template = as_matrix(
             samples, length=n_samples, return_template=True, verbose=verbose
@@ -1346,13 +1382,13 @@ class PCAModel(VectorizableBackedModel, PCAVectorModel):
     @classmethod
     def init_from_data_matrix(
         cls,
-        data,
-        template,
-        centre=True,
-        max_n_components=None,
-        inplace=True,
-        verbose=False,
-    ):
+        data: NDArray[Any],
+        template: Vectorizable,
+        centre: bool = True,
+        max_n_components: int | None = None,
+        inplace: bool = True,
+        verbose: bool = False,
+    ) -> Any:
         r"""
         Build the model from a data matrix that already exists, and a template
         instance that says what a row means. This is for data that arrives as
@@ -1416,8 +1452,14 @@ class PCAModel(VectorizableBackedModel, PCAVectorModel):
 
     @classmethod
     def init_from_covariance_matrix(
-        cls, C, mean, n_samples, centred=True, is_inverse=False, max_n_components=None
-    ):
+        cls,
+        C: Any,
+        mean: Vectorizable,  # type: ignore[override]  # PCAModel takes instances where the vector model takes arrays
+        n_samples: int,
+        centred: bool = True,
+        is_inverse: bool = False,
+        max_n_components: int | None = None,
+    ) -> Any:
         r"""
         Build the Principal Component Analysis (PCA) by eigenvalue
         decomposition of the provided covariance/scatter matrix. For details
@@ -1464,8 +1506,14 @@ class PCAModel(VectorizableBackedModel, PCAVectorModel):
 
     @classmethod
     def init_from_components(
-        cls, components, eigenvalues, mean, n_samples, centred, max_n_components=None
-    ):
+        cls,
+        components: NDArray[Any],
+        eigenvalues: NDArray[Any],
+        mean: Vectorizable,  # type: ignore[override]  # PCAModel takes instances where the vector model takes arrays
+        n_samples: int,
+        centred: bool,
+        max_n_components: int | None = None,
+    ) -> Any:
         r"""
         Build the Principal Component Analysis (PCA) using the provided
         components (eigenvectors) and eigenvalues.
@@ -1503,7 +1551,7 @@ class PCAModel(VectorizableBackedModel, PCAVectorModel):
         VectorizableBackedModel.__init__(self_model, mean)
         return self_model
 
-    def mean(self):
+    def mean(self) -> Any:
         r"""
         Return the mean of the model.
 
@@ -1512,7 +1560,7 @@ class PCAModel(VectorizableBackedModel, PCAVectorModel):
         return self.template_instance.from_vector(self._mean)
 
     @property
-    def mean_vector(self):
+    def mean_vector(self) -> NDArray[Any]:
         r"""
         Return the mean of the model as a 1D vector: a read-only view of the
         memory of the model, not a copy.
@@ -1522,36 +1570,38 @@ class PCAModel(VectorizableBackedModel, PCAVectorModel):
         return _read_only(self._mean)
 
     @doc_inherit(name="project_out")
-    def project_out_vector(self, instance_vector):
+    def project_out_vector(self, instance_vector: Any) -> Any:
         return PCAVectorModel.project_out(self, instance_vector)
 
     @doc_inherit(name="reconstruct")
-    def reconstruct_vector(self, instance_vector):
+    def reconstruct_vector(self, instance_vector: Any) -> Any:
         return PCAVectorModel.reconstruct(self, instance_vector)
 
     @doc_inherit(name="project")
-    def project_vector(self, instance_vector):
+    def project_vector(self, instance_vector: Any) -> Any:
         return PCAVectorModel.project(self, instance_vector)
 
     @doc_inherit(name="impute")
-    def impute_vector(self, instance_vector, mask):
+    def impute_vector(self, instance_vector: Any, mask: Any) -> Any:
         return PCAVectorModel.impute(self, instance_vector, mask)
 
     @doc_inherit(name="instance")
-    def instance_vector(self, weights, normalized_weights=False):
+    def instance_vector(self, weights: Any, normalized_weights: Any = False) -> Any:
         return PCAVectorModel.instance(
             self, weights, normalized_weights=normalized_weights
         )
 
     @doc_inherit(name="component")
-    def component_vector(self, index, with_mean=True, scale=1.0):
+    def component_vector(
+        self, index: Any, with_mean: Any = True, scale: Any = 1.0
+    ) -> Any:
         return PCAVectorModel.component(self, index, with_mean=with_mean, scale=scale)
 
     @doc_inherit(name="project_whitened")
-    def project_whitened_vector(self, vector_instance):
+    def project_whitened_vector(self, vector_instance: Any) -> Any:
         return PCAVectorModel.project_whitened(self, vector_instance)
 
-    def component(self, index, with_mean=True, scale=1.0):
+    def component(self, index: int, with_mean: bool = True, scale: float = 1.0) -> Any:
         r"""
         Return a particular component of the linear model.
 
@@ -1577,7 +1627,9 @@ class PCAModel(VectorizableBackedModel, PCAVectorModel):
             self.component_vector(index, with_mean=with_mean, scale=scale)
         )
 
-    def instance(self, weights, normalized_weights=False):
+    def instance(
+        self, weights: NDArray[Any] | list[Any], normalized_weights: bool = False
+    ) -> Any:
         """
         Creates a new instance of the model using the first ``len(weights)``
         components.
@@ -1604,7 +1656,7 @@ class PCAModel(VectorizableBackedModel, PCAVectorModel):
         v = self.instance_vector(weights, normalized_weights=normalized_weights)
         return self.template_instance.from_vector(v)
 
-    def project_whitened(self, instance):
+    def project_whitened(self, instance: Vectorizable) -> Any:  # type: ignore[override]  # PCAModel takes instances where the vector model takes arrays
         """
         Projects the `instance` onto the whitened components, retrieving the
         whitened linear weightings.
@@ -1622,8 +1674,12 @@ class PCAModel(VectorizableBackedModel, PCAVectorModel):
         return self.project_whitened_vector(instance.as_vector())
 
     def increment_inplace(
-        self, samples, n_samples=None, forgetting_factor=1.0, verbose=False
-    ):
+        self,
+        samples: list[Vectorizable],
+        n_samples: int | None = None,
+        forgetting_factor: float = 1.0,
+        verbose: Any = False,
+    ) -> None:
         r"""
         Update the eigenvectors, eigenvalues and mean vector of this model
         by performing incremental PCA on the given samples.
@@ -1659,7 +1715,7 @@ class PCAModel(VectorizableBackedModel, PCAVectorModel):
             verbose=verbose,
         )
 
-    def __str__(self):
+    def __str__(self) -> str:
         return describe(
             self,
             {

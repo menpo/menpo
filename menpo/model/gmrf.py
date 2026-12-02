@@ -1,4 +1,7 @@
+from __future__ import annotations
+
 from functools import partial
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from scipy.sparse import bsr_matrix
@@ -8,8 +11,15 @@ from menpo.math import as_matrix
 from menpo.shape import UndirectedGraph
 from menpo.visualize import bytes_str, print_dynamic, print_progress
 
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
 
-def _covariance_matrix_inverse(cov_mat, n_components):
+    from menpo.base import Vectorizable
+    from menpo.model.pca import PCAModel, PCAVectorModel
+    from menpo.shape.graph import DirectedGraph, Tree
+
+
+def _covariance_matrix_inverse(cov_mat: Any, n_components: Any) -> Any:
     if n_components is None:
         return np.linalg.inv(cov_mat)
     else:
@@ -24,17 +34,17 @@ def _covariance_matrix_inverse(cov_mat, n_components):
 
 
 def _create_sparse_precision(
-    X,
-    graph,
-    n_features,
-    n_features_per_vertex,
-    mode="concatenation",
-    dtype=np.float32,
-    n_components=None,
-    bias=0,
-    return_covariances=False,
-    verbose=False,
-):
+    X: Any,
+    graph: Any,
+    n_features: Any,
+    n_features_per_vertex: Any,
+    mode: Any = "concatenation",
+    dtype: Any = np.float32,
+    n_components: Any = None,
+    bias: Any = 0,
+    return_covariances: Any = False,
+    verbose: Any = False,
+) -> Any:
     # check mode argument
     if mode not in ["concatenation", "subtraction"]:
         raise ValueError(
@@ -175,17 +185,17 @@ def _create_sparse_precision(
 
 
 def _create_dense_precision(
-    X,
-    graph,
-    n_features,
-    n_features_per_vertex,
-    mode="concatenation",
-    dtype=np.float32,
-    n_components=None,
-    bias=0,
-    return_covariances=False,
-    verbose=False,
-):
+    X: Any,
+    graph: Any,
+    n_features: Any,
+    n_features_per_vertex: Any,
+    mode: Any = "concatenation",
+    dtype: Any = np.float32,
+    n_components: Any = None,
+    bias: Any = 0,
+    return_covariances: Any = False,
+    verbose: Any = False,
+) -> Any:
     # check mode argument
     if mode not in ["concatenation", "subtraction"]:
         raise ValueError(
@@ -282,16 +292,16 @@ def _create_dense_precision(
 
 
 def _create_sparse_diagonal_precision(
-    X,
-    graph,
-    n_features,
-    n_features_per_vertex,
-    dtype=np.float32,
-    n_components=None,
-    bias=0,
-    return_covariances=False,
-    verbose=False,
-):
+    X: Any,
+    graph: Any,
+    n_features: Any,
+    n_features_per_vertex: Any,
+    dtype: Any = np.float32,
+    n_components: Any = None,
+    bias: Any = 0,
+    return_covariances: Any = False,
+    verbose: Any = False,
+) -> Any:
     # initialize covariances matrix
     all_blocks = np.zeros(
         (graph.n_vertices, n_features_per_vertex, n_features_per_vertex), dtype=dtype
@@ -367,16 +377,16 @@ def _create_sparse_diagonal_precision(
 
 
 def _create_dense_diagonal_precision(
-    X,
-    graph,
-    n_features,
-    n_features_per_vertex,
-    dtype=np.float32,
-    n_components=None,
-    bias=0,
-    return_covariances=False,
-    verbose=False,
-):
+    X: Any,
+    graph: Any,
+    n_features: Any,
+    n_features_per_vertex: Any,
+    dtype: Any = np.float32,
+    n_components: Any = None,
+    bias: Any = 0,
+    return_covariances: Any = False,
+    verbose: Any = False,
+) -> Any:
     # Initialize precision
     precision = np.zeros((n_features, n_features), dtype=dtype)
     if return_covariances:
@@ -425,19 +435,19 @@ def _create_dense_diagonal_precision(
 
 
 def _increment_sparse_precision(
-    X,
-    mean_vector,
-    covariances,
-    n,
-    graph,
-    n_features,
-    n_features_per_vertex,
-    mode="concatenation",
-    dtype=np.float32,
-    n_components=None,
-    bias=0,
-    verbose=False,
-):
+    X: Any,
+    mean_vector: Any,
+    covariances: Any,
+    n: Any,
+    graph: Any,
+    n_features: Any,
+    n_features_per_vertex: Any,
+    mode: Any = "concatenation",
+    dtype: Any = np.float32,
+    n_components: Any = None,
+    bias: Any = 0,
+    verbose: Any = False,
+) -> Any:
     # check mode argument
     if mode not in ["concatenation", "subtraction"]:
         raise ValueError(
@@ -563,19 +573,19 @@ def _increment_sparse_precision(
 
 
 def _increment_dense_precision(
-    X,
-    mean_vector,
-    covariances,
-    n,
-    graph,
-    n_features,
-    n_features_per_vertex,
-    mode="concatenation",
-    dtype=np.float32,
-    n_components=None,
-    bias=0,
-    verbose=False,
-):
+    X: Any,
+    mean_vector: Any,
+    covariances: Any,
+    n: Any,
+    graph: Any,
+    n_features: Any,
+    n_features_per_vertex: Any,
+    mode: Any = "concatenation",
+    dtype: Any = np.float32,
+    n_components: Any = None,
+    bias: Any = 0,
+    verbose: Any = False,
+) -> Any:
     # check mode argument
     if mode not in ["concatenation", "subtraction"]:
         raise ValueError(
@@ -661,18 +671,18 @@ def _increment_dense_precision(
 
 
 def _increment_sparse_diagonal_precision(
-    X,
-    mean_vector,
-    covariances,
-    n,
-    graph,
-    n_features,
-    n_features_per_vertex,
-    dtype=np.float32,
-    n_components=None,
-    bias=0,
-    verbose=False,
-):
+    X: Any,
+    mean_vector: Any,
+    covariances: Any,
+    n: Any,
+    graph: Any,
+    n_features: Any,
+    n_features_per_vertex: Any,
+    dtype: Any = np.float32,
+    n_components: Any = None,
+    bias: Any = 0,
+    verbose: Any = False,
+) -> Any:
     # initialize covariances matrix
     all_blocks = np.zeros(
         (graph.n_vertices, n_features_per_vertex, n_features_per_vertex), dtype=dtype
@@ -740,18 +750,18 @@ def _increment_sparse_diagonal_precision(
 
 
 def _increment_dense_diagonal_precision(
-    X,
-    mean_vector,
-    covariances,
-    n,
-    graph,
-    n_features,
-    n_features_per_vertex,
-    dtype=np.float32,
-    n_components=None,
-    bias=0,
-    verbose=False,
-):
+    X: Any,
+    mean_vector: Any,
+    covariances: Any,
+    n: Any,
+    graph: Any,
+    n_features: Any,
+    n_features_per_vertex: Any,
+    dtype: Any = np.float32,
+    n_components: Any = None,
+    bias: Any = 0,
+    verbose: Any = False,
+) -> Any:
     # Initialize precision
     precision = np.zeros((n_features, n_features), dtype=dtype)
 
@@ -793,7 +803,7 @@ def _increment_dense_diagonal_precision(
     return precision, covariances
 
 
-def _increment_multivariate_gaussian_mean(X, m, n):
+def _increment_multivariate_gaussian_mean(X: Any, m: Any, n: Any) -> Any:
     # Get new number of samples
     new_n = X.shape[0]
 
@@ -806,7 +816,9 @@ def _increment_multivariate_gaussian_mean(X, m, n):
     return (n * m + np.sum(X, axis=0)) / (n + new_n)
 
 
-def _increment_multivariate_gaussian_cov(X, m, S, n, bias=0):
+def _increment_multivariate_gaussian_cov(
+    X: Any, m: Any, S: Any, n: Any, bias: Any = 0
+) -> Any:
     # Get new number of samples
     new_n = X.shape[0]
 
@@ -929,17 +941,17 @@ class GMRFVectorModel(object):
 
     def __init__(
         self,
-        samples,
-        graph,
-        n_samples=None,
-        mode="concatenation",
-        n_components=None,
-        dtype=np.float64,
-        sparse=True,
-        bias=0,
-        incremental=False,
-        verbose=False,
-    ):
+        samples: Any,
+        graph: UndirectedGraph | DirectedGraph | Tree,
+        n_samples: int | None = None,
+        mode: str = "concatenation",
+        n_components: int | None = None,
+        dtype: Any = np.float64,
+        sparse: bool = True,
+        bias: int = 0,
+        incremental: bool = False,
+        verbose: bool = False,
+    ) -> None:
         # Generate data matrix
         # (n_samples, n_features)
         data, self.n_samples = self._data_to_matrix(samples, n_samples)
@@ -1001,7 +1013,7 @@ class GMRFVectorModel(object):
                 verbose=verbose,
             )
 
-    def _data_to_matrix(self, data, n_samples):
+    def _data_to_matrix(self, data: Any, n_samples: Any) -> Any:
         # build a data matrix from all the samples
         if n_samples is None:
             n_samples = len(data)
@@ -1012,7 +1024,7 @@ class GMRFVectorModel(object):
             data = np.array(data)[:n_samples]
         return data, n_samples
 
-    def mean(self):
+    def mean(self) -> Any:
         r"""
         Return the mean of the model. For this model, returns the same result
         as ``mean_vector``.
@@ -1021,7 +1033,9 @@ class GMRFVectorModel(object):
         """
         return self.mean_vector
 
-    def increment_inplace(self, samples, n_samples=None, verbose=False):
+    def increment_inplace(
+        self, samples: Any, n_samples: int | None = None, verbose: bool = False
+    ) -> None:
         r"""
         Update the mean and precision matrix of the GMRF, in place, by updating
         the distributions of all the edges.
@@ -1049,7 +1063,7 @@ class GMRFVectorModel(object):
         # Increment the model
         self._increment(data=data, verbose=verbose)
 
-    def _increment(self, data, verbose):
+    def _increment(self, data: Any, verbose: Any) -> None:
         # Empty memory
         self.precision = 0
 
@@ -1088,7 +1102,12 @@ class GMRFVectorModel(object):
         )
         self.n_samples += data.shape[0]
 
-    def mahalanobis_distance(self, samples, subtract_mean=True, square_root=False):
+    def mahalanobis_distance(
+        self,
+        samples: NDArray[Any],
+        subtract_mean: bool = True,
+        square_root: bool = False,
+    ) -> Any:
         r"""
         Compute the mahalanobis distance given a sample :math:`\mathbf{x}` or an
         array of samples :math:`\mathbf{X}`, i.e.
@@ -1114,7 +1133,9 @@ class GMRFVectorModel(object):
             samples=samples, subtract_mean=subtract_mean, square_root=square_root
         )
 
-    def _mahalanobis_distance(self, samples, subtract_mean, square_root):
+    def _mahalanobis_distance(
+        self, samples: Any, subtract_mean: Any, square_root: Any
+    ) -> Any:
         # we assume that samples is an ndarray of n_samples x n_features
 
         # create data matrix
@@ -1142,7 +1163,9 @@ class GMRFVectorModel(object):
         else:
             return d
 
-    def principal_components_analysis(self, max_n_components=None):
+    def principal_components_analysis(
+        self, max_n_components: int | None = None
+    ) -> PCAVectorModel:
         r"""
         Returns a :map:`PCAVectorModel` with the Principal Components.
 
@@ -1172,7 +1195,7 @@ class GMRFVectorModel(object):
         )
 
     @property
-    def _str_title(self):
+    def _str_title(self) -> str:
         r"""
         Returns a string containing the name of the model.
 
@@ -1183,7 +1206,7 @@ class GMRFVectorModel(object):
             tmp = "an"
         return "GMRF model on {} {}".format(tmp, self.graph)
 
-    def __str__(self):
+    def __str__(self) -> str:
         return describe(
             self,
             {
@@ -1294,17 +1317,17 @@ class GMRFModel(GMRFVectorModel):
 
     def __init__(
         self,
-        samples,
-        graph,
-        mode="concatenation",
-        n_components=None,
-        dtype=np.float64,
-        sparse=True,
-        n_samples=None,
-        bias=0,
-        incremental=False,
-        verbose=False,
-    ):
+        samples: Any,
+        graph: UndirectedGraph | DirectedGraph | Tree,
+        mode: str = "concatenation",
+        n_components: int | None = None,
+        dtype: Any = np.float64,
+        sparse: bool = True,
+        n_samples: int | None = None,
+        bias: int = 0,
+        incremental: bool = False,
+        verbose: bool = False,
+    ) -> None:
         # Build a data matrix from all the samples
         data, self.template_instance = as_matrix(
             samples, length=n_samples, return_template=True, verbose=verbose
@@ -1325,7 +1348,7 @@ class GMRFModel(GMRFVectorModel):
             verbose=verbose,
         )
 
-    def mean(self):
+    def mean(self) -> Any:
         r"""
         Return the mean of the model.
 
@@ -1333,7 +1356,9 @@ class GMRFModel(GMRFVectorModel):
         """
         return self.template_instance.from_vector(self.mean_vector)
 
-    def increment_inplace(self, samples, n_samples=None, verbose=False):
+    def increment_inplace(
+        self, samples: Any, n_samples: int | None = None, verbose: bool = False
+    ) -> None:
         r"""
         Update the mean and precision matrix of the GMRF, in place, by updating
         the distributions of all the edges.
@@ -1360,7 +1385,12 @@ class GMRFModel(GMRFVectorModel):
         # Increment the model
         self._increment(data=data, verbose=verbose)
 
-    def mahalanobis_distance(self, samples, subtract_mean=True, square_root=False):
+    def mahalanobis_distance(
+        self,
+        samples: Vectorizable | list[Vectorizable],  # type: ignore[override]  # PCAModel takes instances where the vector model takes arrays
+        subtract_mean: bool = True,
+        square_root: bool = False,
+    ) -> Any:
         r"""
         Compute the mahalanobis distance given a sample :math:`\mathbf{x}` or an
         array of samples :math:`\mathbf{X}`, i.e.
@@ -1380,16 +1410,16 @@ class GMRFModel(GMRFVectorModel):
             If ``False``, the mahalanobis distance gets squared.
         """
         if isinstance(samples, list):
-            samples = as_matrix(
-                samples, length=None, return_template=False, verbose=False
-            )
+            data = as_matrix(samples, length=None, return_template=False, verbose=False)
         else:
-            samples = samples.as_vector()[..., None].T
+            data = samples.as_vector()[..., None].T
         return self._mahalanobis_distance(
-            samples=samples, subtract_mean=subtract_mean, square_root=square_root
+            samples=data, subtract_mean=subtract_mean, square_root=square_root
         )
 
-    def principal_components_analysis(self, max_n_components=None):
+    def principal_components_analysis(
+        self, max_n_components: int | None = None
+    ) -> PCAModel:
         r"""
         Returns a :map:`PCAModel` with the Principal Components.
 
