@@ -35,12 +35,10 @@ def grid_tcoords(shape):
     # is an image the same size as the input grid. The meshgrid is made in
     # an ordering that attempts to reduce the amount of copying required but
     # places the texture coordinates in the correct arrangement.
-    tcoords = np.meshgrid(
+    grid = np.meshgrid(
         np.linspace(0, 1, num=shape[1]), np.linspace(1, 0, num=shape[0]), indexing="xy"
     )
-    tcoords = np.stack(tcoords, axis=2).reshape([-1, 2])
-    tcoords = np.require(tcoords, requirements=["C"])
-    return tcoords
+    return np.require(np.stack(grid, axis=2).reshape([-1, 2]), requirements=["C"])
 
 
 def trilist_to_adjacency_array(trilist):

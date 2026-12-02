@@ -312,10 +312,10 @@ def video_infos_ffmpeg(filepath):
         )
 
     # Get the duration in seconds and convert size to ints
-    time = time.groupdict()
-    hours = float(time["hours"])
-    minutes = float(time["minutes"])
-    seconds = float(time["seconds"])
+    duration_parts = time.groupdict()
+    hours = float(duration_parts["hours"])
+    minutes = float(duration_parts["minutes"])
+    seconds = float(duration_parts["seconds"])
     duration = 60 * 60 * hours + 60 * minutes + seconds
 
     fps = round(float(video_info["fps"]))

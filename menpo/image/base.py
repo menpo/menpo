@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import Iterable, Optional
 from warnings import warn
 
@@ -266,6 +267,9 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
     ValueError
         If the pixel array is malformed
     """
+
+    #: where the image was imported from: set by the importers, not by the constructor
+    path: Path
 
     def __init__(self, image_data, copy=True):
         super(Image, self).__init__()
