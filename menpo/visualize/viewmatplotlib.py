@@ -8,6 +8,8 @@ from menpo.visualize.base import Renderer
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+    from pathlib import Path
+    from typing import IO
 
     from matplotlib.artist import Artist
     from matplotlib.axes import Axes
@@ -86,7 +88,7 @@ class MatplotlibRenderer(Renderer):
 
     def save_figure(
         self,
-        filename: Any,
+        filename: Path | str | IO[bytes],
         format: str = "png",
         dpi: int | None = None,
         face_colour: Colours = "w",
@@ -373,7 +375,9 @@ def _set_grid_options(
         plt.grid(False)
 
 
-def _sorted_limits(limits: Any, inverted: bool = False) -> tuple[float, float]:
+def _sorted_limits(
+    limits: float | Sequence[float] | NDArray[Any], inverted: bool = False
+) -> tuple[float, float]:
     low, high = (float(v) for v in np.sort(limits))
     return (high, low) if inverted else (low, high)
 
@@ -1332,7 +1336,7 @@ def sample_colours_from_colourmap(
 
 
 def _check_colours_list(
-    render_flag: bool, colours_list: Any, n_objects: int, error_str: str
+    render_flag: bool, colours_list: object, n_objects: int, error_str: str
 ) -> list[Any]:
     if render_flag:
         if colours_list is None:

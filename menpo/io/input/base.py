@@ -8,7 +8,7 @@ from collections import OrderedDict
 from collections.abc import Callable
 from functools import partial
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal, overload
+from typing import TYPE_CHECKING, Any, Literal, cast, overload
 
 from menpo.base import (
     LazyList,
@@ -104,7 +104,7 @@ def _import_builtin_asset(
     landmark_types: dict[str, Any],
     asset_name: str,
     **kwargs: Any,
-) -> Any:
+) -> object:
     r"""Single builtin asset (landmark or image) importer.
 
     Imports the relevant builtin asset from the ``./data`` directory that
@@ -389,13 +389,16 @@ def import_image(
     """
     normalize = _parse_deprecated_normalise(normalise, normalize)
     kwargs = {"normalize": normalize}
-    return _import(
-        filepath,
-        image_types,
-        landmark_ext_map=image_landmark_types,
-        landmark_resolver=landmark_resolver,
-        landmark_attach_func=_import_object_attach_landmarks,
-        importer_kwargs=kwargs,
+    return cast(
+        "Image",
+        _import(
+            filepath,
+            image_types,
+            landmark_ext_map=image_landmark_types,
+            landmark_resolver=landmark_resolver,
+            landmark_attach_func=_import_object_attach_landmarks,
+            importer_kwargs=kwargs,
+        ),
     )
 
 
@@ -482,13 +485,16 @@ def import_video(
             )
         )
 
-    return _import(
-        filepath,
-        video_importer_methods[importer_method],
-        landmark_ext_map=image_landmark_types,
-        landmark_resolver=landmark_resolver,
-        landmark_attach_func=_import_lazylist_attach_landmarks,
-        importer_kwargs=kwargs,
+    return cast(
+        "LazyList[Any]",
+        _import(
+            filepath,
+            video_importer_methods[importer_method],
+            landmark_ext_map=image_landmark_types,
+            landmark_resolver=landmark_resolver,
+            landmark_attach_func=_import_lazylist_attach_landmarks,
+            importer_kwargs=kwargs,
+        ),
     )
 
 
@@ -529,7 +535,9 @@ def import_landmark_file(
         OR
         :map:`PointCloud` or subclass if ``group == None``
     """
-    lmark_dict = _import(filepath, image_landmark_types, asset=asset)
+    lmark_dict = cast(
+        "dict[str, PointCloud]", _import(filepath, image_landmark_types, asset=asset)
+    )
     if group:
         return lmark_dict[group]
     else:
@@ -1118,7 +1126,7 @@ def _import_lazylist_attach_landmarks(
                 partial(landmark_resolver, x.path, i) for i in range(len(x))
             ]
 
-            def wrap_landmarks(lm_resolver: Callable[[], Any], obj: Any) -> None:
+            def wrap_landmarks(lm_resolver: Callable[[], Any], obj: Image) -> Image:
                 lm_dict = lm_resolver()
                 if lm_dict is not None:
                     for group_name, lm_obj in lm_dict.items():
@@ -1140,7 +1148,7 @@ def _import(
     landmark_attach_func: Callable[..., None] | None = None,
     asset: object | None = None,
     importer_kwargs: dict[str, Any] | None = None,
-) -> Any:
+) -> object:
     r"""
     Finds an importer for the filepath passed in and then calls it with the
     filepath and optionally an asset, returning either a list of assets or a
