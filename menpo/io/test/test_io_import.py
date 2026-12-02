@@ -984,3 +984,14 @@ def test_gif_is_not_an_image_type_but_is_a_video_type():
     from menpo.io.input.extensions import ffmpeg_video_types, image_types
 
     assert ".gif" not in image_types and ".gif" in ffmpeg_video_types
+
+
+def test_builtin_asset_names_match_the_data_directory():
+    from typing import get_args
+
+    from menpo.io.input.base import _ImageAssetName, _LandmarkAssetName
+
+    declared = set(get_args(_ImageAssetName)) | set(get_args(_LandmarkAssetName))
+    assert declared == set(mio.ls_builtin_assets())
+    for name in declared:
+        assert hasattr(mio.import_builtin_asset, name.replace(".", "_"))

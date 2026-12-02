@@ -106,12 +106,11 @@ def imgfeature(
     wrapped: Callable[Concatenate[Image, P], Image],
 ) -> Callable[Concatenate[ImageOrArray, P], ImageOrArray]:
     @wraps(wrapped)
-    def wrapper(image: Any, *args: P.args, **kwargs: P.kwargs) -> Any:
+    def wrapper(image: ImageOrArray, *args: P.args, **kwargs: P.kwargs) -> ImageOrArray:
         if isinstance(image, np.ndarray):
             # ndarray supplied to Image feature - build a
             # temp image for it and just return the pixels
-            image = Image(image, copy=False)
-            return wrapped(image, *args, **kwargs).pixels
+            return wrapped(Image(image, copy=False), *args, **kwargs).pixels
         else:
             return wrapped(image, *args, **kwargs)
 
@@ -122,7 +121,7 @@ def ndfeature(
     wrapped: Callable[Concatenate[NDArray[Any], P], NDArray[Any]],
 ) -> Callable[Concatenate[ImageOrArray, P], ImageOrArray]:
     @wraps(wrapped)
-    def wrapper(image: Any, *args: P.args, **kwargs: P.kwargs) -> Any:
+    def wrapper(image: ImageOrArray, *args: P.args, **kwargs: P.kwargs) -> ImageOrArray:
         if not isinstance(image, np.ndarray):
             # Image supplied to ndarray feature -
             # extract pixels and go
@@ -138,7 +137,7 @@ def winitfeature(
     wrapped: Callable[Concatenate[NDArray[Any], P], tuple[NDArray[Any], Any]],
 ) -> Callable[Concatenate[ImageOrArray, P], ImageOrArray]:
     @wraps(wrapped)
-    def wrapper(image: Any, *args: P.args, **kwargs: P.kwargs) -> Any:
+    def wrapper(image: ImageOrArray, *args: P.args, **kwargs: P.kwargs) -> ImageOrArray:
         if not isinstance(image, np.ndarray):
             # Image supplied to ndarray feature -
             # extract pixels and go

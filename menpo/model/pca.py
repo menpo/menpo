@@ -1606,7 +1606,7 @@ class PCAModel(VectorizableBackedModel, PCAVectorModel):  # type: ignore[misc]  
 
     @doc_inherit(name="instance")
     def instance_vector(
-        self, weights: NDArray[Any], normalized_weights: bool = False
+        self, weights: NDArray[Any] | list[Any], normalized_weights: bool = False
     ) -> NDArray[Any]:
         return PCAVectorModel.instance(
             self, weights, normalized_weights=normalized_weights

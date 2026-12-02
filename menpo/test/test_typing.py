@@ -2,12 +2,13 @@
 when the tests run), so a change that loosens a type to `Any` or narrows it wrongly fails the lint job."""
 
 from collections.abc import Iterator
-from typing import assert_type
+from typing import Any, assert_type
 
 import numpy as np
 
 from menpo.base import LazyList
 from menpo.image import Image, MaskedImage
+from menpo.io.types import LandmarkGroups
 from menpo.shape import PointCloud
 from menpo.transform.base import Transform
 
@@ -98,3 +99,22 @@ def test_predefined_graphs_have_the_type_of_their_class() -> None:
     assert_type(star_graph(pc, 0, graph_cls=Tree), Tree)
     assert_type(complete_graph(pc), PointUndirectedGraph)
     assert_type(chain_graph(pc, closed=True), PointDirectedGraph)
+
+
+def test_builtin_assets_are_typed_by_kind() -> None:
+    import menpo.io as mio
+
+    assert_type(mio.import_builtin_asset("lenna.png"), Image)
+    assert_type(mio.import_builtin_asset.lenna_png(), Image)
+    assert_type(mio.import_builtin_asset("takeo.pts"), LandmarkGroups)
+    assert_type(mio.import_builtin_asset.takeo_pts(), LandmarkGroups)
+
+
+def test_doc_inherit_keeps_the_signature_of_the_method() -> None:
+    from menpo.model import PCAModel
+
+    model = PCAModel([PointCloud(np.random.rand(4, 2)) for _ in range(3)])
+    assert_type(
+        model.project_vector(np.zeros(8)), np.ndarray[tuple[Any, ...], np.dtype[Any]]
+    )
+    assert model.project_vector.__doc__ is not None
