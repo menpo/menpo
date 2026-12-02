@@ -1296,8 +1296,8 @@ def sample_colours_from_colourmap(n_colours: Any, colour_map: Any) -> Any:
 
 
 def _check_colours_list(
-    render_flag: bool, colours_list: Any, n_objects: Any, error_str: Any
-) -> Any:
+    render_flag: bool, colours_list: Any, n_objects: int, error_str: str
+) -> list[Any]:
     if render_flag:
         if colours_list is None:
             # sample colours from jet colour map
@@ -1315,8 +1315,8 @@ def _check_colours_list(
 
 
 def _check_render_flag(
-    render_flag: bool | Sequence[bool], n_objects: Any, error_str: Any
-) -> Any:
+    render_flag: bool | Sequence[bool], n_objects: int, error_str: str
+) -> list[bool]:
     if isinstance(render_flag, bool):
         render_flag = [render_flag] * n_objects
     elif isinstance(render_flag, list):
