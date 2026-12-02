@@ -51,7 +51,7 @@ class VectorizableBackedModel(object):
         """
         raise NotImplementedError()
 
-    def component(self, index: int) -> Any:
+    def component(self, index: int) -> Vectorizable:
         r"""
         A particular component of the model.
 
@@ -90,7 +90,7 @@ class VectorizableBackedModel(object):
         """
         raise NotImplementedError()
 
-    def instance(self, weights: NDArray[Any] | list[Any]) -> Any:
+    def instance(self, weights: NDArray[Any] | list[Any]) -> Vectorizable:
         """
         Creates a new instance of the model using the first ``len(weights)``
         components.
@@ -168,7 +168,7 @@ class VectorizableBackedModel(object):
         """
         raise NotImplementedError()
 
-    def impute(self, instance: Vectorizable, mask: Any) -> Any:
+    def impute(self, instance: Vectorizable, mask: Any) -> Vectorizable:
         """
         Imputes the missing features of `instance`, which holds only the
         features that are available (see :meth:`impute_vector`).
@@ -254,7 +254,7 @@ class VectorizableBackedModel(object):
         """
         raise NotImplementedError()
 
-    def project_out(self, instance: Any) -> Any:
+    def project_out(self, instance: Any) -> Vectorizable:
         """
         Returns a version of `instance` where all the basis of the model
         have been projected out.

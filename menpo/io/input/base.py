@@ -255,7 +255,7 @@ def merge_all_dicts(dicts: list[Any]) -> dict[str, Any]:
     return new_dict
 
 
-def same_name(path: Path, paths_callable: Any = landmark_file_paths) -> Any:
+def same_name(path: Path, paths_callable: Any = landmark_file_paths) -> dict[str, Any]:
     r"""
     Default image landmark resolver. Returns all landmarks found to have
     the same stem as the asset.
@@ -270,7 +270,7 @@ def same_name(path: Path, paths_callable: Any = landmark_file_paths) -> Any:
 
 def same_name_video(
     path: Path, frame_number: float, paths_callable: Any = landmark_file_paths
-) -> Any:
+) -> dict[str, Any]:
     r"""
     Default video landmark resolver. Returns all landmarks found to have
     the same stem as the asset.
@@ -283,7 +283,7 @@ def same_name_video(
     return merge_all_dicts(lmarks)
 
 
-def resolve_from_paths(names_to_path: Any) -> Any:
+def resolve_from_paths(names_to_path: Any) -> dict[str, Any]:
     r"""Landmark Resolver
 
     Helper function for landmark resolvers which functions similarly to the

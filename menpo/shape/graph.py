@@ -194,7 +194,7 @@ class Graph(object):
         edges: NDArray[Any] | list[Any] | None,
         n_vertices: int,
         skip_checks: bool = False,
-    ) -> Any:
+    ) -> Self:
         r"""
         Initialize graph from edges array.
 
@@ -802,7 +802,7 @@ class UndirectedGraph(Graph):
         edges: NDArray[Any] | list[Any] | None,
         n_vertices: int,
         skip_checks: bool = False,
-    ) -> Any:
+    ) -> Self:
         r"""
         Initialize graph from edges array.
 
@@ -1284,7 +1284,7 @@ class Tree(DirectedGraph):
         root_vertex: int,
         copy: bool = True,
         skip_checks: bool = False,
-    ) -> Any:
+    ) -> Self:
         r"""
         Construct a :map:`Tree` from edges array.
 
@@ -1676,7 +1676,7 @@ class PointGraph(Graph, PointCloud):
         edges: NDArray[Any] | list[Any] | None,
         copy: bool = True,
         skip_checks: bool = False,
-    ) -> Any:
+    ) -> Self:
         r"""
         Construct a PointGraph from edges array.
 

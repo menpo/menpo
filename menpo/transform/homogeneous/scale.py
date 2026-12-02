@@ -14,7 +14,9 @@ if TYPE_CHECKING:
     from menpo.shape.pointcloud import PointCloud
 
 
-def Scale(scale_factor: Any, n_dims: int | None = None) -> Any:
+def Scale(
+    scale_factor: Any, n_dims: int | None = None
+) -> UniformScale | NonUniformScale:
     r"""
     Factory function for producing Scale transforms. Zero scale factors are not
     permitted.

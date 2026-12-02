@@ -32,7 +32,7 @@ ASFPath = namedtuple(
 )
 
 
-def asf_importer(filepath: Path, asset: Any = None, **kwargs: Any) -> Any:
+def asf_importer(filepath: Path, asset: Any = None, **kwargs: Any) -> dict[str, Any]:
     r"""
     Importer for the ASF file format.
 
@@ -190,7 +190,7 @@ def pts_importer(
     return {"PTS": PointCloud(points, copy=False)}
 
 
-def lm2_importer(filepath: Path, **kwargs: Any) -> Any:
+def lm2_importer(filepath: Path, **kwargs: Any) -> dict[str, Any]:
     r"""
     Importer for the LM2 file format from the bosphorus dataset. This is a 2D
     landmark type and so it is assumed it only applies to images.
@@ -362,7 +362,7 @@ def _parse_ljson_v2(lms_dict: dict[str, Any]) -> dict[str, Any]:
     return {"LJSON": lmarks}
 
 
-def _parse_ljson_v3(lms_dict: Any) -> Any:
+def _parse_ljson_v3(lms_dict: Any) -> dict[str, Any]:
     all_lms: dict[str, Any] = {}
     for key, lms_dict_group in lms_dict["groups"].items():
         points = _ljson_parse_null_values(lms_dict_group["landmarks"]["points"])

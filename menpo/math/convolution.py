@@ -89,7 +89,9 @@ def __frequency_butterworth_filter(
 
 
 # TODO: merge the 2D and 3D versions if possible
-def log_gabor(image: NDArray[Any], **kwargs: Any) -> NDArray[Any]:
+def log_gabor(
+    image: NDArray[Any], **kwargs: Any
+) -> tuple[NDArray[Any], NDArray[Any], NDArray[Any]]:
     r"""
     Creates a log-gabor filter bank, including smoothing the images via a
     low-pass filter at the edges.
@@ -217,7 +219,7 @@ def __log_gabor_3d(
     center_sigma: Any = 0.65,
     d_theta_sigma: Any = 1.5,
     d_phi_sigma: Any = 1.5,
-) -> Any:
+) -> tuple[NDArray[Any], NDArray[Any], NDArray[Any]]:
     # Pre-compute sigma values
     theta_sigma = np.pi / num_theta_orientations / d_theta_sigma
     phi_sigma = (2 * np.pi) / num_phi_orientations / d_phi_sigma
@@ -329,7 +331,7 @@ def __log_gabor_2d(
     scaling_constant: Any = 2,
     center_sigma: Any = 0.65,
     d_phi_sigma: Any = 1.3,
-) -> Any:
+) -> tuple[NDArray[Any], NDArray[Any], NDArray[Any]]:
     # Allocate space for return structures
     bandpass = np.empty([num_scales, image.shape[0], image.shape[1]], dtype=complex)
     log_gabor = np.empty([num_scales, image.shape[0], image.shape[1]])

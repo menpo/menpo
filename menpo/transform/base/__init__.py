@@ -197,7 +197,7 @@ class Transform(Copyable):
         except AttributeError:
             return self._apply_batched(x, batch_size, **kwargs)
 
-    def _apply_batched(self, x: Any, batch_size: Any, **kwargs: Any) -> Any:
+    def _apply_batched(self, x: Any, batch_size: Any, **kwargs: Any) -> NDArray[Any]:
         if batch_size is None:
             return self._apply(x, **kwargs)
         else:

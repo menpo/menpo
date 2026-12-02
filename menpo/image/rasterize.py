@@ -70,7 +70,7 @@ def _rasterize_matplotlib(
     marker_face_colour: Any = "b",
     marker_edge_colour: Any = "b",
     marker_edge_width: Any = 1,
-) -> Any:
+) -> Image:
     import matplotlib.pyplot as plt
 
     # TODO: Since upgrading to Matplotlib 2.0 it seems that the rendering acts
@@ -119,7 +119,7 @@ def _rasterize_matplotlib(
         return Image.init_from_channels_at_back(pixels)
 
 
-def _parse_colour(x: Any) -> Any:
+def _parse_colour(x: Any) -> tuple[int, ...]:
     if isinstance(x, str):
         from matplotlib.colors import ColorConverter
 
@@ -146,7 +146,7 @@ def _rasterize_pillow(
     marker_face_colour: Any = "b",
     marker_edge_colour: Any = "b",
     marker_edge_width: Any = 1,
-) -> Any:
+) -> Image:
     from PIL import ImageDraw
 
     if image.n_channels not in {1, 3}:
