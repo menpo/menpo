@@ -1,10 +1,12 @@
 """What the type checker is told about the public API: mypy checks the `assert_type` calls (they do nothing
 when the tests run), so a change that loosens a type to `Any` or narrows it wrongly fails the lint job."""
 
+from collections.abc import Iterator
 from typing import assert_type
 
 import numpy as np
 
+from menpo.base import LazyList
 from menpo.image import Image, MaskedImage
 from menpo.shape import PointCloud
 from menpo.transform.base import Transform
@@ -53,3 +55,26 @@ def test_a_landmark_resolver_of_your_own_can_be_annotated() -> None:
     assert image_resolver(Path("x")) is None
     image = mio.import_image(mio.data_path_to("lenna.png"), landmark_resolver=resolver)
     assert image.n_landmark_groups == 0
+
+
+def test_flags_decide_what_the_importers_and_labellers_give() -> None:
+    import menpo.io as mio
+    from menpo.landmark import face_ibug_68_to_face_ibug_68
+    from menpo.math.linalg import as_matrix
+
+    paths = mio.data_dir_path()
+    images = mio.import_images(paths / "lenna.*", max_images=1)
+    assert_type(images, LazyList[Image])
+    generated = mio.import_images(paths / "lenna.*", as_generator=True)
+    assert_type(generated, Iterator[Image])
+    assert len(images) == 1 and len(list(generated)) == 1
+
+    face = PointCloud(np.random.rand(68, 2))
+    assert_type(face_ibug_68_to_face_ibug_68(face), PointCloud)
+    labelled, mapping = face_ibug_68_to_face_ibug_68(face, return_mapping=True)
+    assert_type(labelled, PointCloud)
+    assert "jaw" in mapping
+
+    matrix = as_matrix([face, face])
+    assert matrix.shape == (2, 136)
+    assert as_matrix([face], return_template=True)[1] is not None

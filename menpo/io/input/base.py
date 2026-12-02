@@ -8,7 +8,7 @@ from collections import OrderedDict
 from collections.abc import Callable
 from functools import partial
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal, overload
 
 from menpo.base import (
     LazyList,
@@ -27,12 +27,13 @@ from .extensions import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping, Sequence
+    from collections.abc import Iterable, Iterator, Mapping, Sequence
 
     from menpo.image.base import Image
     from menpo.image.boolean import BooleanImage
     from menpo.image.masked import MaskedImage
     from menpo.io.types import ImageLandmarkResolver, VideoLandmarkResolver
+    from menpo.shape import PointCloud
 
 
 # TODO: Remove once deprecated
@@ -486,6 +487,14 @@ def import_video(
     )
 
 
+@overload
+def import_landmark_file(
+    filepath: Path | str, group: str, asset: Any = None
+) -> PointCloud: ...
+@overload
+def import_landmark_file(
+    filepath: Path | str, group: None = None, asset: Any = None
+) -> dict[str, PointCloud]: ...
 def import_landmark_file(
     filepath: Path | str, group: str | None = None, asset: Any = None
 ) -> Any:
@@ -545,8 +554,36 @@ def import_pickle(filepath: Path | str, **kwargs: Any) -> object:
     return _import(filepath, pickle_types, importer_kwargs=kwargs)
 
 
+@overload
 def import_pickles(
-    pattern: str,
+    pattern: str | Path,
+    max_pickles: int | None = None,
+    shuffle: bool = False,
+    as_generator: Literal[False] = False,
+    verbose: bool = False,
+    **kwargs: Any,
+) -> LazyList[Any]: ...
+@overload
+def import_pickles(
+    pattern: str | Path,
+    max_pickles: int | None = None,
+    shuffle: bool = False,
+    *,
+    as_generator: Literal[True],
+    verbose: bool = False,
+    **kwargs: Any,
+) -> Iterator[Any]: ...
+@overload
+def import_pickles(
+    pattern: str | Path,
+    max_pickles: int | None = None,
+    shuffle: bool = False,
+    as_generator: bool = False,
+    verbose: bool = False,
+    **kwargs: Any,
+) -> LazyList[Any] | Iterator[Any]: ...
+def import_pickles(
+    pattern: str | Path,
     max_pickles: int | None = None,
     shuffle: bool = False,
     as_generator: bool = False,
@@ -610,8 +647,42 @@ def import_pickles(
     )
 
 
+@overload
 def import_images(
-    pattern: str,
+    pattern: str | Path,
+    max_images: float | None = None,
+    shuffle: bool = False,
+    landmark_resolver: ImageLandmarkResolver | None = same_name,
+    normalize: bool | None = None,
+    normalise: bool | None = None,
+    as_generator: Literal[False] = False,
+    verbose: bool = False,
+) -> LazyList[Image]: ...
+@overload
+def import_images(
+    pattern: str | Path,
+    max_images: float | None = None,
+    shuffle: bool = False,
+    landmark_resolver: ImageLandmarkResolver | None = same_name,
+    normalize: bool | None = None,
+    normalise: bool | None = None,
+    *,
+    as_generator: Literal[True],
+    verbose: bool = False,
+) -> Iterator[Image]: ...
+@overload
+def import_images(
+    pattern: str | Path,
+    max_images: float | None = None,
+    shuffle: bool = False,
+    landmark_resolver: ImageLandmarkResolver | None = same_name,
+    normalize: bool | None = None,
+    normalise: bool | None = None,
+    as_generator: bool = False,
+    verbose: bool = False,
+) -> LazyList[Image] | Iterator[Image]: ...
+def import_images(
+    pattern: str | Path,
     max_images: float | None = None,
     shuffle: bool = False,
     landmark_resolver: ImageLandmarkResolver | None = same_name,
@@ -707,8 +778,48 @@ def import_images(
     )
 
 
+@overload
 def import_videos(
-    pattern: str,
+    pattern: str | Path,
+    max_videos: int | None = None,
+    shuffle: bool = False,
+    landmark_resolver: VideoLandmarkResolver | None = same_name_video,
+    normalize: bool | None = None,
+    normalise: bool | None = None,
+    importer_method: str = "ffmpeg",
+    exact_frame_count: bool = True,
+    as_generator: Literal[False] = False,
+    verbose: bool = False,
+) -> LazyList[LazyList[Image]]: ...
+@overload
+def import_videos(
+    pattern: str | Path,
+    max_videos: int | None = None,
+    shuffle: bool = False,
+    landmark_resolver: VideoLandmarkResolver | None = same_name_video,
+    normalize: bool | None = None,
+    normalise: bool | None = None,
+    importer_method: str = "ffmpeg",
+    exact_frame_count: bool = True,
+    *,
+    as_generator: Literal[True],
+    verbose: bool = False,
+) -> Iterator[LazyList[Image]]: ...
+@overload
+def import_videos(
+    pattern: str | Path,
+    max_videos: int | None = None,
+    shuffle: bool = False,
+    landmark_resolver: VideoLandmarkResolver | None = same_name_video,
+    normalize: bool | None = None,
+    normalise: bool | None = None,
+    importer_method: str = "ffmpeg",
+    exact_frame_count: bool = True,
+    as_generator: bool = False,
+    verbose: bool = False,
+) -> LazyList[LazyList[Image]] | Iterator[LazyList[Image]]: ...
+def import_videos(
+    pattern: str | Path,
     max_videos: int | None = None,
     shuffle: bool = False,
     landmark_resolver: VideoLandmarkResolver | None = same_name_video,
@@ -833,8 +944,33 @@ def import_videos(
     )
 
 
+@overload
 def import_landmark_files(
-    pattern: str,
+    pattern: str | Path,
+    max_landmarks: int | None = None,
+    shuffle: bool = False,
+    as_generator: Literal[False] = False,
+    verbose: bool = False,
+) -> LazyList[dict[str, PointCloud]]: ...
+@overload
+def import_landmark_files(
+    pattern: str | Path,
+    max_landmarks: int | None = None,
+    shuffle: bool = False,
+    *,
+    as_generator: Literal[True],
+    verbose: bool = False,
+) -> Iterator[dict[str, PointCloud]]: ...
+@overload
+def import_landmark_files(
+    pattern: str | Path,
+    max_landmarks: int | None = None,
+    shuffle: bool = False,
+    as_generator: bool = False,
+    verbose: bool = False,
+) -> LazyList[dict[str, PointCloud]] | Iterator[dict[str, PointCloud]]: ...
+def import_landmark_files(
+    pattern: str | Path,
     max_landmarks: int | None = None,
     shuffle: bool = False,
     as_generator: bool = False,

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from itertools import islice
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal, overload
 
 import numpy as np
 
@@ -100,6 +100,28 @@ def dot_inplace_right(
     return b[:n_small]
 
 
+@overload
+def as_matrix(
+    vectorizables: Any,
+    length: int | None = None,
+    return_template: Literal[False] = False,
+    verbose: bool = False,
+) -> NDArray[Any]: ...
+@overload
+def as_matrix(
+    vectorizables: Any,
+    length: int | None = None,
+    *,
+    return_template: Literal[True],
+    verbose: bool = False,
+) -> tuple[NDArray[Any], Vectorizable]: ...
+@overload
+def as_matrix(
+    vectorizables: Any,
+    length: int | None = None,
+    return_template: bool = False,
+    verbose: bool = False,
+) -> NDArray[Any] | tuple[NDArray[Any], Vectorizable]: ...
 def as_matrix(
     vectorizables: Any,
     length: int | None = None,
