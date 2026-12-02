@@ -124,9 +124,9 @@ is not. ``copy()`` and ``from_vector()`` return ``Self`` (a ``PointCloud`` copie
 ``return_transform`` are overloaded (an image, or an image and a transform, `#913`_), and so are the other flags that
 change what a function returns (``as_generator`` of the ``import_*`` functions, ``return_mapping`` of the labellers,
 ``return_template`` of ``as_matrix``, ``group`` of ``import_landmark_file``); ``Transform.apply`` gives back what it is given.
-``menpo.io.ImageLandmarkResolver`` and ``VideoLandmarkResolver`` are the types of the ``landmark_resolver`` hook. Outside the
-viewers 89% of the parameters and 92% of the return types are typed; the rest, and the options of the viewers, are still
-``Any``. ``scipy-stubs`` is a development dependency, so ``mypy`` sees scipy. Along the way:
+``menpo.io.ImageLandmarkResolver`` and ``VideoLandmarkResolver`` are the types of the ``landmark_resolver`` hook. The options
+of the viewers have types in ``menpo.visualize.types`` (`#916`_). 91% of the parameters and 88% of the return types
+are typed; the rest are still ``Any``. ``scipy-stubs`` is a development dependency, so ``mypy`` sees scipy. Along the way:
 ``Landmarkable.n_dims`` is a property in the base class too, ``LandmarkManager.n_dims`` is ``None`` with no
 groups, and ``Affine.from_vector`` with a wrong number of parameters raises its ``ValueError`` (`#912`_).
 
@@ -158,6 +158,7 @@ Github Pull Requests
 - `#912`_ Fix three argument slips the type checker found (@patricksnape)
 - `#913`_ Narrow the Any annotations outside the viewers (@patricksnape)
 - `#915`_ BooleanImage and MaskedImage take the arguments of Image (@patricksnape)
+- `#916`_ Type the options of the viewers (@patricksnape)
 
 .. _#886: https://github.com/menpo/menpo/pull/886
 .. _#887: https://github.com/menpo/menpo/pull/887
@@ -185,6 +186,7 @@ Github Pull Requests
 .. _#912: https://github.com/menpo/menpo/pull/912
 .. _#913: https://github.com/menpo/menpo/pull/913
 .. _#915: https://github.com/menpo/menpo/pull/915
+.. _#916: https://github.com/menpo/menpo/pull/916
 
 0.12.1 (2026/11/19)
 -------------------
