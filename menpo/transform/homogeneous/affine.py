@@ -274,7 +274,7 @@ class Affine(Homogeneous):
         self._set_h_matrix(h_matrix, copy=False, skip_checks=True)
 
     @property
-    def composes_inplace_with(self) -> Any:
+    def composes_inplace_with(self) -> type | tuple[type, ...]:
         r"""
         :class:`Affine` can swallow composition with any other :class:`Affine`.
         """

@@ -9,7 +9,7 @@ from collections.abc import Callable, Iterable, Mapping
 from functools import partial, wraps
 from itertools import chain
 from pathlib import Path, PurePath
-from typing import TYPE_CHECKING, Any, Self, TypeVar, cast
+from typing import TYPE_CHECKING, Any, Self, SupportsIndex, TypeVar, cast, overload
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -657,6 +657,10 @@ class LazyList(collections_abc.Sequence[T], Copyable):
     def __init__(self, callables: list[Callable[[], T]]) -> None:
         self._callables = callables
 
+    @overload
+    def __getitem__(self, slice_: SupportsIndex) -> T: ...
+    @overload
+    def __getitem__(self, slice_: slice | Iterable[Any]) -> LazyList[T]: ...
     def __getitem__(self, slice_: Any) -> Any:
         # note that we have to check for iterable *before* __index__ as ndarray
         # has both (but we expect the iteration behavior when slicing)

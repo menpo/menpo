@@ -533,7 +533,7 @@ class Rotation(DiscreteAffine, Similarity):
             )
 
     @property
-    def composes_inplace_with(self) -> Any:
+    def composes_inplace_with(self) -> type | tuple[type, ...]:
         r"""
         :class:`Rotation` can swallow composition with any other
         :class:`Rotation`.
