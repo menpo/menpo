@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from functools import partial
-from typing import TYPE_CHECKING, Any, NoReturn
+from typing import TYPE_CHECKING, Any, Literal, NoReturn, Self, overload
 from warnings import warn
 
 import numpy as np
@@ -485,7 +485,41 @@ class BooleanImage(Image):
         return Image.sample(self, points_to_sample, order=0, mode=mode, cval=cval)
 
     # noinspection PyMethodOverriding
-    def warp_to_mask(  # type: ignore[override]  # differs from the base class on purpose
+    @overload  # type: ignore[override]  # differs from the base class on purpose
+    def warp_to_mask(
+        self,
+        template_mask: BooleanImage,
+        transform: Transform,
+        warp_landmarks: bool = True,
+        mode: str = "constant",
+        cval: float = False,
+        batch_size: int | None = None,
+        return_transform: Literal[False] = False,
+    ) -> Self: ...
+    @overload
+    def warp_to_mask(
+        self,
+        template_mask: BooleanImage,
+        transform: Transform,
+        warp_landmarks: bool = True,
+        mode: str = "constant",
+        cval: float = False,
+        batch_size: int | None = None,
+        *,
+        return_transform: Literal[True],
+    ) -> tuple[Self, Transform]: ...
+    @overload
+    def warp_to_mask(
+        self,
+        template_mask: BooleanImage,
+        transform: Transform,
+        warp_landmarks: bool = True,
+        mode: str = "constant",
+        cval: float = False,
+        batch_size: int | None = None,
+        return_transform: bool = False,
+    ) -> Self | tuple[Self, Transform]: ...
+    def warp_to_mask(
         self,
         template_mask: BooleanImage,
         transform: Transform,
@@ -553,7 +587,44 @@ class BooleanImage(Image):
         )
 
     # noinspection PyMethodOverriding
-    def warp_to_shape(  # type: ignore[override]  # differs from the base class on purpose
+    @overload  # type: ignore[override]  # differs from the base class on purpose
+    def warp_to_shape(
+        self,
+        template_shape: tuple[Any, ...] | NDArray[Any],
+        transform: Transform,
+        warp_landmarks: bool = True,
+        mode: str = "constant",
+        cval: float = False,
+        order: Any = None,
+        batch_size: int | None = None,
+        return_transform: Literal[False] = False,
+    ) -> Self: ...
+    @overload
+    def warp_to_shape(
+        self,
+        template_shape: tuple[Any, ...] | NDArray[Any],
+        transform: Transform,
+        warp_landmarks: bool = True,
+        mode: str = "constant",
+        cval: float = False,
+        order: Any = None,
+        batch_size: int | None = None,
+        *,
+        return_transform: Literal[True],
+    ) -> tuple[Self, Transform]: ...
+    @overload
+    def warp_to_shape(
+        self,
+        template_shape: tuple[Any, ...] | NDArray[Any],
+        transform: Transform,
+        warp_landmarks: bool = True,
+        mode: str = "constant",
+        cval: float = False,
+        order: Any = None,
+        batch_size: int | None = None,
+        return_transform: bool = False,
+    ) -> Self | tuple[Self, Transform]: ...
+    def warp_to_shape(
         self,
         template_shape: tuple[Any, ...] | NDArray[Any],
         transform: Transform,

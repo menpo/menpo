@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Iterable, Optional, Self
+from typing import TYPE_CHECKING, Any, Iterable, Literal, Optional, Self, overload
 from warnings import warn
 
 import numpy as np
@@ -406,6 +406,43 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             )
         return cls(channels_to_front(pixels))
 
+    @overload
+    @classmethod
+    def init_from_pointcloud(
+        cls,
+        pointcloud: PointCloud,
+        group: str | None = None,
+        boundary: float = 0,
+        n_channels: int = 1,
+        fill: int = 0,
+        dtype: Any = float,
+        return_transform: Literal[False] = False,
+    ) -> Self: ...
+    @overload
+    @classmethod
+    def init_from_pointcloud(
+        cls,
+        pointcloud: PointCloud,
+        group: str | None = None,
+        boundary: float = 0,
+        n_channels: int = 1,
+        fill: int = 0,
+        dtype: Any = float,
+        *,
+        return_transform: Literal[True],
+    ) -> tuple[Self, Transform]: ...
+    @overload
+    @classmethod
+    def init_from_pointcloud(
+        cls,
+        pointcloud: PointCloud,
+        group: str | None = None,
+        boundary: float = 0,
+        n_channels: int = 1,
+        fill: int = 0,
+        dtype: Any = float,
+        return_transform: bool = False,
+    ) -> Self | tuple[Self, Transform]: ...
     @classmethod
     def init_from_pointcloud(
         cls,
@@ -1259,6 +1296,31 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             figure_size,
         )
 
+    @overload
+    def crop(
+        self,
+        min_indices: NDArray[Any],
+        max_indices: NDArray[Any],
+        constrain_to_boundary: bool = False,
+        return_transform: Literal[False] = False,
+    ) -> Self: ...
+    @overload
+    def crop(
+        self,
+        min_indices: NDArray[Any],
+        max_indices: NDArray[Any],
+        constrain_to_boundary: bool = False,
+        *,
+        return_transform: Literal[True],
+    ) -> tuple[Self, Transform]: ...
+    @overload
+    def crop(
+        self,
+        min_indices: NDArray[Any],
+        max_indices: NDArray[Any],
+        constrain_to_boundary: bool = False,
+        return_transform: bool = False,
+    ) -> Self | tuple[Self, Transform]: ...
     def crop(
         self,
         min_indices: NDArray[Any],
@@ -1329,6 +1391,31 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             return_transform=return_transform,
         )
 
+    @overload
+    def crop_to_pointcloud(
+        self,
+        pointcloud: PointCloud,
+        boundary: int = 0,
+        constrain_to_boundary: bool = True,
+        return_transform: Literal[False] = False,
+    ) -> Self: ...
+    @overload
+    def crop_to_pointcloud(
+        self,
+        pointcloud: PointCloud,
+        boundary: int = 0,
+        constrain_to_boundary: bool = True,
+        *,
+        return_transform: Literal[True],
+    ) -> tuple[Self, Transform]: ...
+    @overload
+    def crop_to_pointcloud(
+        self,
+        pointcloud: PointCloud,
+        boundary: int = 0,
+        constrain_to_boundary: bool = True,
+        return_transform: bool = False,
+    ) -> Self | tuple[Self, Transform]: ...
     def crop_to_pointcloud(
         self,
         pointcloud: PointCloud,
@@ -1376,6 +1463,31 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             return_transform=return_transform,
         )
 
+    @overload
+    def crop_to_landmarks(
+        self,
+        group: str | None = None,
+        boundary: int = 0,
+        constrain_to_boundary: bool = True,
+        return_transform: Literal[False] = False,
+    ) -> Self: ...
+    @overload
+    def crop_to_landmarks(
+        self,
+        group: str | None = None,
+        boundary: int = 0,
+        constrain_to_boundary: bool = True,
+        *,
+        return_transform: Literal[True],
+    ) -> tuple[Self, Transform]: ...
+    @overload
+    def crop_to_landmarks(
+        self,
+        group: str | None = None,
+        boundary: int = 0,
+        constrain_to_boundary: bool = True,
+        return_transform: bool = False,
+    ) -> Self | tuple[Self, Transform]: ...
     def crop_to_landmarks(
         self,
         group: str | None = None,
@@ -1424,6 +1536,34 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             return_transform=return_transform,
         )
 
+    @overload
+    def crop_to_pointcloud_proportion(
+        self,
+        pointcloud: PointCloud,
+        boundary_proportion: float,
+        minimum: bool = True,
+        constrain_to_boundary: bool = True,
+        return_transform: Literal[False] = False,
+    ) -> Self: ...
+    @overload
+    def crop_to_pointcloud_proportion(
+        self,
+        pointcloud: PointCloud,
+        boundary_proportion: float,
+        minimum: bool = True,
+        constrain_to_boundary: bool = True,
+        *,
+        return_transform: Literal[True],
+    ) -> tuple[Self, Transform]: ...
+    @overload
+    def crop_to_pointcloud_proportion(
+        self,
+        pointcloud: PointCloud,
+        boundary_proportion: float,
+        minimum: bool = True,
+        constrain_to_boundary: bool = True,
+        return_transform: bool = False,
+    ) -> Self | tuple[Self, Transform]: ...
     def crop_to_pointcloud_proportion(
         self,
         pointcloud: PointCloud,
@@ -1483,6 +1623,34 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             return_transform=return_transform,
         )
 
+    @overload
+    def crop_to_landmarks_proportion(
+        self,
+        boundary_proportion: float,
+        group: str | None = None,
+        minimum: bool = True,
+        constrain_to_boundary: bool = True,
+        return_transform: Literal[False] = False,
+    ) -> Self: ...
+    @overload
+    def crop_to_landmarks_proportion(
+        self,
+        boundary_proportion: float,
+        group: str | None = None,
+        minimum: bool = True,
+        constrain_to_boundary: bool = True,
+        *,
+        return_transform: Literal[True],
+    ) -> tuple[Self, Transform]: ...
+    @overload
+    def crop_to_landmarks_proportion(
+        self,
+        boundary_proportion: float,
+        group: str | None = None,
+        minimum: bool = True,
+        constrain_to_boundary: bool = True,
+        return_transform: bool = False,
+    ) -> Self | tuple[Self, Transform]: ...
     def crop_to_landmarks_proportion(
         self,
         boundary_proportion: float,
@@ -1844,6 +2012,43 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             patches, self.landmarks[group], offset=offset, offset_index=offset_index
         )
 
+    @overload
+    def warp_to_mask(
+        self,
+        template_mask: BooleanImage,
+        transform: Transform,
+        warp_landmarks: bool = True,
+        order: int = 1,
+        mode: str = "constant",
+        cval: float = 0.0,
+        batch_size: int | None = None,
+        return_transform: Literal[False] = False,
+    ) -> MaskedImage: ...
+    @overload
+    def warp_to_mask(
+        self,
+        template_mask: BooleanImage,
+        transform: Transform,
+        warp_landmarks: bool = True,
+        order: int = 1,
+        mode: str = "constant",
+        cval: float = 0.0,
+        batch_size: int | None = None,
+        *,
+        return_transform: Literal[True],
+    ) -> tuple[MaskedImage, Transform]: ...
+    @overload
+    def warp_to_mask(
+        self,
+        template_mask: BooleanImage,
+        transform: Transform,
+        warp_landmarks: bool = True,
+        order: int = 1,
+        mode: str = "constant",
+        cval: float = 0.0,
+        batch_size: int | None = None,
+        return_transform: bool = False,
+    ) -> MaskedImage | tuple[MaskedImage, Transform]: ...
     def warp_to_mask(
         self,
         template_mask: BooleanImage,
@@ -2014,6 +2219,43 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             self.pixels, points, order=order, mode=mode, cval=cval
         )
 
+    @overload
+    def warp_to_shape(
+        self,
+        template_shape: tuple[Any, ...] | NDArray[Any],
+        transform: Transform,
+        warp_landmarks: bool = True,
+        order: int = 1,
+        mode: str = "constant",
+        cval: float = 0.0,
+        batch_size: int | None = None,
+        return_transform: Literal[False] = False,
+    ) -> Self: ...
+    @overload
+    def warp_to_shape(
+        self,
+        template_shape: tuple[Any, ...] | NDArray[Any],
+        transform: Transform,
+        warp_landmarks: bool = True,
+        order: int = 1,
+        mode: str = "constant",
+        cval: float = 0.0,
+        batch_size: int | None = None,
+        *,
+        return_transform: Literal[True],
+    ) -> tuple[Self, Transform]: ...
+    @overload
+    def warp_to_shape(
+        self,
+        template_shape: tuple[Any, ...] | NDArray[Any],
+        transform: Transform,
+        warp_landmarks: bool = True,
+        order: int = 1,
+        mode: str = "constant",
+        cval: float = 0.0,
+        batch_size: int | None = None,
+        return_transform: bool = False,
+    ) -> Self | tuple[Self, Transform]: ...
     def warp_to_shape(
         self,
         template_shape: tuple[Any, ...] | NDArray[Any],
@@ -2140,6 +2382,34 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         else:
             return warped_image
 
+    @overload
+    def rescale(
+        self,
+        scale: Any,
+        round: str = "ceil",
+        order: int = 1,
+        warp_landmarks: bool = True,
+        return_transform: Literal[False] = False,
+    ) -> Self: ...
+    @overload
+    def rescale(
+        self,
+        scale: Any,
+        round: str = "ceil",
+        order: int = 1,
+        warp_landmarks: bool = True,
+        *,
+        return_transform: Literal[True],
+    ) -> tuple[Self, Transform]: ...
+    @overload
+    def rescale(
+        self,
+        scale: Any,
+        round: str = "ceil",
+        order: int = 1,
+        warp_landmarks: bool = True,
+        return_transform: bool = False,
+    ) -> Self | tuple[Self, Transform]: ...
     def rescale(
         self,
         scale: Any,
@@ -2245,6 +2515,31 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             return_transform=return_transform,
         )
 
+    @overload
+    def rescale_to_diagonal(
+        self,
+        diagonal: int,
+        round: str = "ceil",
+        warp_landmarks: bool = True,
+        return_transform: Literal[False] = False,
+    ) -> Self: ...
+    @overload
+    def rescale_to_diagonal(
+        self,
+        diagonal: int,
+        round: str = "ceil",
+        warp_landmarks: bool = True,
+        *,
+        return_transform: Literal[True],
+    ) -> tuple[Self, Transform]: ...
+    @overload
+    def rescale_to_diagonal(
+        self,
+        diagonal: int,
+        round: str = "ceil",
+        warp_landmarks: bool = True,
+        return_transform: bool = False,
+    ) -> Self | tuple[Self, Transform]: ...
     def rescale_to_diagonal(
         self,
         diagonal: int,
@@ -2284,6 +2579,37 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             return_transform=return_transform,
         )
 
+    @overload
+    def rescale_to_pointcloud(
+        self,
+        pointcloud: PointCloud,
+        group: str | None = None,
+        round: str = "ceil",
+        order: int = 1,
+        warp_landmarks: bool = True,
+        return_transform: Literal[False] = False,
+    ) -> Self: ...
+    @overload
+    def rescale_to_pointcloud(
+        self,
+        pointcloud: PointCloud,
+        group: str | None = None,
+        round: str = "ceil",
+        order: int = 1,
+        warp_landmarks: bool = True,
+        *,
+        return_transform: Literal[True],
+    ) -> tuple[Self, Transform]: ...
+    @overload
+    def rescale_to_pointcloud(
+        self,
+        pointcloud: PointCloud,
+        group: str | None = None,
+        round: str = "ceil",
+        order: int = 1,
+        warp_landmarks: bool = True,
+        return_transform: bool = False,
+    ) -> Self | tuple[Self, Transform]: ...
     def rescale_to_pointcloud(
         self,
         pointcloud: PointCloud,
@@ -2351,6 +2677,37 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             return_transform=return_transform,
         )
 
+    @overload
+    def rescale_landmarks_to_diagonal_range(
+        self,
+        diagonal_range: NDArray[Any],
+        group: str | None = None,
+        round: str = "ceil",
+        order: int = 1,
+        warp_landmarks: bool = True,
+        return_transform: Literal[False] = False,
+    ) -> Self: ...
+    @overload
+    def rescale_landmarks_to_diagonal_range(
+        self,
+        diagonal_range: NDArray[Any],
+        group: str | None = None,
+        round: str = "ceil",
+        order: int = 1,
+        warp_landmarks: bool = True,
+        *,
+        return_transform: Literal[True],
+    ) -> tuple[Self, Transform]: ...
+    @overload
+    def rescale_landmarks_to_diagonal_range(
+        self,
+        diagonal_range: NDArray[Any],
+        group: str | None = None,
+        round: str = "ceil",
+        order: int = 1,
+        warp_landmarks: bool = True,
+        return_transform: bool = False,
+    ) -> Self | tuple[Self, Transform]: ...
     def rescale_landmarks_to_diagonal_range(
         self,
         diagonal_range: NDArray[Any],
@@ -2418,6 +2775,31 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             return_transform=return_transform,
         )
 
+    @overload
+    def resize(
+        self,
+        shape: tuple[Any, ...],
+        order: int = 1,
+        warp_landmarks: bool = True,
+        return_transform: Literal[False] = False,
+    ) -> Self: ...
+    @overload
+    def resize(
+        self,
+        shape: tuple[Any, ...],
+        order: int = 1,
+        warp_landmarks: bool = True,
+        *,
+        return_transform: Literal[True],
+    ) -> tuple[Self, Transform]: ...
+    @overload
+    def resize(
+        self,
+        shape: tuple[Any, ...],
+        order: int = 1,
+        warp_landmarks: bool = True,
+        return_transform: bool = False,
+    ) -> Self | tuple[Self, Transform]: ...
     def resize(
         self,
         shape: tuple[Any, ...],
@@ -2494,6 +2876,31 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             return_transform=return_transform,
         )
 
+    @overload
+    def zoom(
+        self,
+        scale: float,
+        order: int = 1,
+        warp_landmarks: bool = True,
+        return_transform: Literal[False] = False,
+    ) -> Self: ...
+    @overload
+    def zoom(
+        self,
+        scale: float,
+        order: int = 1,
+        warp_landmarks: bool = True,
+        *,
+        return_transform: Literal[True],
+    ) -> tuple[Self, Transform]: ...
+    @overload
+    def zoom(
+        self,
+        scale: float,
+        order: int = 1,
+        warp_landmarks: bool = True,
+        return_transform: bool = False,
+    ) -> Self | tuple[Self, Transform]: ...
     def zoom(
         self,
         scale: float,
@@ -2558,6 +2965,46 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             return_transform=return_transform,
         )
 
+    @overload
+    def rotate_ccw_about_centre(
+        self,
+        theta: float,
+        degrees: bool = True,
+        retain_shape: bool = False,
+        mode: str = "constant",
+        cval: float = 0.0,
+        round: str = "round",
+        order: int = 1,
+        warp_landmarks: bool = True,
+        return_transform: Literal[False] = False,
+    ) -> Self: ...
+    @overload
+    def rotate_ccw_about_centre(
+        self,
+        theta: float,
+        degrees: bool = True,
+        retain_shape: bool = False,
+        mode: str = "constant",
+        cval: float = 0.0,
+        round: str = "round",
+        order: int = 1,
+        warp_landmarks: bool = True,
+        *,
+        return_transform: Literal[True],
+    ) -> tuple[Self, Transform]: ...
+    @overload
+    def rotate_ccw_about_centre(
+        self,
+        theta: float,
+        degrees: bool = True,
+        retain_shape: bool = False,
+        mode: str = "constant",
+        cval: float = 0.0,
+        round: str = "round",
+        order: int = 1,
+        warp_landmarks: bool = True,
+        return_transform: bool = False,
+    ) -> Self | tuple[Self, Transform]: ...
     def rotate_ccw_about_centre(
         self,
         theta: float,
@@ -2654,6 +3101,43 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             return_transform=return_transform,
         )
 
+    @overload
+    def transform_about_centre(
+        self,
+        transform: Any,
+        retain_shape: bool = False,
+        mode: str = "constant",
+        cval: float = 0.0,
+        round: str = "round",
+        order: int = 1,
+        warp_landmarks: bool = True,
+        return_transform: Literal[False] = False,
+    ) -> Self: ...
+    @overload
+    def transform_about_centre(
+        self,
+        transform: Any,
+        retain_shape: bool = False,
+        mode: str = "constant",
+        cval: float = 0.0,
+        round: str = "round",
+        order: int = 1,
+        warp_landmarks: bool = True,
+        *,
+        return_transform: Literal[True],
+    ) -> tuple[Self, Transform]: ...
+    @overload
+    def transform_about_centre(
+        self,
+        transform: Any,
+        retain_shape: bool = False,
+        mode: str = "constant",
+        cval: float = 0.0,
+        round: str = "round",
+        order: int = 1,
+        warp_landmarks: bool = True,
+        return_transform: bool = False,
+    ) -> Self | tuple[Self, Transform]: ...
     def transform_about_centre(
         self,
         transform: Any,
@@ -2830,6 +3314,31 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             return_transform=return_transform,
         )
 
+    @overload
+    def mirror(
+        self,
+        axis: int = 1,
+        order: int = 1,
+        warp_landmarks: bool = True,
+        return_transform: Literal[False] = False,
+    ) -> Self: ...
+    @overload
+    def mirror(
+        self,
+        axis: int = 1,
+        order: int = 1,
+        warp_landmarks: bool = True,
+        *,
+        return_transform: Literal[True],
+    ) -> tuple[Self, Transform]: ...
+    @overload
+    def mirror(
+        self,
+        axis: int = 1,
+        order: int = 1,
+        warp_landmarks: bool = True,
+        return_transform: bool = False,
+    ) -> Self | tuple[Self, Transform]: ...
     def mirror(
         self,
         axis: int = 1,
