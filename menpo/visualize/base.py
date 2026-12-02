@@ -51,7 +51,7 @@ class Renderer(object):
         be rendered on.
     """
 
-    def __init__(self, figure_id: int | str | None, new_figure: bool) -> None:
+    def __init__(self, figure_id: FigureId, new_figure: bool) -> None:
         if figure_id is not None and new_figure:
             raise ValueError(
                 "Conflicting arguments. figure_id cannot be "
@@ -215,6 +215,7 @@ if TYPE_CHECKING:
     from menpo.shape.pointcloud import PointCloud
     from menpo.visualize.types import (
         Colours,
+        FigureId,
         FigureSize,
         FontName,
         FontStyle,
@@ -266,7 +267,7 @@ class ImageViewer(object):
 
     def __init__(
         self,
-        figure_id: object,
+        figure_id: FigureId,
         new_figure: bool,
         dimensions: int,
         pixels: NDArray[Any],
@@ -411,7 +412,7 @@ def view_image_landmarks(
     group: str | None,
     with_labels: str | list[str] | None,
     without_labels: str | list[str] | None,
-    figure_id: Any,
+    figure_id: FigureId,
     new_figure: bool,
     interpolation: str,
     cmap_name: str | None,
@@ -592,7 +593,7 @@ def view_image_landmarks(
 class MultipleImageViewer(ImageViewer):
     def __init__(
         self,
-        figure_id: int | str | None,
+        figure_id: FigureId,
         new_figure: bool,
         dimensions: int,
         pixels_list: Any,
@@ -627,7 +628,7 @@ class MultipleImageViewer(ImageViewer):
 def plot_curve(
     x_axis: Any,
     y_axis: Any,
-    figure_id: object | None = None,
+    figure_id: FigureId = None,
     new_figure: bool = True,
     legend_entries: Any = None,
     title: str = "",
@@ -1040,7 +1041,7 @@ def view_patches(
     patch_centers: PointCloud,
     patches_indices: int | list[int] | None = None,
     offset_index: int | None = None,
-    figure_id: object | None = None,
+    figure_id: FigureId = None,
     new_figure: bool = False,
     background: str = "white",
     render_patches: bool = True,
@@ -1398,7 +1399,7 @@ def plot_gaussian_ellipses(
     render_colour_bar: bool = True,
     colour_bar_label: str = "Normalized Standard Deviation",
     colour_map: str = "jet",
-    figure_id: object | None = None,
+    figure_id: FigureId = None,
     new_figure: bool = False,
     image_view: bool = True,
     line_colour: Colours = "r",

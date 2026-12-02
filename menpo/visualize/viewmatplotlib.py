@@ -11,6 +11,7 @@ if TYPE_CHECKING:
 
     from menpo.visualize.types import (
         Colours,
+        FigureId,
         FigureSize,
         FontName,
         FontStyle,
@@ -38,7 +39,7 @@ class MatplotlibRenderer(Renderer):
         If ``True``, it creates a new figure to render on.
     """
 
-    def __init__(self, figure_id: int | None, new_figure: bool) -> None:
+    def __init__(self, figure_id: FigureId, new_figure: bool) -> None:
         super(MatplotlibRenderer, self).__init__(figure_id, new_figure)
 
         # Set up data for saving
@@ -443,7 +444,7 @@ def _set_legend(
 
 
 class MatplotlibImageViewer2d(MatplotlibRenderer):
-    def __init__(self, figure_id: Any, new_figure: bool, image: Any) -> None:
+    def __init__(self, figure_id: FigureId, new_figure: bool, image: Any) -> None:
         super(MatplotlibImageViewer2d, self).__init__(figure_id, new_figure)
         self.image = image
         self.axes_list: list[Any] = []
@@ -508,7 +509,7 @@ class MatplotlibImageViewer2d(MatplotlibRenderer):
 
 
 class MatplotlibImageSubplotsViewer2d(MatplotlibRenderer, MatplotlibSubplots):
-    def __init__(self, figure_id: Any, new_figure: bool, image: Any) -> None:
+    def __init__(self, figure_id: FigureId, new_figure: bool, image: Any) -> None:
         super(MatplotlibImageSubplotsViewer2d, self).__init__(figure_id, new_figure)
         self.image = image
         self.num_subplots = self.image.shape[2]
@@ -580,7 +581,7 @@ class MatplotlibImageSubplotsViewer2d(MatplotlibRenderer, MatplotlibSubplots):
 
 class MatplotlibPointGraphViewer2d(MatplotlibRenderer):
     def __init__(
-        self, figure_id: Any, new_figure: bool, points: Any, edges: Any
+        self, figure_id: FigureId, new_figure: bool, points: Any, edges: Any
     ) -> None:
         super(MatplotlibPointGraphViewer2d, self).__init__(figure_id, new_figure)
         self.points = points
@@ -711,7 +712,11 @@ class MatplotlibPointGraphViewer2d(MatplotlibRenderer):
 
 class MatplotlibLandmarkViewer2d(MatplotlibRenderer):
     def __init__(
-        self, figure_id: Any, new_figure: bool, group: str | None, landmark_group: Any
+        self,
+        figure_id: FigureId,
+        new_figure: bool,
+        group: str | None,
+        landmark_group: Any,
     ) -> None:
         super(MatplotlibLandmarkViewer2d, self).__init__(figure_id, new_figure)
         self.group = group
@@ -910,7 +915,7 @@ class MatplotlibLandmarkViewer2d(MatplotlibRenderer):
 
 class MatplotlibAlignmentViewer2d(MatplotlibRenderer):
     def __init__(
-        self, figure_id: Any, new_figure: bool, alignment_transform: Any
+        self, figure_id: FigureId, new_figure: bool, alignment_transform: Any
     ) -> None:
         super(MatplotlibAlignmentViewer2d, self).__init__(figure_id, new_figure)
         self.alignment_transform = alignment_transform
@@ -986,7 +991,7 @@ class MatplotlibAlignmentViewer2d(MatplotlibRenderer):
 class MatplotlibGraphPlotter(MatplotlibRenderer):
     def __init__(
         self,
-        figure_id: Any,
+        figure_id: FigureId,
         new_figure: bool,
         x_axis: Any,
         y_axis: Any,
@@ -1213,7 +1218,7 @@ class MatplotlibGraphPlotter(MatplotlibRenderer):
 
 
 class MatplotlibMultiImageViewer2d(MatplotlibRenderer):
-    def __init__(self, figure_id: Any, new_figure: bool, image_list: Any) -> None:
+    def __init__(self, figure_id: FigureId, new_figure: bool, image_list: Any) -> None:
         super(MatplotlibMultiImageViewer2d, self).__init__(figure_id, new_figure)
         self.image_list = image_list
 
@@ -1247,7 +1252,7 @@ class MatplotlibMultiImageViewer2d(MatplotlibRenderer):
 
 
 class MatplotlibMultiImageSubplotsViewer2d(MatplotlibRenderer, MatplotlibSubplots):
-    def __init__(self, figure_id: Any, new_figure: bool, image_list: Any) -> None:
+    def __init__(self, figure_id: FigureId, new_figure: bool, image_list: Any) -> None:
         super(MatplotlibMultiImageSubplotsViewer2d, self).__init__(
             figure_id, new_figure
         )

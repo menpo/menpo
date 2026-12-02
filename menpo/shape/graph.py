@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     from menpo.image.base import Image
     from menpo.visualize.types import (
         Colours,
+        FigureId,
         FigureSize,
         FontName,
         FontStyle,
@@ -1919,7 +1920,7 @@ class PointGraph(Graph, PointCloud):
 
     def _view_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
         self,
-        figure_id: int | str | None = None,
+        figure_id: FigureId = None,
         new_figure: bool = False,
         image_view: bool = True,
         render_lines: bool = True,
@@ -2121,7 +2122,7 @@ class PointGraph(Graph, PointCloud):
         group: str | None = None,
         with_labels: None | str | list[str] = None,
         without_labels: None | str | list[str] = None,
-        figure_id: object | None = None,
+        figure_id: FigureId = None,
         new_figure: bool = False,
         image_view: bool = True,
         render_lines: bool = True,
@@ -2494,7 +2495,7 @@ class PointGraph(Graph, PointCloud):
 
     def _view_3d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
         self,
-        figure_id: object | None = None,
+        figure_id: FigureId = None,
         new_figure: bool = True,
         render_lines: bool = True,
         line_colour: Colours = "r",

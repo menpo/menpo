@@ -16,6 +16,8 @@ Colours: TypeAlias = Colour | Sequence[Colour]
 Limits: TypeAlias = float | Sequence[float] | None
 #: the ticks of an axis (``None``: matplotlib's)
 Ticks: TypeAlias = Sequence[float] | NDArray[Any] | None
+#: the figure to draw on: a matplotlib figure number or name (``None``: the current figure)
+FigureId: TypeAlias = int | str | None
 #: the size of the figure in inches (width, height)
 FigureSize: TypeAlias = tuple[float, float] | None
 #: the weight of a font: a name (``"bold"``) or a number from 0 to 1000
@@ -32,6 +34,7 @@ LineStyle: TypeAlias = str
 __all__ = [
     "Colour",
     "Colours",
+    "FigureId",
     "FigureSize",
     "FontName",
     "FontStyle",

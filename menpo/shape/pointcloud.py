@@ -26,6 +26,7 @@ if TYPE_CHECKING:
     from menpo.shape.labelled import LabelledPointUndirectedGraph
     from menpo.visualize.types import (
         Colours,
+        FigureId,
         FigureSize,
         FontName,
         FontStyle,
@@ -526,7 +527,7 @@ class PointCloud(Shape):
 
     def _view_2d(
         self,
-        figure_id: int | str | None = None,
+        figure_id: FigureId = None,
         new_figure: bool = False,
         image_view: bool = True,
         render_markers: bool = True,
@@ -713,7 +714,7 @@ class PointCloud(Shape):
         group: str | None = None,
         with_labels: None | str | list[str] = None,
         without_labels: None | str | list[str] = None,
-        figure_id: object | None = None,
+        figure_id: FigureId = None,
         new_figure: bool = False,
         image_view: bool = True,
         render_markers: bool = True,
@@ -1064,7 +1065,7 @@ class PointCloud(Shape):
 
     def _view_3d(
         self,
-        figure_id: object | None = None,
+        figure_id: FigureId = None,
         new_figure: bool = True,
         render_markers: bool = True,
         marker_style: str = "sphere",
@@ -1168,7 +1169,7 @@ class PointCloud(Shape):
         group: str | None = None,
         with_labels: None | str | list[str] = None,
         without_labels: None | str | list[str] = None,
-        figure_id: object | None = None,
+        figure_id: FigureId = None,
         new_figure: bool = True,
         render_lines: bool = True,
         line_colour: Colours | None = None,
