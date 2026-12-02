@@ -119,7 +119,7 @@ class BooleanImage(Image):
         super(BooleanImage, self).__init__(mask_data, copy=copy)
 
     @classmethod
-    def init_blank(cls, shape, fill=True, round="ceil", **kwargs):
+    def init_blank(cls, shape, fill=True, round="ceil", **kwargs):  # type: ignore[override]  # constructors take what their class needs
         r"""
         Returns a blank :map:`BooleanImage` of the requested shape
 
@@ -167,7 +167,7 @@ class BooleanImage(Image):
         return cls(pixels)
 
     @classmethod
-    def init_from_pointcloud(
+    def init_from_pointcloud(  # type: ignore[override]  # constructors take what their class needs
         cls, pointcloud, group=None, boundary=0, constrain=True, fill=True
     ):
         r"""
@@ -306,7 +306,7 @@ class BooleanImage(Image):
             },
         )
 
-    def from_vector(self, vector, copy=True):
+    def from_vector(self, vector, copy=True):  # type: ignore[override]  # differs from the base class on purpose
         r"""
         Takes a flattened vector and returns a new :map:`BooleanImage` formed
         by reshaping the vector to the correct dimensions. Note that this is
@@ -421,7 +421,7 @@ class BooleanImage(Image):
         )
 
     # noinspection PyMethodOverriding
-    def sample(self, points_to_sample, mode="constant", cval=False, **kwargs):
+    def sample(self, points_to_sample, mode="constant", cval=False, **kwargs):  # type: ignore[override]  # differs from the base class on purpose
         r"""
         Sample this image at the given sub-pixel accurate points. The input
         PointCloud should have the same number of dimensions as the image e.g.
@@ -450,7 +450,7 @@ class BooleanImage(Image):
         return Image.sample(self, points_to_sample, order=0, mode=mode, cval=cval)
 
     # noinspection PyMethodOverriding
-    def warp_to_mask(
+    def warp_to_mask(  # type: ignore[override]  # differs from the base class on purpose
         self,
         template_mask,
         transform,
@@ -518,7 +518,7 @@ class BooleanImage(Image):
         )
 
     # noinspection PyMethodOverriding
-    def warp_to_shape(
+    def warp_to_shape(  # type: ignore[override]  # differs from the base class on purpose
         self,
         template_shape,
         transform,

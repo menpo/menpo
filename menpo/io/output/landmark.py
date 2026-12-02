@@ -6,7 +6,7 @@ import numpy as np
 
 
 class _UTF8Encoder(json.JSONEncoder):
-    def iterencode(self, obj, **kwargs):
+    def iterencode(self, obj, **kwargs):  # type: ignore[override]  # yields bytes, for a binary file
         for chunk in json.JSONEncoder.iterencode(self, obj, **kwargs):
             yield chunk.encode("utf8")
 

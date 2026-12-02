@@ -183,7 +183,7 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
         )
 
     @classmethod
-    def init_from_edges(
+    def init_from_edges(  # type: ignore[override]  # constructors take what their class needs
         cls, points, edges, labels_to_masks, copy=True, skip_checks=False
     ):
         r"""
@@ -501,7 +501,7 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
         lms_dict["labels"] = labels
         return lms_dict
 
-    def _view_2d(
+    def _view_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
         self,
         with_labels=None,
         without_labels=None,
@@ -815,7 +815,7 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
             figure_size=figure_size,
         )
 
-    def _view_3d(
+    def _view_3d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
         self,
         with_labels=None,
         without_labels=None,

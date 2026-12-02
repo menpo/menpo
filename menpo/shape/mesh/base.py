@@ -675,7 +675,7 @@ class TriMesh(PointCloud):
         """
         return np.mean(self.unique_edge_lengths() if unique else self.edge_lengths())
 
-    def _view_2d(
+    def _view_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
         self,
         figure_id=None,
         new_figure=False,
@@ -874,7 +874,7 @@ class TriMesh(PointCloud):
             label=label,
         )
 
-    def _view_landmarks_2d(
+    def _view_landmarks_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
         self,
         group=None,
         with_labels=None,
@@ -1250,7 +1250,7 @@ class TriMesh(PointCloud):
 
         return landmark_view
 
-    def _view_3d(
+    def _view_3d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
         self,
         figure_id=None,
         new_figure=True,

@@ -230,7 +230,7 @@ class ColouredTriMesh(TriMesh):
         instance.colours = ((colours - min_) * sf) + minimum
         return instance
 
-    def _view_3d(
+    def _view_3d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
         self,
         figure_id=None,
         new_figure=True,
@@ -375,7 +375,7 @@ class ColouredTriMesh(TriMesh):
 
                 raise Menpo3dMissingError(e)
 
-    def _view_2d(
+    def _view_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
         self,
         figure_id=None,
         new_figure=False,
