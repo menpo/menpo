@@ -32,6 +32,15 @@ else leaves it alone.
 
 Other breaking changes:
 
+- ``BooleanImage`` and ``MaskedImage`` take the arguments of ``Image`` where they overrode a method with fewer (`#915`_):
+  ``BooleanImage.from_vector(vector, n_channels, copy)`` (the second positional argument was ``copy``; only ``1`` or ``None``
+  channels are accepted), ``MaskedImage.from_vector(vector, n_channels, copy)``, ``MaskedImage.normalize_std(mode,
+  limit_to_mask, **kwargs)``, and ``BooleanImage.sample``, ``warp_to_shape`` and ``warp_to_mask`` with ``order`` where ``Image``
+  has it (before ``mode``).
+- The ``order`` of the interpolation of ``Image`` methods defaults to ``None`` (`#915`_): 1, and 0 for an image of bool pixels,
+  which takes no other order: a ``ValueError`` if it is given one (before, an ``Image`` with bool pixels interpolated them at
+  order 1 and gave pixels that differ from order 0; ``BooleanImage.warp_to_shape`` and ``sample`` ignored an order and
+  ``warp_to_mask`` raised a ``TypeError``). So ``mask.rescale(0.5, order=3)`` is an error instead of being quietly sampled with 0.
 - **Python 3.11 or newer is required** (it was 3.10). Python 3.10 reached end of life in
   October 2026. Menpo 0.12 keeps working on Python 3.10 (`#908`_).
 - ``.gif`` is no longer an image type (`#899`_). It is a video: ``import_image``
@@ -148,6 +157,7 @@ Github Pull Requests
 - `#911`_ Annotate Menpo: every function has type annotations (@patricksnape)
 - `#912`_ Fix three argument slips the type checker found (@patricksnape)
 - `#913`_ Narrow the Any annotations outside the viewers (@patricksnape)
+- `#915`_ BooleanImage and MaskedImage take the arguments of Image (@patricksnape)
 
 .. _#886: https://github.com/menpo/menpo/pull/886
 .. _#887: https://github.com/menpo/menpo/pull/887
@@ -174,6 +184,7 @@ Github Pull Requests
 .. _#911: https://github.com/menpo/menpo/pull/911
 .. _#912: https://github.com/menpo/menpo/pull/912
 .. _#913: https://github.com/menpo/menpo/pull/913
+.. _#915: https://github.com/menpo/menpo/pull/915
 
 0.12.1 (2026/11/19)
 -------------------

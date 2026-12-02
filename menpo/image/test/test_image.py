@@ -311,7 +311,7 @@ def test_boolean_bounds_false():
 
 def test_boolean_prevent_order_kwarg():
     mask = BooleanImage.init_blank((8, 8), fill=True)
-    with raises(TypeError):
+    with raises(ValueError, match="has to be 0"):
         mask.warp_to_mask(mask, None, order=4)
 
 
@@ -860,3 +860,57 @@ def test_rescale_to_diagonal():
     rescaled = image.rescale_to_diagonal(5)
     assert rescaled.shape == (4, 3)
     assert rescaled.n_channels == 2
+
+
+def test_boolean_image_has_the_api_of_image_for_from_vector_sample_and_warps():
+    from pytest import raises
+
+    from menpo.image import BooleanImage
+    from menpo.shape import PointCloud
+    from menpo.transform import Translation
+
+    mask = BooleanImage(np.ones((4, 5), dtype=bool))
+    # from_vector(vector, n_channels, copy) like Image: one channel only
+    vector = mask.as_vector()
+    assert mask.from_vector(vector, 1).shape == (4, 5)
+    assert mask.from_vector(vector, None, False).shape == (4, 5)
+    with raises(ValueError):
+        mask.from_vector(vector, 3)
+    # sample(points, order, mode, cval) and the warps take Image's arguments, but the order has to be 0
+    points = PointCloud(np.array([[1.0, 1.0], [2.0, 3.0]]))
+    shift = Translation([0.5, 0.5])
+    assert (mask.sample(points, 0) == mask.sample(points)).all()
+    assert mask.warp_to_shape((4, 5), shift, True, 0).shape == (4, 5)
+    assert mask.warp_to_mask(mask, shift, True, 0).shape == (4, 5)
+    with raises(ValueError, match="has to be 0"):
+        mask.sample(points, 1)
+    with raises(ValueError, match="has to be 0"):
+        mask.warp_to_shape((4, 5), shift, True, 3)
+    with raises(ValueError, match="has to be 0"):
+        mask.warp_to_mask(mask, shift, True, 3)
+    # the methods of Image that take an order give a BooleanImage the right one by themselves
+    assert mask.rescale(0.5).shape == (2, 3)
+    assert mask.zoom(1.5).shape == (4, 5)
+    with raises(ValueError, match="has to be 0"):
+        mask.rescale(0.5, order=3)
+
+
+def test_the_interpolation_order_follows_the_dtype_of_the_pixels():
+    from menpo.shape import PointCloud
+
+    rs = np.random.RandomState(0)
+    # an Image with bool pixels takes order 0 and no other: None is 0, anything else is an error
+    image = Image(rs.rand(1, 12, 12) > 0.5)
+    default = image.rescale(0.5)
+    assert default.pixels.dtype == bool
+    assert (default.pixels == image.rescale(0.5, order=0).pixels).all()
+    with raises(ValueError, match="has to be 0"):
+        image.rescale(0.5, order=1)
+    with raises(ValueError, match="has to be 0"):
+        image.sample(PointCloud(np.array([[1.5, 2.5]])), order=1)
+    # the other dtypes keep order 1 as their default, and their dtype
+    grey = Image((rs.rand(1, 12, 12) * 255).astype(np.uint8))
+    assert grey.rescale(0.5).pixels.dtype == np.uint8
+    # (OpenCV, if it is installed, interpolates 8 bit pixels in fixed point: a few levels from the float result)
+    as_float = Image(grey.pixels.astype(float))
+    assert_allclose(grey.rescale(0.5).pixels, as_float.rescale(0.5).pixels, atol=4)

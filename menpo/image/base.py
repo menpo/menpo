@@ -55,6 +55,19 @@ if TYPE_CHECKING:
 _greyscale_luminosity_coef: Optional[np.ndarray] = None
 
 
+def _interpolation_order(dtype: DTypeLike, order: int | None) -> int:
+    """The order of the interpolation for pixels of this dtype: ``None`` is 1, and 0 for bool pixels, which take no other
+    (blending ``True`` and ``False`` makes no sense)."""
+    if np.dtype(dtype) == np.bool_:
+        if order not in (None, 0):
+            raise ValueError(
+                "The order of the interpolation on a boolean image has to be 0 "
+                "(attempted to set {})".format(order)
+            )
+        return 0
+    return 1 if order is None else order
+
+
 def _pseudoinverse(transform: Transform) -> Transform:
     """The pseudoinverse of a transform that is Invertible (every one an image is warped with is)."""
     return cast("Transform", cast("Invertible", transform).pseudoinverse())
@@ -1792,7 +1805,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             patch. If ``False``, a `list` of ``n_center * n_offset``
             :map:`Image` objects is returned representing each patch.
         order : `int`, optional
-            The order of interpolation. The order has to be in the range [0,5].
+            The order of interpolation. The order has to be in the range [0,5]. ``None``, the default, is 1 (and 0 for an image of bool pixels, which takes no other).
             See warp_to_shape for more information.
             Orders above 1 can leave values slightly outside the range of the
             pixels: see ``clip_pixels()``.
@@ -2030,7 +2043,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         template_mask: BooleanImage,
         transform: Transform,
         warp_landmarks: bool = True,
-        order: int = 1,
+        order: int | None = None,
         mode: str = "constant",
         cval: float = 0.0,
         batch_size: int | None = None,
@@ -2042,7 +2055,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         template_mask: BooleanImage,
         transform: Transform,
         warp_landmarks: bool = True,
-        order: int = 1,
+        order: int | None = None,
         mode: str = "constant",
         cval: float = 0.0,
         batch_size: int | None = None,
@@ -2055,7 +2068,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         template_mask: BooleanImage,
         transform: Transform,
         warp_landmarks: bool = True,
-        order: int = 1,
+        order: int | None = None,
         mode: str = "constant",
         cval: float = 0.0,
         batch_size: int | None = None,
@@ -2066,7 +2079,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         template_mask: BooleanImage,
         transform: Transform,
         warp_landmarks: bool = True,
-        order: int = 1,
+        order: int | None = None,
         mode: str = "constant",
         cval: float = 0.0,
         batch_size: int | None = None,
@@ -2091,7 +2104,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             If ``True``, result will have the same landmark dictionary
             as ``self``, but with each landmark updated to the warped position.
         order : `int`, optional
-            The order of interpolation. The order has to be in the range [0,5]
+            The order of interpolation. The order has to be in the range [0,5]. ``None``, the default, is 1 (and 0 for an image of bool pixels, which takes no other).
 
             ========= =====================
             Order     Interpolation
@@ -2133,6 +2146,8 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             The transform that was used. It only applies if
             `return_transform` is ``True``.
         """
+        # checked up front: before the transform is used
+        order = _interpolation_order(self.pixels.dtype, order)
         if self.n_dims != transform.n_dims:
             raise ValueError(
                 "Trying to warp a {}D image with a {}D transform "
@@ -2184,7 +2199,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
     def sample(
         self,
         points_to_sample: PointCloud | NDArray[Any],
-        order: int = 1,
+        order: int | None = None,
         mode: str = "constant",
         cval: float = 0.0,
     ) -> NDArray[Any]:
@@ -2201,7 +2216,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             Array of points to sample from the image. Should be
             `(n_points, n_dims)`
         order : `int`, optional
-            The order of interpolation. The order has to be in the range [0,5].
+            The order of interpolation. The order has to be in the range [0,5]. ``None``, the default, is 1 (and 0 for an image of bool pixels, which takes no other).
             See warp_to_shape for more information.
             Orders above 1 can leave values slightly outside the range of the
             pixels: see ``clip_pixels()``.
@@ -2217,6 +2232,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         sampled_pixels : (`n_points`, `n_channels`) `ndarray`
             The interpolated values taken across every channel of the image.
         """
+        order = _interpolation_order(self.pixels.dtype, order)
         # The public interface is a PointCloud, but when this is used internally
         # a numpy array is passed. So let's just treat the PointCloud as a
         # 'special case' and not document the ndarray ability.
@@ -2235,7 +2251,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         template_shape: tuple[Any, ...] | NDArray[Any],
         transform: Transform,
         warp_landmarks: bool = True,
-        order: int = 1,
+        order: int | None = None,
         mode: str = "constant",
         cval: float = 0.0,
         batch_size: int | None = None,
@@ -2247,7 +2263,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         template_shape: tuple[Any, ...] | NDArray[Any],
         transform: Transform,
         warp_landmarks: bool = True,
-        order: int = 1,
+        order: int | None = None,
         mode: str = "constant",
         cval: float = 0.0,
         batch_size: int | None = None,
@@ -2260,7 +2276,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         template_shape: tuple[Any, ...] | NDArray[Any],
         transform: Transform,
         warp_landmarks: bool = True,
-        order: int = 1,
+        order: int | None = None,
         mode: str = "constant",
         cval: float = 0.0,
         batch_size: int | None = None,
@@ -2271,7 +2287,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         template_shape: tuple[Any, ...] | NDArray[Any],
         transform: Transform,
         warp_landmarks: bool = True,
-        order: int = 1,
+        order: int | None = None,
         mode: str = "constant",
         cval: float = 0.0,
         batch_size: int | None = None,
@@ -2293,7 +2309,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             If ``True``, result will have the same landmark dictionary
             as self, but with each landmark updated to the warped position.
         order : `int`, optional
-            The order of interpolation. The order has to be in the range [0,5]
+            The order of interpolation. The order has to be in the range [0,5]. ``None``, the default, is 1 (and 0 for an image of bool pixels, which takes no other).
 
             ========= ====================
             Order     Interpolation
@@ -2335,6 +2351,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             The transform that was used. It only applies if
             `return_transform` is ``True``.
         """
+        order = _interpolation_order(self.pixels.dtype, order)
         template_shape = np.array(template_shape, dtype=int)
         if (
             isinstance(transform, Homogeneous)
@@ -2397,7 +2414,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         self,
         scale: Any,
         round: str = "ceil",
-        order: int = 1,
+        order: int | None = None,
         warp_landmarks: bool = True,
         return_transform: Literal[False] = False,
     ) -> Self: ...
@@ -2406,7 +2423,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         self,
         scale: Any,
         round: str = "ceil",
-        order: int = 1,
+        order: int | None = None,
         warp_landmarks: bool = True,
         *,
         return_transform: Literal[True],
@@ -2416,7 +2433,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         self,
         scale: Any,
         round: str = "ceil",
-        order: int = 1,
+        order: int | None = None,
         warp_landmarks: bool = True,
         return_transform: bool = False,
     ) -> Self | tuple[Self, Transform]: ...
@@ -2424,7 +2441,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         self,
         scale: Any,
         round: str = "ceil",
-        order: int = 1,
+        order: int | None = None,
         warp_landmarks: bool = True,
         return_transform: bool = False,
     ) -> Any:
@@ -2441,7 +2458,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         round: ``{ceil, floor, round}``, optional
             Rounding function to be applied to floating point shapes.
         order : `int`, optional
-            The order of interpolation. The order has to be in the range [0,5]
+            The order of interpolation. The order has to be in the range [0,5]. ``None``, the default, is 1 (and 0 for an image of bool pixels, which takes no other).
 
             ========= ====================
             Order     Interpolation
@@ -2595,7 +2612,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         pointcloud: PointCloud,
         group: str | None = None,
         round: str = "ceil",
-        order: int = 1,
+        order: int | None = None,
         warp_landmarks: bool = True,
         return_transform: Literal[False] = False,
     ) -> Self: ...
@@ -2605,7 +2622,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         pointcloud: PointCloud,
         group: str | None = None,
         round: str = "ceil",
-        order: int = 1,
+        order: int | None = None,
         warp_landmarks: bool = True,
         *,
         return_transform: Literal[True],
@@ -2616,7 +2633,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         pointcloud: PointCloud,
         group: str | None = None,
         round: str = "ceil",
-        order: int = 1,
+        order: int | None = None,
         warp_landmarks: bool = True,
         return_transform: bool = False,
     ) -> Self | tuple[Self, Transform]: ...
@@ -2625,7 +2642,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         pointcloud: PointCloud,
         group: str | None = None,
         round: str = "ceil",
-        order: int = 1,
+        order: int | None = None,
         warp_landmarks: bool = True,
         return_transform: bool = False,
     ) -> Any:
@@ -2645,7 +2662,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         round: ``{ceil, floor, round}``, optional
             Rounding function to be applied to floating point shapes.
         order : `int`, optional
-            The order of interpolation. The order has to be in the range [0,5]
+            The order of interpolation. The order has to be in the range [0,5]. ``None``, the default, is 1 (and 0 for an image of bool pixels, which takes no other).
 
             ========= ====================
             Order     Interpolation
@@ -2693,7 +2710,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         diagonal_range: float | NDArray[Any],
         group: str | None = None,
         round: str = "ceil",
-        order: int = 1,
+        order: int | None = None,
         warp_landmarks: bool = True,
         return_transform: Literal[False] = False,
     ) -> Self: ...
@@ -2703,7 +2720,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         diagonal_range: float | NDArray[Any],
         group: str | None = None,
         round: str = "ceil",
-        order: int = 1,
+        order: int | None = None,
         warp_landmarks: bool = True,
         *,
         return_transform: Literal[True],
@@ -2714,7 +2731,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         diagonal_range: float | NDArray[Any],
         group: str | None = None,
         round: str = "ceil",
-        order: int = 1,
+        order: int | None = None,
         warp_landmarks: bool = True,
         return_transform: bool = False,
     ) -> Self | tuple[Self, Transform]: ...
@@ -2723,7 +2740,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         diagonal_range: float | NDArray[Any],
         group: str | None = None,
         round: str = "ceil",
-        order: int = 1,
+        order: int | None = None,
         warp_landmarks: bool = True,
         return_transform: bool = False,
     ) -> Any:
@@ -2743,7 +2760,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         round : ``{ceil, floor, round}``, optional
             Rounding function to be applied to floating point shapes.
         order : `int`, optional
-            The order of interpolation. The order has to be in the range [0,5]
+            The order of interpolation. The order has to be in the range [0,5]. ``None``, the default, is 1 (and 0 for an image of bool pixels, which takes no other).
 
             ========= =====================
             Order     Interpolation
@@ -2789,7 +2806,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
     def resize(
         self,
         shape: tuple[Any, ...],
-        order: int = 1,
+        order: int | None = None,
         warp_landmarks: bool = True,
         return_transform: Literal[False] = False,
     ) -> Self: ...
@@ -2797,7 +2814,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
     def resize(
         self,
         shape: tuple[Any, ...],
-        order: int = 1,
+        order: int | None = None,
         warp_landmarks: bool = True,
         *,
         return_transform: Literal[True],
@@ -2806,14 +2823,14 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
     def resize(
         self,
         shape: tuple[Any, ...],
-        order: int = 1,
+        order: int | None = None,
         warp_landmarks: bool = True,
         return_transform: bool = False,
     ) -> Self | tuple[Self, Transform]: ...
     def resize(
         self,
         shape: tuple[Any, ...],
-        order: int = 1,
+        order: int | None = None,
         warp_landmarks: bool = True,
         return_transform: bool = False,
     ) -> Any:
@@ -2827,7 +2844,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         shape : `tuple`
             The new shape to resize to.
         order : `int`, optional
-            The order of interpolation. The order has to be in the range [0,5]
+            The order of interpolation. The order has to be in the range [0,5]. ``None``, the default, is 1 (and 0 for an image of bool pixels, which takes no other).
 
             ========= =====================
             Order     Interpolation
@@ -2890,7 +2907,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
     def zoom(
         self,
         scale: float,
-        order: int = 1,
+        order: int | None = None,
         warp_landmarks: bool = True,
         return_transform: Literal[False] = False,
     ) -> Self: ...
@@ -2898,7 +2915,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
     def zoom(
         self,
         scale: float,
-        order: int = 1,
+        order: int | None = None,
         warp_landmarks: bool = True,
         *,
         return_transform: Literal[True],
@@ -2907,14 +2924,14 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
     def zoom(
         self,
         scale: float,
-        order: int = 1,
+        order: int | None = None,
         warp_landmarks: bool = True,
         return_transform: bool = False,
     ) -> Self | tuple[Self, Transform]: ...
     def zoom(
         self,
         scale: float,
-        order: int = 1,
+        order: int | None = None,
         warp_landmarks: bool = True,
         return_transform: bool = False,
     ) -> Any:
@@ -2933,7 +2950,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             ``scale < 1.0`` denotes zooming out. The image will be padded
             by the value of ``cval``.
         order : `int`, optional
-            The order of interpolation. The order has to be in the range [0,5]
+            The order of interpolation. The order has to be in the range [0,5]. ``None``, the default, is 1 (and 0 for an image of bool pixels, which takes no other).
 
             ========= =====================
             Order     Interpolation
@@ -2984,7 +3001,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         mode: str = "constant",
         cval: float = 0.0,
         round: str = "round",
-        order: int = 1,
+        order: int | None = None,
         warp_landmarks: bool = True,
         return_transform: Literal[False] = False,
     ) -> Self: ...
@@ -2997,7 +3014,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         mode: str = "constant",
         cval: float = 0.0,
         round: str = "round",
-        order: int = 1,
+        order: int | None = None,
         warp_landmarks: bool = True,
         *,
         return_transform: Literal[True],
@@ -3011,7 +3028,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         mode: str = "constant",
         cval: float = 0.0,
         round: str = "round",
-        order: int = 1,
+        order: int | None = None,
         warp_landmarks: bool = True,
         return_transform: bool = False,
     ) -> Self | tuple[Self, Transform]: ...
@@ -3023,7 +3040,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         mode: str = "constant",
         cval: float = 0.0,
         round: str = "round",
-        order: int = 1,
+        order: int | None = None,
         warp_landmarks: bool = True,
         return_transform: bool = False,
     ) -> MaskedImage | Image | tuple[Any, ...]:
@@ -3059,7 +3076,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             only used in case ``retain_shape=True``.
         order : `int`, optional
             The order of interpolation. The order has to be in the range
-            ``[0,5]``. This is only used in case ``retain_shape=True``.
+            ``[0,5]``. ``None``, the default, is 1 (and 0 for an image of bool pixels, which takes no other). This is only used in case ``retain_shape=True``.
 
             ========= ====================
             Order     Interpolation
@@ -3119,7 +3136,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         mode: str = "constant",
         cval: float = 0.0,
         round: str = "round",
-        order: int = 1,
+        order: int | None = None,
         warp_landmarks: bool = True,
         return_transform: Literal[False] = False,
     ) -> Self: ...
@@ -3131,7 +3148,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         mode: str = "constant",
         cval: float = 0.0,
         round: str = "round",
-        order: int = 1,
+        order: int | None = None,
         warp_landmarks: bool = True,
         *,
         return_transform: Literal[True],
@@ -3144,7 +3161,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         mode: str = "constant",
         cval: float = 0.0,
         round: str = "round",
-        order: int = 1,
+        order: int | None = None,
         warp_landmarks: bool = True,
         return_transform: bool = False,
     ) -> Self | tuple[Self, Transform]: ...
@@ -3155,7 +3172,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         mode: str = "constant",
         cval: float = 0.0,
         round: str = "round",
-        order: int = 1,
+        order: int | None = None,
         warp_landmarks: bool = True,
         return_transform: bool = False,
     ) -> MaskedImage | Image | tuple[Any, ...]:
@@ -3202,7 +3219,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             only used in case ``retain_shape=True``.
         order : `int`, optional
             The order of interpolation. The order has to be in the range
-            ``[0,5]``. This is only used in case ``retain_shape=True``.
+            ``[0,5]``. ``None``, the default, is 1 (and 0 for an image of bool pixels, which takes no other). This is only used in case ``retain_shape=True``.
 
             ========= ====================
             Order     Interpolation
@@ -3328,7 +3345,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
     def mirror(
         self,
         axis: int = 1,
-        order: int = 1,
+        order: int | None = None,
         warp_landmarks: bool = True,
         return_transform: Literal[False] = False,
     ) -> Self: ...
@@ -3336,7 +3353,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
     def mirror(
         self,
         axis: int = 1,
-        order: int = 1,
+        order: int | None = None,
         warp_landmarks: bool = True,
         *,
         return_transform: Literal[True],
@@ -3345,14 +3362,14 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
     def mirror(
         self,
         axis: int = 1,
-        order: int = 1,
+        order: int | None = None,
         warp_landmarks: bool = True,
         return_transform: bool = False,
     ) -> Self | tuple[Self, Transform]: ...
     def mirror(
         self,
         axis: int = 1,
-        order: int = 1,
+        order: int | None = None,
         warp_landmarks: bool = True,
         return_transform: bool = False,
     ) -> MaskedImage | Image | tuple[Any, ...]:
@@ -3365,7 +3382,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             The axis about which to mirror the image.
         order : `int`, optional
             The order of interpolation. The order has to be in the range
-            ``[0,5]``.
+            ``[0,5]``. ``None``, the default, is 1 (and 0 for an image of bool pixels, which takes no other).
 
             ========= ====================
             Order     Interpolation

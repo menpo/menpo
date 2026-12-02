@@ -165,3 +165,12 @@ def test_init_from_rolled_channels_masked():
     assert im.height == 50
     assert im.width == 60
     assert im.mask.n_true() == 36
+
+
+def test_masked_from_vector_takes_n_channels_and_copy_like_image():
+    image = MaskedImage(np.arange(12.0).reshape(1, 3, 4))
+    vector = np.arange(24.0)
+    assert image.from_vector(vector, n_channels=2).n_channels == 2
+    # the default copies; copy=False shares the memory of the vector when the mask is all true
+    assert not np.shares_memory(image.from_vector(vector, 2).pixels, vector)
+    assert np.shares_memory(image.from_vector(vector, 2, copy=False).pixels, vector)
