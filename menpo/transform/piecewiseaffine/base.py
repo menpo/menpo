@@ -368,7 +368,9 @@ class AbstractPWA(Alignment, Transform, Invertible):
             + beta[:, None] * self.tik[tri_index]
         )
 
-    def _apply_batched(self, x: Any, batch_size: Any, **kwargs: Any) -> NDArray[Any]:
+    def _apply_batched(
+        self, x: NDArray[Any], batch_size: int | None, **kwargs: Any
+    ) -> NDArray[Any]:
         # This is a rare case where we need to override the batched apply
         # method. In this case, we override it because we want to the
         # possibly raised TriangleContainmentError to contain ALL the points

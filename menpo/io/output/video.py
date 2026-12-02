@@ -157,8 +157,8 @@ def imageio_video_exporter(
     out_path: Path,
     fps: int = 30,
     codec: str | None = "libx264",
-    quality: Any = None,
-    bitrate: Any = None,
+    quality: float | None = None,
+    bitrate: str | None = None,
     pixelformat: str = "yuv420p",
     **kwargs: Any,
 ) -> None:
@@ -213,7 +213,7 @@ def image_gif_exporter(
     out_path: Path,
     fps: float = 30,
     loop: int = 0,
-    duration: Any = None,
+    duration: float | None = None,
     **kwargs: Any,
 ) -> None:
     r"""

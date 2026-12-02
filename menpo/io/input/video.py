@@ -217,7 +217,7 @@ class FFMpegVideoReader(object):
         for index in range(self.n_frames):
             yield self[index]
 
-    def __getitem__(self, index: Any) -> Any:
+    def __getitem__(self, index: int) -> Any:
         r"""
         Get a specific frame from the video
         """
@@ -240,7 +240,7 @@ class FFMpegVideoReader(object):
             raise ValueError("The video is not open.")
         return self._pipe.stdout
 
-    def _trash_frames(self, n_frames: Any) -> None:
+    def _trash_frames(self, n_frames: int) -> None:
         r"""
         Reads and trashes the data corresponding to ``n_frames``
         """

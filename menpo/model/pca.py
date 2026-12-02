@@ -183,9 +183,9 @@ class PCAVectorModel(MeanLinearVectorModel):
 
     def _constructor_helper(
         self,
-        eigenvalues: Any,
-        eigenvectors: Any,
-        mean: Any,
+        eigenvalues: NDArray[Any],
+        eigenvectors: NDArray[Any],
+        mean: NDArray[Any],
         centred: bool,
         max_n_components: float | None,
     ) -> None:
@@ -202,7 +202,9 @@ class PCAVectorModel(MeanLinearVectorModel):
         if max_n_components is not None:
             self.trim_components_inplace(max_n_components)
 
-    def _data_to_matrix(self, data: Any, n_samples: Any, verbose: Any = False) -> Any:
+    def _data_to_matrix(
+        self, data: Any, n_samples: int | None, verbose: bool = False
+    ) -> Any:
         # data is an ndarray of (n_samples, n_features), or a list or LazyList
         # of vectors of (n_features,). The vectors are copied once, straight
         # into a matrix allocated up front, so that a LazyList is never held
@@ -343,7 +345,7 @@ class PCAVectorModel(MeanLinearVectorModel):
         optional_variance : `float`
             The variance captured by the model.
         """
-        return self._eigenvalues.sum() + self._trimmed_eigenvalues.sum()
+        return float(self._eigenvalues.sum() + self._trimmed_eigenvalues.sum())
 
     def variance(self) -> float:
         r"""
@@ -367,7 +369,7 @@ class PCAVectorModel(MeanLinearVectorModel):
         total_variance : `float`
             Total variance captured by all components.
         """
-        return self._eigenvalues.sum()
+        return float(self._eigenvalues.sum())
 
     def variance_ratio(self) -> float:
         r"""
@@ -783,7 +785,7 @@ class PCAVectorModel(MeanLinearVectorModel):
         data: Any,
         n_samples: int | None = None,
         forgetting_factor: float = 1.0,
-        verbose: Any = False,
+        verbose: bool = False,
     ) -> None:
         r"""
         Update the eigenvectors, eigenvalues and mean vector of this model,
@@ -1586,7 +1588,9 @@ class PCAModel(VectorizableBackedModel, PCAVectorModel):  # type: ignore[misc]  
         return PCAVectorModel.project(self, instance_vector)
 
     @doc_inherit(name="impute")
-    def impute_vector(self, instance_vector: NDArray[Any], mask: Any) -> NDArray[Any]:
+    def impute_vector(
+        self, instance_vector: NDArray[Any], mask: NDArray[Any]
+    ) -> NDArray[Any]:
         return PCAVectorModel.impute(self, instance_vector, mask)
 
     @doc_inherit(name="instance")
@@ -1604,7 +1608,7 @@ class PCAModel(VectorizableBackedModel, PCAVectorModel):  # type: ignore[misc]  
         return PCAVectorModel.component(self, index, with_mean=with_mean, scale=scale)
 
     @doc_inherit(name="project_whitened")
-    def project_whitened_vector(self, vector_instance: Any) -> NDArray[Any]:
+    def project_whitened_vector(self, vector_instance: NDArray[Any]) -> NDArray[Any]:
         return PCAVectorModel.project_whitened(self, vector_instance)
 
     def component(self, index: int, with_mean: bool = True, scale: float = 1.0) -> Any:
@@ -1684,7 +1688,7 @@ class PCAModel(VectorizableBackedModel, PCAVectorModel):  # type: ignore[misc]  
         samples: list[Vectorizable],
         n_samples: int | None = None,
         forgetting_factor: float = 1.0,
-        verbose: Any = False,
+        verbose: bool = False,
     ) -> None:
         r"""
         Update the eigenvectors, eigenvalues and mean vector of this model

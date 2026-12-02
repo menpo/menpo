@@ -3549,7 +3549,7 @@ class PointTree(PointDirectedGraph, Tree):
         )
 
 
-def _is_symmetric(array: Any) -> bool:
+def _is_symmetric(array: NDArray[Any] | csr_matrix) -> bool:
     r"""
     Check if an array is symmetric.
 

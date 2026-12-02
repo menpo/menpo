@@ -14,6 +14,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from numpy.typing import NDArray
+    from scipy.sparse import csr_matrix
 
 
 def indices_to_masks(
@@ -125,7 +126,10 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
 
     @classmethod
     def init_with_all_label(
-        cls, points: NDArray[Any], adjacency_matrix: Any, copy: bool = True
+        cls,
+        points: NDArray[Any],
+        adjacency_matrix: NDArray[Any] | csr_matrix | None,
+        copy: bool = True,
     ) -> LabelledPointUndirectedGraph:
         r"""
         Static constructor to create a :map:`LabelledPointUndirectedGraph` with

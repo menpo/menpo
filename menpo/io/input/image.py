@@ -26,7 +26,10 @@ def _pil_to_numpy(
 
 
 def pillow_importer(
-    filepath: Path | str, asset: Any = None, normalize: bool = True, **kwargs: Any
+    filepath: Path | str,
+    asset: Any | None = None,
+    normalize: bool = True,
+    **kwargs: Any,
 ) -> Image:
     r"""
     Imports an image using PIL/pillow.

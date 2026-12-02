@@ -3,11 +3,13 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
+    from typing import IO
+
     from menpo.image.base import Image
 
 
 def pil_exporter(
-    image: Image, file_handle: Any, extension: str = "", **kwargs: Any
+    image: Image, file_handle: IO[bytes], extension: str = "", **kwargs: Any
 ) -> None:
     r"""
     Given a file handle to write in to (which should act like a Python `file`

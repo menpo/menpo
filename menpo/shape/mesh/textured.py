@@ -271,7 +271,7 @@ class TexturedTriMesh(TriMesh):
             ttm.tcoords.points = ttm.tcoords.points[isolated_mask, :]
             return ttm
 
-    def clip_texture(self, range: Any = (0.0, 1.0)) -> Self:
+    def clip_texture(self, range: tuple[float, float] = (0.0, 1.0)) -> Self:
         """
         Method that returns a copy of the object with the texture values
         clipped in range ``(0, 1)``.

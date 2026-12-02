@@ -147,7 +147,9 @@ class VectorizableBackedModel(object):
         """
         return self.project_vector(instance.as_vector())
 
-    def impute_vector(self, instance_vector: NDArray[Any], mask: Any) -> NDArray[Any]:
+    def impute_vector(
+        self, instance_vector: NDArray[Any], mask: NDArray[Any]
+    ) -> NDArray[Any]:
         """
         Imputes the missing features of `instance_vector`: the weights are found
         from the features that are available and the whole vector is rebuilt
@@ -168,7 +170,7 @@ class VectorizableBackedModel(object):
         """
         raise NotImplementedError()
 
-    def impute(self, instance: Vectorizable, mask: Any) -> Vectorizable:
+    def impute(self, instance: Vectorizable, mask: NDArray[Any]) -> Vectorizable:
         """
         Imputes the missing features of `instance`, which holds only the
         features that are available (see :meth:`impute_vector`).

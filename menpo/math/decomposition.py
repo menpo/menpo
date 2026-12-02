@@ -224,7 +224,7 @@ def pcacov(
 def ipca(
     B: NDArray[Any],
     U_a: NDArray[Any],
-    l_a: Any,
+    l_a: NDArray[Any],
     n_a: float,
     m_a: NDArray[Any] | None = None,
     f: float = 1.0,
