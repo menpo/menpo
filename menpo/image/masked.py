@@ -14,10 +14,20 @@ from .base import Image
 from .boolean import BooleanImage
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from numpy.typing import DTypeLike, NDArray
 
     from menpo.shape.pointcloud import PointCloud
     from menpo.transform.base import Transform
+    from menpo.visualize.types import (
+        FigureSize,
+        FontName,
+        FontStyle,
+        FontWeight,
+        Limits,
+        Ticks,
+    )
 
 
 class OutOfMaskSampleError(ValueError):
@@ -496,22 +506,22 @@ class MaskedImage(Image):
     def _view_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
         self,
         figure_id: Any = None,
-        new_figure: Any = False,
-        channels: Any = None,
-        masked: Any = True,
-        interpolation: Any = "bilinear",
-        cmap_name: Any = None,
-        alpha: Any = 1.0,
-        render_axes: Any = False,
-        axes_font_name: Any = "sans-serif",
-        axes_font_size: Any = 10,
-        axes_font_style: Any = "normal",
-        axes_font_weight: Any = "normal",
-        axes_x_limits: Any = None,
-        axes_y_limits: Any = None,
-        axes_x_ticks: Any = None,
-        axes_y_ticks: Any = None,
-        figure_size: Any = (7, 7),
+        new_figure: bool = False,
+        channels: int | Sequence[int] | str | None = None,
+        masked: bool = True,
+        interpolation: str = "bilinear",
+        cmap_name: str | None = None,
+        alpha: float = 1.0,
+        render_axes: bool = False,
+        axes_font_name: FontName = "sans-serif",
+        axes_font_size: float = 10,
+        axes_font_style: FontStyle = "normal",
+        axes_font_weight: FontWeight = "normal",
+        axes_x_limits: Limits | None = None,
+        axes_y_limits: Limits | None = None,
+        axes_x_ticks: Ticks | None = None,
+        axes_y_ticks: Ticks | None = None,
+        figure_size: FigureSize = (7, 7),
     ) -> object:
         r"""
         View the image using the default image viewer. This method will appear

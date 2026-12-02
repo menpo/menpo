@@ -1,10 +1,23 @@
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
 from menpo.visualize.base import Renderer
+
+if TYPE_CHECKING:
+    from menpo.visualize.types import (
+        Colours,
+        FigureSize,
+        FontName,
+        FontStyle,
+        FontWeight,
+        Limits,
+        LineStyle,
+        MarkerStyle,
+        Ticks,
+    )
 
 # The colour map used for all lines and markers
 GLOBAL_CMAP = "jet"
@@ -64,8 +77,8 @@ class MatplotlibRenderer(Renderer):
         filename: Any,
         format: str = "png",
         dpi: Any = None,
-        face_colour: Any = "w",
-        edge_colour: Any = "w",
+        face_colour: Colours = "w",
+        edge_colour: Colours = "w",
         orientation: str = "portrait",
         paper_type: Any = "letter",
         transparent: bool = False,
@@ -221,7 +234,7 @@ class MatplotlibSubplots(object):
         return True
 
 
-def _parse_cmap(cmap_name: Any = None, image_shape_len: Any = 3) -> Any:
+def _parse_cmap(cmap_name: str | None = None, image_shape_len: Any = 3) -> Any:
     import matplotlib.cm as cm
     import matplotlib.pyplot as plt
 
@@ -241,8 +254,8 @@ def _parse_axes_limits(
     max_x: Any,
     min_y: Any,
     max_y: Any,
-    axes_x_limits: Any,
-    axes_y_limits: Any,
+    axes_x_limits: Limits,
+    axes_y_limits: Limits,
 ) -> Any:
     if isinstance(axes_x_limits, int):
         axes_x_limits = float(axes_x_limits)
@@ -259,16 +272,16 @@ def _parse_axes_limits(
 
 def _set_axes_options(
     ax: Any,
-    render_axes: Any = True,
+    render_axes: bool = True,
     inverted_y_axis: Any = False,
-    axes_font_name: Any = "sans-serif",
-    axes_font_size: Any = 10,
-    axes_font_style: Any = "normal",
-    axes_font_weight: Any = "normal",
-    axes_x_limits: Any = None,
-    axes_y_limits: Any = None,
-    axes_x_ticks: Any = None,
-    axes_y_ticks: Any = None,
+    axes_font_name: FontName = "sans-serif",
+    axes_font_size: float = 10,
+    axes_font_style: FontStyle = "normal",
+    axes_font_weight: FontWeight = "normal",
+    axes_x_limits: Limits | None = None,
+    axes_y_limits: Limits | None = None,
+    axes_x_ticks: Ticks | None = None,
+    axes_y_ticks: Ticks | None = None,
     axes_x_label: Any = None,
     axes_y_label: Any = None,
     title: Any = None,
@@ -334,7 +347,9 @@ def _set_axes_options(
 
 
 def _set_grid_options(
-    render_grid: Any = True, grid_line_style: Any = "--", grid_line_width: Any = 2
+    render_grid: bool = True,
+    grid_line_style: LineStyle = "--",
+    grid_line_width: float = 2,
 ) -> None:
     import matplotlib.pyplot as plt
 
@@ -344,7 +359,7 @@ def _set_grid_options(
         plt.grid(False)
 
 
-def _set_figure_size(fig: Any, figure_size: Any = (7, 7)) -> None:
+def _set_figure_size(fig: Any, figure_size: FigureSize = (7, 7)) -> None:
     if figure_size is not None:
         fig.set_size_inches(np.asarray(figure_size))
 
@@ -352,14 +367,14 @@ def _set_figure_size(fig: Any, figure_size: Any = (7, 7)) -> None:
 def _set_numbering(
     ax: Any,
     centers: Any,
-    render_numbering: Any = True,
-    numbers_horizontal_align: Any = "center",
-    numbers_vertical_align: Any = "bottom",
-    numbers_font_name: Any = "sans-serif",
-    numbers_font_size: Any = 10,
-    numbers_font_style: Any = "normal",
-    numbers_font_weight: Any = "normal",
-    numbers_font_colour: Any = "k",
+    render_numbering: bool = True,
+    numbers_horizontal_align: str = "center",
+    numbers_vertical_align: str = "bottom",
+    numbers_font_name: FontName = "sans-serif",
+    numbers_font_size: float = 10,
+    numbers_font_style: FontStyle = "normal",
+    numbers_font_weight: FontWeight = "normal",
+    numbers_font_colour: Colours = "k",
 ) -> None:
     if render_numbering:
         for k, p in enumerate(centers):
@@ -379,23 +394,23 @@ def _set_numbering(
 def _set_legend(
     ax: Any,
     legend_handles: Any,
-    render_legend: Any = True,
-    legend_title: Any = "",
-    legend_font_name: Any = "sans-serif",
-    legend_font_style: Any = "normal",
-    legend_font_size: Any = 10,
-    legend_font_weight: Any = "normal",
-    legend_marker_scale: Any = None,
-    legend_location: Any = 2,
-    legend_bbox_to_anchor: Any = (1.05, 1.0),
-    legend_border_axes_pad: Any = None,
-    legend_n_columns: Any = 1,
-    legend_horizontal_spacing: Any = None,
-    legend_vertical_spacing: Any = None,
-    legend_border: Any = True,
-    legend_border_padding: Any = None,
-    legend_shadow: Any = False,
-    legend_rounded_corners: Any = False,
+    render_legend: bool = True,
+    legend_title: str = "",
+    legend_font_name: FontName = "sans-serif",
+    legend_font_style: FontStyle = "normal",
+    legend_font_size: float = 10,
+    legend_font_weight: FontWeight = "normal",
+    legend_marker_scale: float | None = None,
+    legend_location: int | str = 2,
+    legend_bbox_to_anchor: tuple[float, float] = (1.05, 1.0),
+    legend_border_axes_pad: float | None = None,
+    legend_n_columns: int = 1,
+    legend_horizontal_spacing: float | None = None,
+    legend_vertical_spacing: float | None = None,
+    legend_border: bool = True,
+    legend_border_padding: float | None = None,
+    legend_shadow: bool = False,
+    legend_rounded_corners: bool = False,
 ) -> None:
     if render_legend:
         # Options related to legend's font
@@ -426,26 +441,26 @@ def _set_legend(
 
 
 class MatplotlibImageViewer2d(MatplotlibRenderer):
-    def __init__(self, figure_id: Any, new_figure: Any, image: Any) -> None:
+    def __init__(self, figure_id: Any, new_figure: bool, image: Any) -> None:
         super(MatplotlibImageViewer2d, self).__init__(figure_id, new_figure)
         self.image = image
         self.axes_list: list[Any] = []
 
     def render(
         self,
-        interpolation: Any = "bilinear",
-        cmap_name: Any = None,
-        alpha: Any = 1.0,
-        render_axes: Any = False,
-        axes_font_name: Any = "sans-serif",
-        axes_font_size: Any = 10,
-        axes_font_style: Any = "normal",
-        axes_font_weight: Any = "normal",
-        axes_x_limits: Any = None,
-        axes_y_limits: Any = None,
-        axes_x_ticks: Any = None,
-        axes_y_ticks: Any = None,
-        figure_size: Any = (7, 7),
+        interpolation: str = "bilinear",
+        cmap_name: str | None = None,
+        alpha: float = 1.0,
+        render_axes: bool = False,
+        axes_font_name: FontName = "sans-serif",
+        axes_font_size: float = 10,
+        axes_font_style: FontStyle = "normal",
+        axes_font_weight: FontWeight = "normal",
+        axes_x_limits: Limits | None = None,
+        axes_y_limits: Limits | None = None,
+        axes_x_ticks: Ticks | None = None,
+        axes_y_ticks: Ticks | None = None,
+        figure_size: FigureSize = (7, 7),
     ) -> Any:
         import matplotlib.pyplot as plt
 
@@ -491,7 +506,7 @@ class MatplotlibImageViewer2d(MatplotlibRenderer):
 
 
 class MatplotlibImageSubplotsViewer2d(MatplotlibRenderer, MatplotlibSubplots):
-    def __init__(self, figure_id: Any, new_figure: Any, image: Any) -> None:
+    def __init__(self, figure_id: Any, new_figure: bool, image: Any) -> None:
         super(MatplotlibImageSubplotsViewer2d, self).__init__(figure_id, new_figure)
         self.image = image
         self.num_subplots = self.image.shape[2]
@@ -500,19 +515,19 @@ class MatplotlibImageSubplotsViewer2d(MatplotlibRenderer, MatplotlibSubplots):
 
     def render(
         self,
-        interpolation: Any = "bilinear",
-        cmap_name: Any = None,
-        alpha: Any = 1.0,
-        render_axes: Any = False,
-        axes_font_name: Any = "sans-serif",
-        axes_font_size: Any = 10,
-        axes_font_style: Any = "normal",
-        axes_font_weight: Any = "normal",
-        axes_x_limits: Any = None,
-        axes_y_limits: Any = None,
-        axes_x_ticks: Any = None,
-        axes_y_ticks: Any = None,
-        figure_size: Any = (7, 7),
+        interpolation: str = "bilinear",
+        cmap_name: str | None = None,
+        alpha: float = 1.0,
+        render_axes: bool = False,
+        axes_font_name: FontName = "sans-serif",
+        axes_font_size: float = 10,
+        axes_font_style: FontStyle = "normal",
+        axes_font_weight: FontWeight = "normal",
+        axes_x_limits: Limits | None = None,
+        axes_y_limits: Limits | None = None,
+        axes_x_ticks: Ticks | None = None,
+        axes_y_ticks: Ticks | None = None,
+        figure_size: FigureSize = (7, 7),
     ) -> Any:
         import matplotlib.pyplot as plt
 
@@ -563,7 +578,7 @@ class MatplotlibImageSubplotsViewer2d(MatplotlibRenderer, MatplotlibSubplots):
 
 class MatplotlibPointGraphViewer2d(MatplotlibRenderer):
     def __init__(
-        self, figure_id: Any, new_figure: Any, points: Any, edges: Any
+        self, figure_id: Any, new_figure: bool, points: Any, edges: Any
     ) -> None:
         super(MatplotlibPointGraphViewer2d, self).__init__(figure_id, new_figure)
         self.points = points
@@ -571,36 +586,36 @@ class MatplotlibPointGraphViewer2d(MatplotlibRenderer):
 
     def render(
         self,
-        image_view: Any = False,
-        render_lines: Any = True,
-        line_colour: Any = "r",
-        line_style: Any = "-",
-        line_width: Any = 1,
-        render_markers: Any = True,
-        marker_style: Any = "o",
-        marker_size: Any = 5,
-        marker_face_colour: Any = "r",
-        marker_edge_colour: Any = "k",
-        marker_edge_width: Any = 1.0,
-        render_numbering: Any = False,
-        numbers_horizontal_align: Any = "center",
-        numbers_vertical_align: Any = "bottom",
-        numbers_font_name: Any = "sans-serif",
-        numbers_font_size: Any = 10,
-        numbers_font_style: Any = "normal",
-        numbers_font_weight: Any = "normal",
-        numbers_font_colour: Any = "k",
-        render_axes: Any = True,
-        axes_font_name: Any = "sans-serif",
-        axes_font_size: Any = 10,
-        axes_font_style: Any = "normal",
-        axes_font_weight: Any = "normal",
-        axes_x_limits: Any = None,
-        axes_y_limits: Any = None,
-        axes_x_ticks: Any = None,
-        axes_y_ticks: Any = None,
-        figure_size: Any = (7, 7),
-        label: Any = None,
+        image_view: bool = False,
+        render_lines: bool = True,
+        line_colour: Colours = "r",
+        line_style: LineStyle = "-",
+        line_width: float = 1,
+        render_markers: bool = True,
+        marker_style: MarkerStyle = "o",
+        marker_size: float = 5,
+        marker_face_colour: Colours = "r",
+        marker_edge_colour: Colours = "k",
+        marker_edge_width: float = 1.0,
+        render_numbering: bool = False,
+        numbers_horizontal_align: str = "center",
+        numbers_vertical_align: str = "bottom",
+        numbers_font_name: FontName = "sans-serif",
+        numbers_font_size: float = 10,
+        numbers_font_style: FontStyle = "normal",
+        numbers_font_weight: FontWeight = "normal",
+        numbers_font_colour: Colours = "k",
+        render_axes: bool = True,
+        axes_font_name: FontName = "sans-serif",
+        axes_font_size: float = 10,
+        axes_font_style: FontStyle = "normal",
+        axes_font_weight: FontWeight = "normal",
+        axes_x_limits: Limits | None = None,
+        axes_y_limits: Limits | None = None,
+        axes_x_ticks: Ticks | None = None,
+        axes_y_ticks: Ticks | None = None,
+        figure_size: FigureSize = (7, 7),
+        label: str | None = None,
     ) -> Any:
         import matplotlib.pyplot as plt
         from matplotlib import collections as mc
@@ -694,7 +709,7 @@ class MatplotlibPointGraphViewer2d(MatplotlibRenderer):
 
 class MatplotlibLandmarkViewer2d(MatplotlibRenderer):
     def __init__(
-        self, figure_id: Any, new_figure: Any, group: Any, landmark_group: Any
+        self, figure_id: Any, new_figure: bool, group: str | None, landmark_group: Any
     ) -> None:
         super(MatplotlibLandmarkViewer2d, self).__init__(figure_id, new_figure)
         self.group = group
@@ -893,7 +908,7 @@ class MatplotlibLandmarkViewer2d(MatplotlibRenderer):
 
 class MatplotlibAlignmentViewer2d(MatplotlibRenderer):
     def __init__(
-        self, figure_id: Any, new_figure: Any, alignment_transform: Any
+        self, figure_id: Any, new_figure: bool, alignment_transform: Any
     ) -> None:
         super(MatplotlibAlignmentViewer2d, self).__init__(figure_id, new_figure)
         self.alignment_transform = alignment_transform
@@ -970,7 +985,7 @@ class MatplotlibGraphPlotter(MatplotlibRenderer):
     def __init__(
         self,
         figure_id: Any,
-        new_figure: Any,
+        new_figure: bool,
         x_axis: Any,
         y_axis: Any,
         title: Any = None,
@@ -1196,7 +1211,7 @@ class MatplotlibGraphPlotter(MatplotlibRenderer):
 
 
 class MatplotlibMultiImageViewer2d(MatplotlibRenderer):
-    def __init__(self, figure_id: Any, new_figure: Any, image_list: Any) -> None:
+    def __init__(self, figure_id: Any, new_figure: bool, image_list: Any) -> None:
         super(MatplotlibMultiImageViewer2d, self).__init__(figure_id, new_figure)
         self.image_list = image_list
 
@@ -1230,7 +1245,7 @@ class MatplotlibMultiImageViewer2d(MatplotlibRenderer):
 
 
 class MatplotlibMultiImageSubplotsViewer2d(MatplotlibRenderer, MatplotlibSubplots):
-    def __init__(self, figure_id: Any, new_figure: Any, image_list: Any) -> None:
+    def __init__(self, figure_id: Any, new_figure: bool, image_list: Any) -> None:
         super(MatplotlibMultiImageSubplotsViewer2d, self).__init__(
             figure_id, new_figure
         )
@@ -1279,7 +1294,7 @@ def sample_colours_from_colourmap(n_colours: Any, colour_map: Any) -> Any:
 
 
 def _check_colours_list(
-    render_flag: Any, colours_list: Any, n_objects: Any, error_str: Any
+    render_flag: bool, colours_list: Any, n_objects: Any, error_str: Any
 ) -> Any:
     if render_flag:
         if colours_list is None:

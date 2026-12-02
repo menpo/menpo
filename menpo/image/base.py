@@ -50,6 +50,14 @@ if TYPE_CHECKING:
     from menpo.transform.base.composable import ComposableTransform
     from menpo.transform.base.invertible import Invertible
     from menpo.transform.homogeneous.similarity import Similarity
+    from menpo.visualize.types import (
+        FigureSize,
+        FontName,
+        FontStyle,
+        FontWeight,
+        Limits,
+        Ticks,
+    )
 
 # Cache the greyscale luminosity coefficients as they are invariant.
 _greyscale_luminosity_coef: Optional[np.ndarray] = None
@@ -891,21 +899,21 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
     def _view_2d(
         self,
         figure_id: Any = None,
-        new_figure: Any = False,
-        channels: Any = None,
-        interpolation: Any = "bilinear",
-        cmap_name: Any = None,
-        alpha: Any = 1.0,
-        render_axes: Any = False,
-        axes_font_name: Any = "sans-serif",
-        axes_font_size: Any = 10,
-        axes_font_style: Any = "normal",
-        axes_font_weight: Any = "normal",
-        axes_x_limits: Any = None,
-        axes_y_limits: Any = None,
-        axes_x_ticks: Any = None,
-        axes_y_ticks: Any = None,
-        figure_size: Any = (7, 7),
+        new_figure: bool = False,
+        channels: int | Sequence[int] | str | None = None,
+        interpolation: str = "bilinear",
+        cmap_name: str | None = None,
+        alpha: float = 1.0,
+        render_axes: bool = False,
+        axes_font_name: FontName = "sans-serif",
+        axes_font_size: float = 10,
+        axes_font_style: FontStyle = "normal",
+        axes_font_weight: FontWeight = "normal",
+        axes_x_limits: Limits | None = None,
+        axes_y_limits: Limits | None = None,
+        axes_x_ticks: Ticks | None = None,
+        axes_y_ticks: Ticks | None = None,
+        figure_size: FigureSize = (7, 7),
     ) -> object:
         r"""
         View the image using the default image viewer. This method will appear
