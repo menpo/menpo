@@ -2401,10 +2401,10 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
     def _build_warp_to_shape(
         self,
         warped_pixels: NDArray[Any],
-        transform: Any,
+        transform: Transform,
         warp_landmarks: bool,
         return_transform: bool,
-    ) -> tuple[Any, ...] | Image:
+    ) -> tuple[Image, Transform] | Image:
         # factored out common logic from the different paths we can take in
         # warp_to_shape. Rebuilds an image post-warp, adjusting landmarks
         # as necessary.
@@ -2413,7 +2413,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         # warp landmarks if requested.
         if warp_landmarks and self.has_landmarks:
             warped_image.landmarks = self.landmarks
-            transform.pseudoinverse()._apply_inplace(warped_image.landmarks)
+            _pseudoinverse(transform)._apply_inplace(warped_image.landmarks)
         if hasattr(self, "path"):
             warped_image.path = self.path
 
@@ -2426,7 +2426,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
     @overload
     def rescale(
         self,
-        scale: Any,
+        scale: float | Sequence[float] | NDArray[Any],
         round: str = "ceil",
         order: int | None = None,
         warp_landmarks: bool = True,
@@ -2435,7 +2435,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
     @overload
     def rescale(
         self,
-        scale: Any,
+        scale: float | Sequence[float] | NDArray[Any],
         round: str = "ceil",
         order: int | None = None,
         warp_landmarks: bool = True,
@@ -2445,7 +2445,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
     @overload
     def rescale(
         self,
-        scale: Any,
+        scale: float | Sequence[float] | NDArray[Any],
         round: str = "ceil",
         order: int | None = None,
         warp_landmarks: bool = True,
@@ -2453,7 +2453,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
     ) -> Self | tuple[Self, Transform]: ...
     def rescale(
         self,
-        scale: Any,
+        scale: float | Sequence[float] | NDArray[Any],
         round: str = "ceil",
         order: int | None = None,
         warp_landmarks: bool = True,
@@ -2510,25 +2510,22 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             If less scales than dimensions are provided.
             If any scale is less than or equal to 0.
         """
-        # Pythonic way of converting to list if we are passed a single float
-        try:
-            if len(scale) < self.n_dims:
-                raise ValueError(
-                    "Must provide a scale per dimension."
-                    "{} scales were provided, {} were expected.".format(
-                        len(scale), self.n_dims
-                    )
+        # a single float is the scale of every dimension
+        scales = np.asarray(scale)
+        if scales.ndim == 0:
+            scales = np.full(self.n_dims, scales)
+        elif len(scales) < self.n_dims:
+            raise ValueError(
+                "Must provide a scale per dimension."
+                "{} scales were provided, {} were expected.".format(
+                    len(scales), self.n_dims
                 )
-        except TypeError:  # Thrown when len() is called on a float
-            scale = [scale] * self.n_dims
-
-        # Make sure we have a numpy array
-        scale = np.asarray(scale)
-        for s in scale:
+            )
+        for s in scales:
             if s <= 0:
                 raise ValueError("Scales must be positive floats.")
 
-        transform = NonUniformScale(scale)
+        transform = NonUniformScale(scales)
         # use the scale factor to make the template mask bigger
         # while respecting the users rounding preference.
         template_shape = round_image_shape(
@@ -2544,7 +2541,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         shape = np.array(self.shape, dtype=float)
         # scale factors = max_index_after / current_max_index
         # (note that max_index = length - 1, as 0 based)
-        scale_factors = (scale * shape - 1) / (shape - 1)
+        scale_factors = (scales * shape - 1) / (shape - 1)
         inverse_transform = NonUniformScale(scale_factors).pseudoinverse()
         # for rescaling we enforce that mode is nearest to avoid num. errors
         return self.warp_to_shape(
@@ -4029,7 +4026,9 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         )
 
 
-def round_image_shape(shape: Any, round: str) -> tuple[int, ...]:
+def round_image_shape(
+    shape: Sequence[float] | NDArray[Any], round: str
+) -> tuple[int, ...]:
     if round not in ["ceil", "round", "floor"]:
         raise ValueError("round must be either ceil, round or floor")
     # Ensure that the '+' operator means concatenate tuples
@@ -4077,7 +4076,7 @@ def _convert_patches_list_to_single_array(
 def _create_patches_image(
     patches: NDArray[Any] | list[Any],
     patch_centers: PointCloud,
-    patches_indices: Any = None,
+    patches_indices: int | Sequence[int] | NDArray[Any] | None = None,
     offset_index: int | None = None,
     background: str = "black",
 ) -> Image:
