@@ -1,3 +1,7 @@
+from __future__ import annotations
+
+from typing import Any
+
 from menpo.base import Vectorizable
 from menpo.landmark import Landmarkable
 from menpo.transform.base import Transformable
@@ -14,7 +18,7 @@ class Shape(Vectorizable, Transformable, Landmarkable, LandmarkableViewable, Vie
     transforming the :map:`Shape` itself.
     """
 
-    def _transform_inplace(self, transform):
+    def _transform_inplace(self, transform: Any) -> Any:
         """
         Transform the landmarks and the shape itself.
 
@@ -32,7 +36,7 @@ class Shape(Vectorizable, Transformable, Landmarkable, LandmarkableViewable, Vie
             self.landmarks._transform_inplace(transform)
         return self._transform_self_inplace(transform)
 
-    def _transform_self_inplace(self, transform):
+    def _transform_self_inplace(self, transform: Any) -> Any:
         """
         Implement this method to transform the concrete implementation of a
         shape. This is then called by the Shape's :meth:`_transform_inplace`

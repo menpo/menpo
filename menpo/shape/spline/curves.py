@@ -1,9 +1,16 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
 import numpy as np
 
 from .catmull_rom import CatmullRom
 
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
 
-def curves_from_edges(edges, n_points):
+
+def curves_from_edges(edges: NDArray[Any], n_points: int) -> Any:
     r"""
     The curves that the edges of a graph make: its chains and its loops.
 
@@ -67,8 +74,13 @@ def curves_from_edges(edges, n_points):
 
 
 def resample_curves(
-    points, edges, anchors=None, spacing=None, spline_cls=None, **spline_kwargs
-):
+    points: NDArray[Any],
+    edges: NDArray[Any],
+    anchors: Any = None,
+    spacing: Any = None,
+    spline_cls: Any = None,
+    **spline_kwargs: Any,
+) -> NDArray[Any]:
     r"""
     Resample the curves that the edges of a graph make, see
     :meth:`Spline.resample`.

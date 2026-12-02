@@ -1,10 +1,15 @@
-from typing import Any
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any, Self
 
 import numpy as np
 from numpy.typing import NDArray
 
 from ..adjacency import mask_adjacency_array, reindex_adjacency_array
 from .base import TriMesh
+
+if TYPE_CHECKING:
+    from menpo.image.base import Image
 
 
 class ColouredTriMesh(TriMesh):
@@ -35,8 +40,13 @@ class ColouredTriMesh(TriMesh):
     """
 
     def __init__(
-        self, points, trilist=None, colours=None, copy=True, skip_checks=False
-    ):
+        self,
+        points: NDArray[Any],
+        trilist: NDArray[Any] | None = None,
+        colours: NDArray[Any] | None = None,
+        copy: bool = True,
+        skip_checks: bool = False,
+    ) -> None:
         TriMesh.__init__(
             self, points, trilist=trilist, copy=copy, skip_checks=skip_checks
         )
@@ -55,7 +65,12 @@ class ColouredTriMesh(TriMesh):
         self.colours: NDArray[Any] = colours_handle
 
     @classmethod
-    def init_2d_grid(cls, shape, spacing=None, colours=None):
+    def init_2d_grid(
+        cls,
+        shape: tuple[int, ...],
+        spacing: int | tuple[int, ...] | None = None,
+        colours: NDArray[Any] | None = None,
+    ) -> ColouredTriMesh:
         r"""
         Create a ColouredTriMesh that exists on a regular 2D grid. The first
         dimension is the number of rows in the grid and the second dimension
@@ -98,7 +113,9 @@ class ColouredTriMesh(TriMesh):
         )
 
     @classmethod
-    def init_from_depth_image(cls, depth_image, colours=None):
+    def init_from_depth_image(
+        cls, depth_image: Image, colours: NDArray[Any] | None = None
+    ) -> ColouredTriMesh:
         r"""
         Return a 3D textured triangular mesh from the given depth image. The
         depth image is assumed to represent height/depth values and the XY
@@ -139,7 +156,7 @@ class ColouredTriMesh(TriMesh):
         )
 
     @property
-    def n_channels(self):
+    def n_channels(self) -> int:
         r"""
         The number of channels of colour used (e.g. 3 for RGB).
 
@@ -147,7 +164,7 @@ class ColouredTriMesh(TriMesh):
         """
         return self.colours.shape[1]
 
-    def from_mask(self, mask):
+    def from_mask(self, mask: NDArray[Any]) -> ColouredTriMesh:
         """
         A 1D boolean array with the same number of elements as the number of
         points in the ColouredTriMesh. This is then broadcast across the
@@ -184,7 +201,7 @@ class ColouredTriMesh(TriMesh):
             ctm.colours = ctm.colours[isolated_mask, :]
             return ctm
 
-    def clip_texture(self, range=(0.0, 1.0)):
+    def clip_texture(self, range: Any = (0.0, 1.0)) -> ColouredTriMesh:
         """
         Method that returns a copy of the object with the coloured values
         clipped in range ``(0, 1)``.
@@ -203,7 +220,9 @@ class ColouredTriMesh(TriMesh):
         instance.colours = np.clip(self.colours, *range)
         return instance
 
-    def rescale_texture(self, minimum, maximum, per_channel=True):
+    def rescale_texture(
+        self, minimum: float, maximum: float, per_channel: bool = True
+    ) -> Self:
         r"""
         A copy of this mesh with colours linearly rescaled to fit a range.
 
@@ -235,24 +254,24 @@ class ColouredTriMesh(TriMesh):
 
     def _view_3d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
         self,
-        figure_id=None,
-        new_figure=True,
-        render_texture=True,
-        mesh_type="surface",
-        ambient_light=0.0,
-        specular_light=0.0,
-        colour="r",
-        line_width=2,
-        normals=None,
-        normals_colour="k",
-        normals_line_width=2,
-        normals_marker_style="2darrow",
-        normals_marker_resolution=8,
-        normals_marker_size=None,
-        step=None,
-        alpha=1.0,
-        **kwargs,
-    ):
+        figure_id: object | None = None,
+        new_figure: bool = True,
+        render_texture: bool = True,
+        mesh_type: str = "surface",
+        ambient_light: float = 0.0,
+        specular_light: float = 0.0,
+        colour: Any = "r",
+        line_width: float = 2,
+        normals: NDArray[Any] | None = None,
+        normals_colour: Any = "k",
+        normals_line_width: float = 2,
+        normals_marker_style: str = "2darrow",
+        normals_marker_resolution: int = 8,
+        normals_marker_size: float | None = None,
+        step: int | None = None,
+        alpha: float = 1.0,
+        **kwargs: Any,
+    ) -> Any:
         r"""
         Visualize the Coloured TriMesh in 3D.
 
@@ -380,40 +399,40 @@ class ColouredTriMesh(TriMesh):
 
     def _view_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
         self,
-        figure_id=None,
-        new_figure=False,
-        image_view=True,
-        render_lines=True,
-        line_colour="r",
-        line_style="-",
-        line_width=1.0,
-        render_markers=True,
-        marker_style="o",
-        marker_size=5,
-        marker_face_colour="k",
-        marker_edge_colour="k",
-        marker_edge_width=1.0,
-        render_numbering=False,
-        numbers_horizontal_align="center",
-        numbers_vertical_align="bottom",
-        numbers_font_name="sans-serif",
-        numbers_font_size=10,
-        numbers_font_style="normal",
-        numbers_font_weight="normal",
-        numbers_font_colour="k",
-        render_axes=True,
-        axes_font_name="sans-serif",
-        axes_font_size=10,
-        axes_font_style="normal",
-        axes_font_weight="normal",
-        axes_x_limits=None,
-        axes_y_limits=None,
-        axes_x_ticks=None,
-        axes_y_ticks=None,
-        figure_size=(7, 7),
-        label=None,
-        **kwargs,
-    ):
+        figure_id: Any = None,
+        new_figure: Any = False,
+        image_view: Any = True,
+        render_lines: Any = True,
+        line_colour: Any = "r",
+        line_style: Any = "-",
+        line_width: Any = 1.0,
+        render_markers: Any = True,
+        marker_style: Any = "o",
+        marker_size: Any = 5,
+        marker_face_colour: Any = "k",
+        marker_edge_colour: Any = "k",
+        marker_edge_width: Any = 1.0,
+        render_numbering: Any = False,
+        numbers_horizontal_align: Any = "center",
+        numbers_vertical_align: Any = "bottom",
+        numbers_font_name: Any = "sans-serif",
+        numbers_font_size: Any = 10,
+        numbers_font_style: Any = "normal",
+        numbers_font_weight: Any = "normal",
+        numbers_font_colour: Any = "k",
+        render_axes: Any = True,
+        axes_font_name: Any = "sans-serif",
+        axes_font_size: Any = 10,
+        axes_font_style: Any = "normal",
+        axes_font_weight: Any = "normal",
+        axes_x_limits: Any = None,
+        axes_y_limits: Any = None,
+        axes_x_ticks: Any = None,
+        axes_y_ticks: Any = None,
+        figure_size: Any = (7, 7),
+        label: Any = None,
+        **kwargs: Any,
+    ) -> object:
         r"""
         Visualization of the TriMesh in 2D. Currently, explicit coloured TriMesh
         viewing is not supported, and therefore viewing falls back to uncoloured

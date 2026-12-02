@@ -1,5 +1,8 @@
+from __future__ import annotations
+
 import warnings
 from collections import OrderedDict
+from typing import TYPE_CHECKING, Any, Self
 
 import numpy as np
 
@@ -7,8 +10,11 @@ from menpo.base import Copyable, describe
 from menpo.shape import PointCloud, PointUndirectedGraph, TriMesh
 from menpo.shape.graph import PointGraph, _convert_edges_to_symmetric_adjacency_matrix
 
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
 
-def indices_to_masks(labels_to_indices, n_points):
+
+def indices_to_masks(labels_to_indices: Any, n_points: int) -> Any:
     r"""
     Take a dictionary of labels to indices and convert it to a dictionary
     that maps labels to masks. This dictionary is the correct format for
@@ -78,8 +84,13 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
     """
 
     def __init__(
-        self, points, adjacency_matrix, labels_to_masks, copy=True, skip_checks=False
-    ):
+        self,
+        points: NDArray[Any],
+        adjacency_matrix: Any,
+        labels_to_masks: Any,
+        copy: bool = True,
+        skip_checks: Any = False,
+    ) -> None:
         PointUndirectedGraph.__init__(
             self, points, adjacency_matrix, copy=copy, skip_checks=skip_checks
         )
@@ -109,7 +120,9 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
             )
 
     @classmethod
-    def init_with_all_label(cls, points, adjacency_matrix, copy=True):
+    def init_with_all_label(
+        cls, points: NDArray[Any], adjacency_matrix: Any, copy: bool = True
+    ) -> LabelledPointUndirectedGraph:
         r"""
         Static constructor to create a :map:`LabelledPointUndirectedGraph` with
         a single default 'all' label that covers all points.
@@ -138,7 +151,13 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
         )
 
     @classmethod
-    def init_from_indices_mapping(cls, points, adjacency, labels_to_indices, copy=True):
+    def init_from_indices_mapping(
+        cls,
+        points: NDArray[Any],
+        adjacency: Any,
+        labels_to_indices: Any,
+        copy: bool = True,
+    ) -> LabelledPointUndirectedGraph:
         r"""
         Static constructor to create a :map:`LabelledPointUndirectedGraph` from
         an ordered dictionary that maps a set of indices .
@@ -184,8 +203,13 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
 
     @classmethod
     def init_from_edges(  # type: ignore[override]  # constructors take what their class needs
-        cls, points, edges, labels_to_masks, copy=True, skip_checks=False
-    ):
+        cls,
+        points: NDArray[Any],
+        edges: NDArray[Any] | list[Any] | None,
+        labels_to_masks: Any,
+        copy: bool = True,
+        skip_checks: bool = False,
+    ) -> Any:
         r"""
         Construct a :map:`LabelledPointUndirectedGraph` from an edges array.
 
@@ -219,7 +243,7 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
             skip_checks=skip_checks,
         )
 
-    def __setstate__(self, state_dict):
+    def __setstate__(self, state_dict: Any) -> None:
         # TODO: Deprecate this - this handles importing old-style LandmarkGroup
         if "_pointcloud" in state_dict:
             from menpo.base import MenpoDeprecationWarning
@@ -264,7 +288,7 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
 
         self.__dict__.update(state_dict)
 
-    def copy(self):
+    def copy(self) -> Self:
         r"""
         Generate an efficient copy of this :map:`LabelledPointUndirectedGraph`.
 
@@ -278,7 +302,9 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
             new._labels_to_masks[k] = v.copy()
         return new
 
-    def add_label(self, label, indices):
+    def add_label(
+        self, label: Any, indices: NDArray[Any]
+    ) -> LabelledPointUndirectedGraph:
         """
         Add a new label by creating a new mask over the points. A new
         :map:`LabelledPointUndirectedGraph` is returned.
@@ -302,7 +328,7 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
         new._labels_to_masks[label] = mask
         return new
 
-    def get_label(self, label):
+    def get_label(self, label: Any) -> PointUndirectedGraph:
         """
         Returns a new :map:`PointUndirectedGraph` that contains the subset of
         points that this label represents.
@@ -321,7 +347,7 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
         mask = self._labels_to_masks[label]
         return PointUndirectedGraph.from_mask(self, mask)
 
-    def remove_label(self, label):
+    def remove_label(self, label: Any) -> Any:
         """
         Returns a new :map:`LabelledPointUndirectedGraph` that does not contain
         the given label.
@@ -351,7 +377,7 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
         return new
 
     @property
-    def labels(self):
+    def labels(self) -> list[str]:
         """
         The list of labels that belong to this group.
 
@@ -362,7 +388,7 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
         return list(self._labels_to_masks.keys())
 
     @property
-    def n_labels(self):
+    def n_labels(self) -> int:
         """
         Number of labels in the group.
 
@@ -371,7 +397,7 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
         return len(self.labels)
 
     @property
-    def n_landmarks(self):
+    def n_landmarks(self) -> int:
         """
         The total number of points in the group.
 
@@ -389,7 +415,7 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
         )
         return self.n_points
 
-    def with_labels(self, labels):
+    def with_labels(self, labels: str | list[str]) -> LabelledPointUndirectedGraph:
         """A new labelled point undirected graph that contains only the given
         labels.
 
@@ -409,7 +435,7 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
             labels = [labels]
         return self._new_group_with_only_labels(labels)
 
-    def without_labels(self, labels):
+    def without_labels(self, labels: str | list[str]) -> LabelledPointUndirectedGraph:
         """A new labelled point undirected graph that excludes certain labels.
 
         Parameters
@@ -430,7 +456,7 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
         labels_to_keep = list(set(self.labels).difference(labels))
         return self._new_group_with_only_labels(labels_to_keep)
 
-    def _verify_all_labels_masked(self):
+    def _verify_all_labels_masked(self) -> None:
         """
         Verify that every point in the pointcloud is associated with a label.
         If any one point is not covered by a label, then raise a
@@ -446,7 +472,7 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
                 "Points {0} were unlabelled.".format(nonzero)
             )
 
-    def _new_group_with_only_labels(self, labels):
+    def _new_group_with_only_labels(self, labels: Any) -> LabelledPointUndirectedGraph:
         """
         Deal with changing indices when you add and remove points. In this case
         we only deal with building a new dataset that keeps masks.
@@ -483,7 +509,7 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
             OrderedDict(zip(labels, masks_to_keep)),
         )
 
-    def tojson(self):
+    def tojson(self) -> Any:
         r"""
         Convert this `LabelledPointUndirectedGraph` to a dictionary JSON
         representation.
@@ -503,58 +529,58 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
 
     def _view_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
         self,
-        with_labels=None,
-        without_labels=None,
-        group="group",
-        figure_id=None,
-        new_figure=False,
-        image_view=True,
-        render_lines=True,
-        line_colour=None,
-        line_style="-",
-        line_width=1,
-        render_markers=True,
-        marker_style="o",
-        marker_size=5,
-        marker_face_colour=None,
-        marker_edge_colour=None,
-        marker_edge_width=1.0,
-        render_numbering=False,
-        numbers_horizontal_align="center",
-        numbers_vertical_align="bottom",
-        numbers_font_name="sans-serif",
-        numbers_font_size=10,
-        numbers_font_style="normal",
-        numbers_font_weight="normal",
-        numbers_font_colour="k",
-        render_legend=True,
-        legend_title="",
-        legend_font_name="sans-serif",
-        legend_font_style="normal",
-        legend_font_size=10,
-        legend_font_weight="normal",
-        legend_marker_scale=None,
-        legend_location=2,
-        legend_bbox_to_anchor=(1.05, 1.0),
-        legend_border_axes_pad=None,
-        legend_n_columns=1,
-        legend_horizontal_spacing=None,
-        legend_vertical_spacing=None,
-        legend_border=True,
-        legend_border_padding=None,
-        legend_shadow=False,
-        legend_rounded_corners=False,
-        render_axes=True,
-        axes_font_name="sans-serif",
-        axes_font_size=10,
-        axes_font_style="normal",
-        axes_font_weight="normal",
-        axes_x_limits=None,
-        axes_y_limits=None,
-        axes_x_ticks=None,
-        axes_y_ticks=None,
-        figure_size=(10, 8),
-    ):
+        with_labels: None | str | list[str] = None,
+        without_labels: None | str | list[str] = None,
+        group: Any = "group",
+        figure_id: object | None = None,
+        new_figure: bool = False,
+        image_view: bool = True,
+        render_lines: bool = True,
+        line_colour: Any = None,
+        line_style: str = "-",
+        line_width: float = 1,
+        render_markers: bool = True,
+        marker_style: Any = "o",
+        marker_size: int = 5,
+        marker_face_colour: Any = None,
+        marker_edge_colour: Any = None,
+        marker_edge_width: float = 1.0,
+        render_numbering: bool = False,
+        numbers_horizontal_align: str = "center",
+        numbers_vertical_align: str = "bottom",
+        numbers_font_name: Any = "sans-serif",
+        numbers_font_size: int = 10,
+        numbers_font_style: str = "normal",
+        numbers_font_weight: Any = "normal",
+        numbers_font_colour: Any = "k",
+        render_legend: bool = True,
+        legend_title: str = "",
+        legend_font_name: Any = "sans-serif",
+        legend_font_style: str = "normal",
+        legend_font_size: int = 10,
+        legend_font_weight: Any = "normal",
+        legend_marker_scale: float | None = None,
+        legend_location: int = 2,
+        legend_bbox_to_anchor: tuple[float, float] = (1.05, 1.0),
+        legend_border_axes_pad: float | None = None,
+        legend_n_columns: int = 1,
+        legend_horizontal_spacing: float | None = None,
+        legend_vertical_spacing: float | None = None,
+        legend_border: bool = True,
+        legend_border_padding: float | None = None,
+        legend_shadow: bool = False,
+        legend_rounded_corners: bool = False,
+        render_axes: bool = True,
+        axes_font_name: Any = "sans-serif",
+        axes_font_size: int = 10,
+        axes_font_style: str = "normal",
+        axes_font_weight: Any = "normal",
+        axes_x_limits: float | tuple[float, float] | None = None,
+        axes_y_limits: tuple[float, float] | None = None,
+        axes_x_ticks: list[Any] | tuple[Any, ...] | None = None,
+        axes_y_ticks: list[Any] | tuple[Any, ...] | None = None,
+        figure_size: Any = (10, 8),
+    ) -> Any:
         """
         Visualize the labelled point undirected graph.
 
@@ -817,25 +843,25 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
 
     def _view_3d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
         self,
-        with_labels=None,
-        without_labels=None,
-        group="group",
-        figure_id=None,
-        new_figure=False,
-        render_lines=True,
-        line_colour=None,
-        line_width=2,
-        render_markers=True,
-        marker_style="sphere",
-        marker_size=None,
-        marker_colour=None,
-        marker_resolution=8,
-        step=None,
-        alpha=1.0,
-        render_numbering=False,
-        numbers_colour="k",
-        numbers_size=None,
-    ):
+        with_labels: Any = None,
+        without_labels: Any = None,
+        group: Any = "group",
+        figure_id: Any = None,
+        new_figure: Any = False,
+        render_lines: Any = True,
+        line_colour: Any = None,
+        line_width: Any = 2,
+        render_markers: Any = True,
+        marker_style: Any = "sphere",
+        marker_size: Any = None,
+        marker_colour: Any = None,
+        marker_resolution: Any = 8,
+        step: Any = None,
+        alpha: Any = 1.0,
+        render_numbering: Any = False,
+        numbers_colour: Any = "k",
+        numbers_size: Any = None,
+    ) -> Any:
         try:
             from menpo3d.visualize import LandmarkViewer3d
 
@@ -872,7 +898,7 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
 
             raise Menpo3dMissingError(e)
 
-    def __str__(self):
+    def __str__(self) -> str:
         return describe(
             self,
             {

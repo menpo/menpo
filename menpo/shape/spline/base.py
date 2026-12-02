@@ -1,6 +1,12 @@
+from __future__ import annotations
+
 import abc
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
+
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
 
 
 class Spline(abc.ABC):
@@ -33,7 +39,9 @@ class Spline(abc.ABC):
         Too few points, or not an array of points.
     """
 
-    def __init__(self, points, closed=False, resolution=40):
+    def __init__(
+        self, points: NDArray[Any], closed: bool = False, resolution: int = 40
+    ) -> None:
         points = np.array(points, dtype=float)
         if points.ndim != 2:
             raise ValueError(
@@ -58,7 +66,7 @@ class Spline(abc.ABC):
         self._arc = np.concatenate([[0.0], np.cumsum(steps)])
 
     @abc.abstractmethod
-    def _sample_dense(self):
+    def _sample_dense(self) -> NDArray[Any]:
         r"""
         Sample the curve, ``resolution`` samples per segment (a segment is the
         part between two consecutive control points, and a closed curve has as
@@ -75,7 +83,7 @@ class Spline(abc.ABC):
         """
 
     @property
-    def n_points(self):
+    def n_points(self) -> int:
         r"""
         The number of control points.
 
@@ -84,7 +92,7 @@ class Spline(abc.ABC):
         return len(self.points)
 
     @property
-    def n_dims(self):
+    def n_dims(self) -> int:
         r"""
         The number of dimensions.
 
@@ -93,7 +101,7 @@ class Spline(abc.ABC):
         return self.points.shape[1]
 
     @property
-    def length(self):
+    def length(self) -> float:
         r"""
         The length of the curve (of a closed one: all the way round).
 
@@ -102,7 +110,7 @@ class Spline(abc.ABC):
         return float(self._arc[-1])
 
     @property
-    def arc_positions(self):
+    def arc_positions(self) -> NDArray[Any]:
         r"""
         The arc length from the first point to each control point.
 
@@ -110,7 +118,7 @@ class Spline(abc.ABC):
         """
         return self._arc[self._control_index[: self.n_points]]
 
-    def points_at(self, arc_lengths):
+    def points_at(self, arc_lengths: NDArray[Any]) -> NDArray[Any]:
         r"""
         The points of the curve at some arc lengths from its start.
 
@@ -135,7 +143,7 @@ class Spline(abc.ABC):
             axis=1,
         )
 
-    def resample(self, anchors=(), spacing=None):
+    def resample(self, anchors: Any = (), spacing: Any = None) -> NDArray[Any]:
         r"""
         Move the points along the curve so that they are evenly spaced
         between anchors.

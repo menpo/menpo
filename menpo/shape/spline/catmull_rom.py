@@ -1,6 +1,13 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
 import numpy as np
 
 from .base import Spline
+
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
 
 
 class CatmullRom(Spline):
@@ -37,11 +44,17 @@ class CatmullRom(Spline):
         Too few points, or not an array of points.
     """
 
-    def __init__(self, points, closed=False, alpha=0.5, resolution=40):
+    def __init__(
+        self,
+        points: NDArray[Any],
+        closed: bool = False,
+        alpha: float = 0.5,
+        resolution: int = 40,
+    ) -> None:
         self.alpha = alpha
         super(CatmullRom, self).__init__(points, closed=closed, resolution=resolution)
 
-    def _sample_dense(self):
+    def _sample_dense(self) -> Any:
         r"""
         Sample the spline, one segment at a time.
 

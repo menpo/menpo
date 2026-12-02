@@ -1,7 +1,11 @@
+from __future__ import annotations
+
+from typing import Any
+
 import numpy as np
 
 
-def mask_adjacency_array(mask, adjacency_array):
+def mask_adjacency_array(mask: Any, adjacency_array: Any) -> Any:
     # Find the indices that have been asked to be removed
     indices_to_remove = np.nonzero(~mask)[0]
     # Set intersection to find any rows containing those elements,
@@ -13,7 +17,7 @@ def mask_adjacency_array(mask, adjacency_array):
     return adjacency_array[indices_to_keep, :]
 
 
-def reindex_adjacency_array(adjacency_array):
+def reindex_adjacency_array(adjacency_array: Any) -> Any:
     remap_vector = np.arange(np.max(adjacency_array) + 1)
     unique_values = np.unique(adjacency_array)
     remap_vector[unique_values] = np.arange(unique_values.shape[0])
