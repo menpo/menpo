@@ -1,3 +1,13 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
+
+    from menpo.base import Vectorizable
+
+
 class VectorizableBackedModel(object):
     r"""
     Mixin for models constructed from a set of :map:`Vectorizable` objects.
@@ -21,10 +31,10 @@ class VectorizableBackedModel(object):
         The template instance.
     """
 
-    def __init__(self, template_instance):
+    def __init__(self, template_instance: Vectorizable) -> None:
         self.template_instance = template_instance
 
-    def component_vector(self, index):
+    def component_vector(self, index: int) -> NDArray[Any]:
         r"""
         A particular component of the model, in vectorized form.
 
@@ -40,7 +50,7 @@ class VectorizableBackedModel(object):
         """
         raise NotImplementedError()
 
-    def component(self, index):
+    def component(self, index: int) -> Any:
         r"""
         A particular component of the model.
 
@@ -56,7 +66,7 @@ class VectorizableBackedModel(object):
         """
         return self.template_instance.from_vector(self.component_vector(index))
 
-    def instance_vector(self, weights):
+    def instance_vector(self, weights: NDArray[Any] | list[Any]) -> NDArray[Any]:
         """
         Creates a new vector instance of the model using the first ``len(weights)``
         components.
@@ -79,7 +89,7 @@ class VectorizableBackedModel(object):
         """
         raise NotImplementedError()
 
-    def instance(self, weights):
+    def instance(self, weights: NDArray[Any] | list[Any]) -> Any:
         """
         Creates a new instance of the model using the first ``len(weights)``
         components.
@@ -102,7 +112,7 @@ class VectorizableBackedModel(object):
         """
         return self.template_instance.from_vector(self.instance_vector(weights))
 
-    def project_vector(self, instance_vector):
+    def project_vector(self, instance_vector: NDArray[Any]) -> NDArray[Any]:
         """
         Projects the `instance_vector` onto the model, retrieving the optimal
         linear weightings.
@@ -119,7 +129,7 @@ class VectorizableBackedModel(object):
         """
         raise NotImplementedError()
 
-    def project(self, instance):
+    def project(self, instance: Vectorizable) -> NDArray[Any]:
         """
         Projects the `instance` onto the model, retrieving the optimal
         linear weightings.
@@ -136,7 +146,7 @@ class VectorizableBackedModel(object):
         """
         return self.project_vector(instance.as_vector())
 
-    def impute_vector(self, instance_vector, mask):
+    def impute_vector(self, instance_vector: NDArray[Any], mask: Any) -> NDArray[Any]:
         """
         Imputes the missing features of `instance_vector`: the weights are found
         from the features that are available and the whole vector is rebuilt
@@ -157,7 +167,7 @@ class VectorizableBackedModel(object):
         """
         raise NotImplementedError()
 
-    def impute(self, instance, mask):
+    def impute(self, instance: Vectorizable, mask: Any) -> Any:
         """
         Imputes the missing features of `instance`, which holds only the
         features that are available (see :meth:`impute_vector`).
@@ -179,7 +189,7 @@ class VectorizableBackedModel(object):
             self.impute_vector(instance.as_vector(), mask)
         )
 
-    def reconstruct_vector(self, instance_vector):
+    def reconstruct_vector(self, instance_vector: NDArray[Any]) -> NDArray[Any]:
         """
         Projects an `instance_vector` onto the linear space and rebuilds from the
         weights found.
@@ -202,7 +212,7 @@ class VectorizableBackedModel(object):
         """
         raise NotImplementedError()
 
-    def reconstruct(self, instance):
+    def reconstruct(self, instance: Any) -> Any:
         """
         Projects a `instance` onto the linear space and rebuilds from the
         weights found.
@@ -226,7 +236,7 @@ class VectorizableBackedModel(object):
         reconstruction_vector = self.reconstruct_vector(instance.as_vector())
         return instance.from_vector(reconstruction_vector)
 
-    def project_out_vector(self, instance_vector):
+    def project_out_vector(self, instance_vector: NDArray[Any]) -> NDArray[Any]:
         """
         Returns a version of `instance_vector` where all the basis of the model
         have been projected out.
@@ -243,7 +253,7 @@ class VectorizableBackedModel(object):
         """
         raise NotImplementedError()
 
-    def project_out(self, instance):
+    def project_out(self, instance: Any) -> Any:
         """
         Returns a version of `instance` where all the basis of the model
         have been projected out.

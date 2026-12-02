@@ -1,6 +1,13 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
 import numpy as np
 
 from menpo.base import Copyable, describe
+
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
 
 # The arrays of a model are never written to: the methods that change a model
 # (the ones whose names end in _inplace) give it new arrays. So a model made by
@@ -8,7 +15,7 @@ from menpo.base import Copyable, describe
 # can not change it and is not changed by it.
 
 
-def _read_only(array):
+def _read_only(array: Any) -> Any:
     # A view of `array` that can not be written to: for handing out the memory of
     # a model (or sharing it with another model) without it being changed by
     # accident. The array itself is untouched.
@@ -17,7 +24,7 @@ def _read_only(array):
     return view
 
 
-def _as_components(array, like):
+def _as_components(array: Any, like: Any) -> Any:
     # New components from a result (e.g. of a QR decomposition): C-contiguous,
     # as the components are everywhere else, and of the dtype of the old ones
     return np.ascontiguousarray(array, dtype=like.dtype)
@@ -34,16 +41,16 @@ class LinearVectorModel(Copyable):
         The components array.
     """
 
-    def __str__(self):
+    def __str__(self) -> str:
         return describe(
             self, {"n_components": self.n_components, "n_features": self.n_features}
         )
 
-    def __init__(self, components):
+    def __init__(self, components: NDArray[Any]) -> None:
         self._components = components  # getter/setter variable
 
     @property
-    def n_components(self):
+    def n_components(self) -> int:
         r"""
         The number of bases of the model.
 
@@ -52,7 +59,7 @@ class LinearVectorModel(Copyable):
         return self._components.shape[0]
 
     @property
-    def n_features(self):
+    def n_features(self) -> int:
         r"""
         The number of elements in each linear component.
 
@@ -61,7 +68,7 @@ class LinearVectorModel(Copyable):
         return self.components.shape[-1]
 
     @property
-    def components(self):
+    def components(self) -> NDArray[Any]:
         r"""
         The components matrix of the linear model. This is a read-only view
         of the memory of the model, not a copy: it can not be written to (to
@@ -72,7 +79,7 @@ class LinearVectorModel(Copyable):
         """
         return _read_only(self._components)
 
-    def component(self, index):
+    def component(self, index: int) -> NDArray[Any]:
         r"""
         A particular component of the model.
 
@@ -88,7 +95,7 @@ class LinearVectorModel(Copyable):
         """
         return self.components[index]
 
-    def instance(self, weights):
+    def instance(self, weights: NDArray[Any] | list[Any]) -> NDArray[Any]:
         r"""
         Creates a new vector instance of the model by weighting together the
         components.
@@ -111,7 +118,7 @@ class LinearVectorModel(Copyable):
         weights = np.asarray(weights)  # if eg a list is provided
         return self.instance_vectors(weights[None, :]).flatten()
 
-    def instance_vectors(self, weights):
+    def instance_vectors(self, weights: Any) -> NDArray[Any]:
         """
         Creates new vectorized instances of the model using all the components
         of the linear model.
@@ -144,10 +151,10 @@ class LinearVectorModel(Copyable):
             )
         return self._instance_vectors_for_full_weights(weights)
 
-    def _instance_vectors_for_full_weights(self, full_weights):
+    def _instance_vectors_for_full_weights(self, full_weights: Any) -> Any:
         return np.dot(full_weights, self.components)
 
-    def project(self, vector):
+    def project(self, vector: NDArray[Any]) -> NDArray[Any]:
         """
         Projects the `vector` onto the model, retrieving the optimal
         linear reconstruction weights.
@@ -164,7 +171,7 @@ class LinearVectorModel(Copyable):
         """
         return self.project_vectors(vector[None, :]).flatten()
 
-    def project_vectors(self, vectors):
+    def project_vectors(self, vectors: NDArray[Any]) -> NDArray[Any]:
         """
         Projects each of the `vectors` onto the model, retrieving
         the optimal linear reconstruction weights for each instance.
@@ -181,7 +188,7 @@ class LinearVectorModel(Copyable):
         """
         return np.dot(vectors, self.components.T)
 
-    def reconstruct(self, vector):
+    def reconstruct(self, vector: NDArray[Any]) -> NDArray[Any]:
         """
         Project a `vector` onto the linear space and rebuild from the weights
         found.
@@ -198,7 +205,7 @@ class LinearVectorModel(Copyable):
         """
         return self.reconstruct_vectors(vector[None, :]).flatten()
 
-    def reconstruct_vectors(self, vectors):
+    def reconstruct_vectors(self, vectors: NDArray[Any]) -> NDArray[Any]:
         """
         Projects the `vectors` onto the linear space and rebuilds vectors from
         the weights found.
@@ -215,7 +222,7 @@ class LinearVectorModel(Copyable):
         """
         return self.instance_vectors(self.project_vectors(vectors))
 
-    def _check_impute_args(self, vectors, mask):
+    def _check_impute_args(self, vectors: Any, mask: Any) -> Any:
         mask = np.asarray(mask)
         if mask.dtype != bool or mask.shape != (self.n_features,):
             raise ValueError(
@@ -235,7 +242,7 @@ class LinearVectorModel(Copyable):
             )
         return vectors, mask
 
-    def impute(self, vector, mask):
+    def impute(self, vector: NDArray[Any], mask: Any) -> NDArray[Any]:
         """
         Imputes the features of `vector` that are missing: the weights are
         found from the features that are available, and the whole vector is
@@ -268,7 +275,7 @@ class LinearVectorModel(Copyable):
         """
         return self.impute_vectors(np.asarray(vector)[None, :], mask).flatten()
 
-    def impute_vectors(self, vectors, mask):
+    def impute_vectors(self, vectors: NDArray[Any], mask: Any) -> NDArray[Any]:
         """
         Imputes the missing features of each of the `vectors`. See
         :meth:`impute`.
@@ -297,7 +304,7 @@ class LinearVectorModel(Copyable):
         weights = np.dot(vectors, self.components[:, mask].T)
         return self.instance_vectors(weights)
 
-    def project_out(self, vector):
+    def project_out(self, vector: NDArray[Any]) -> NDArray[Any]:
         """
         Returns a version of `vector` where all the basis of the model have
         been projected out.
@@ -314,7 +321,7 @@ class LinearVectorModel(Copyable):
         """
         return self.project_out_vectors(vector[None, :])
 
-    def project_out_vectors(self, vectors):
+    def project_out_vectors(self, vectors: NDArray[Any]) -> NDArray[Any]:
         """
         Returns a version of `vectors` where all the basis of the model have
         been projected out.
@@ -332,7 +339,7 @@ class LinearVectorModel(Copyable):
         weights = self.project_vectors(vectors)
         return vectors - self._instance_vectors_for_full_weights(weights)
 
-    def orthonormalize_inplace(self):
+    def orthonormalize_inplace(self) -> None:
         r"""
         Enforces that this model's components are orthonormalized,
         s.t. ``component_vector(i).dot(component_vector(j) = dirac_delta``.
@@ -346,7 +353,7 @@ class LinearVectorModel(Copyable):
 
     # TODO: Investigate the meaning and consequences of trying to
     # orthonormalize two identical vectors
-    def orthonormalize_against_inplace(self, linear_model):
+    def orthonormalize_against_inplace(self, linear_model: Any) -> None:
         r"""
         Enforces that the union of this model's components and another are
         both mutually orthonormal.
@@ -405,11 +412,11 @@ class MeanLinearVectorModel(LinearVectorModel):
         The mean vector.
     """
 
-    def __init__(self, components, mean):
+    def __init__(self, components: NDArray[Any], mean: NDArray[Any]) -> None:
         super(MeanLinearVectorModel, self).__init__(components)
         self._mean = mean
 
-    def mean(self):
+    def mean(self) -> Any:
         r"""
         Return the mean of the model: a read-only view of the memory of the
         model, not a copy.
@@ -418,7 +425,9 @@ class MeanLinearVectorModel(LinearVectorModel):
         """
         return _read_only(self._mean)
 
-    def component(self, index, with_mean=True, scale=1.0):
+    def component(
+        self, index: int, with_mean: bool = True, scale: float = 1.0
+    ) -> NDArray[Any]:
         r"""
         A particular component of the model, in vectorized form.
 
@@ -444,7 +453,7 @@ class MeanLinearVectorModel(LinearVectorModel):
         else:
             return self.components[index]
 
-    def project_vectors(self, vectors):
+    def project_vectors(self, vectors: NDArray[Any]) -> NDArray[Any]:
         """
         Projects each of the `vectors` onto the model, retrieving
         the optimal linear reconstruction weights for each instance.
@@ -462,7 +471,7 @@ class MeanLinearVectorModel(LinearVectorModel):
         X = vectors - self._mean
         return np.dot(X, self.components.T)
 
-    def impute_vectors(self, vectors, mask):
+    def impute_vectors(self, vectors: NDArray[Any], mask: Any) -> NDArray[Any]:
         """
         Imputes the missing features of each of the `vectors`. The missing
         features are taken to be the mean, so this is the same as filling them
@@ -493,7 +502,7 @@ class MeanLinearVectorModel(LinearVectorModel):
         weights = np.dot(vectors - self._mean[mask], self.components[:, mask].T)
         return self.instance_vectors(weights)
 
-    def project_out_vectors(self, vectors):
+    def project_out_vectors(self, vectors: NDArray[Any]) -> NDArray[Any]:
         """
         Returns a version of `vectors` where all the bases of the model have
         been projected out.
@@ -515,7 +524,7 @@ class MeanLinearVectorModel(LinearVectorModel):
             vectors - self._mean[None, ...]
         ) - LinearVectorModel._instance_vectors_for_full_weights(self, weights)
 
-    def _instance_vectors_for_full_weights(self, full_weights):
+    def _instance_vectors_for_full_weights(self, full_weights: Any) -> Any:
         x = LinearVectorModel._instance_vectors_for_full_weights(self, full_weights)
         return x + self._mean
 
