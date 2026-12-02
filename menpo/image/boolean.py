@@ -499,13 +499,12 @@ class BooleanImage(Image):
         return Image.sample(self, points_to_sample, order=0, mode=mode, cval=cval)
 
     # noinspection PyMethodOverriding
-    @overload  # type: ignore[override]  # differs from the base class on purpose
+    @overload  # type: ignore[override]  # a BooleanImage refuses an order (test_boolean_prevent_order_kwarg)
     def warp_to_mask(
         self,
         template_mask: BooleanImage,
         transform: Transform,
         warp_landmarks: bool = True,
-        order: int | None = None,
         mode: str = "constant",
         cval: float = False,
         batch_size: int | None = None,
@@ -517,7 +516,6 @@ class BooleanImage(Image):
         template_mask: BooleanImage,
         transform: Transform,
         warp_landmarks: bool = True,
-        order: int | None = None,
         mode: str = "constant",
         cval: float = False,
         batch_size: int | None = None,
@@ -530,7 +528,6 @@ class BooleanImage(Image):
         template_mask: BooleanImage,
         transform: Transform,
         warp_landmarks: bool = True,
-        order: int | None = None,
         mode: str = "constant",
         cval: float = False,
         batch_size: int | None = None,
@@ -541,7 +538,6 @@ class BooleanImage(Image):
         template_mask: BooleanImage,
         transform: Transform,
         warp_landmarks: bool = True,
-        order: int | None = None,
         mode: str = "constant",
         cval: float = False,
         batch_size: int | None = None,
@@ -566,9 +562,6 @@ class BooleanImage(Image):
         warp_landmarks : `bool`, optional
             If ``True``, result will have the same landmark dictionary
             as self, but with each landmark updated to the warped position.
-        order : `int`, optional
-            Ignored: any order other than 0 makes no sense on a binary image. It is
-            there for compatibility with the :map:`Image` warp_to_mask API.
         mode : ``{constant, nearest, reflect or wrap}``, optional
             Points outside the boundaries of the input are filled according
             to the given mode.
