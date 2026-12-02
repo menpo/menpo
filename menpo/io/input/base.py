@@ -32,6 +32,7 @@ if TYPE_CHECKING:
     from menpo.image.base import Image
     from menpo.image.boolean import BooleanImage
     from menpo.image.masked import MaskedImage
+    from menpo.io.types import ImageLandmarkResolver, VideoLandmarkResolver
 
 
 # TODO: Remove once deprecated
@@ -341,7 +342,7 @@ def resolve_from_paths(names_to_path: Mapping[str, Path]) -> dict[str, Any]:
 
 def import_image(
     filepath: Path | str,
-    landmark_resolver: Callable[..., Any] | None = same_name,
+    landmark_resolver: ImageLandmarkResolver | None = same_name,
     normalize: bool | None = None,
     normalise: bool | None = None,
 ) -> BooleanImage | MaskedImage | Image:
@@ -394,7 +395,7 @@ def import_image(
 
 def import_video(
     filepath: Path | str,
-    landmark_resolver: Callable[..., Any] | None = same_name_video,
+    landmark_resolver: VideoLandmarkResolver | None = same_name_video,
     normalize: bool | None = None,
     normalise: bool | None = None,
     importer_method: str = "ffmpeg",
@@ -613,7 +614,7 @@ def import_images(
     pattern: str,
     max_images: float | None = None,
     shuffle: bool = False,
-    landmark_resolver: Any = same_name,
+    landmark_resolver: ImageLandmarkResolver | None = same_name,
     normalize: bool | None = None,
     normalise: bool | None = None,
     as_generator: bool = False,
@@ -710,7 +711,7 @@ def import_videos(
     pattern: str,
     max_videos: int | None = None,
     shuffle: bool = False,
-    landmark_resolver: Callable[..., Any] | None = same_name_video,
+    landmark_resolver: VideoLandmarkResolver | None = same_name_video,
     normalize: bool | None = None,
     normalise: bool | None = None,
     importer_method: str = "ffmpeg",
@@ -895,7 +896,7 @@ def _import_glob_lazy_list(
     pattern: Path | str,
     extension_map: Any,
     max_assets: Any = None,
-    landmark_resolver: Any = same_name,
+    landmark_resolver: ImageLandmarkResolver | VideoLandmarkResolver | None = same_name,
     shuffle: Any = False,
     as_generator: Any = False,
     landmark_ext_map: Any = None,
