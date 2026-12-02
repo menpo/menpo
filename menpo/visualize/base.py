@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Sequence
-from typing import TYPE_CHECKING, Any, NoReturn, cast
+from typing import TYPE_CHECKING, Any, NoReturn, Self, cast
 
 import numpy as np
 
@@ -62,7 +62,7 @@ class Renderer(object):
         self.new_figure = new_figure
         self.figure = self.get_figure()
 
-    def render(self, *args: Any, **kwargs: Any) -> Any:
+    def render(self, *args: Any, **kwargs: Any) -> Self:
         r"""
         Abstract method to be overridden by the renderer. This will implement
         the actual rendering code for a given object class.
@@ -77,7 +77,7 @@ class Renderer(object):
         viewer : :map:`Renderer`
             Pointer to `self`.
         """
-        pass
+        raise NotImplementedError
 
     def get_figure(self) -> Any:
         r"""
@@ -91,7 +91,7 @@ class Renderer(object):
         """
         pass
 
-    def save_figure(self, *args: Any, **kwargs: Any) -> Any:
+    def save_figure(self, *args: Any, **kwargs: Any) -> None:
         r"""
         Abstract method for saving the figure of the current `figure_id` to
         file. It will implement the actual saving code for a given object class.

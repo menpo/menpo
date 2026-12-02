@@ -1792,7 +1792,7 @@ class PointGraph(Graph, PointCloud):
         spacing: int | tuple[int, ...] | None = None,
         adjacency_matrix: NDArray[Any] | csr_matrix[Any] | None = None,
         skip_checks: bool = False,
-    ) -> Any:
+    ) -> Self:
         r"""
         Create a PointGraph that exists on a regular 2D grid. The first
         dimension is the number of rows in the grid and the second dimension
@@ -1892,14 +1892,16 @@ class PointGraph(Graph, PointCloud):
         """
         from menpo.image import MaskedImage
 
-        new_pcloud = cls.init_2d_grid(
+        new_pcloud: PointGraph = cls.init_2d_grid(
             depth_image.shape,
             spacing=spacing,
             adjacency_matrix=adjacency_matrix,
             skip_checks=skip_checks,
         )
         if isinstance(depth_image, MaskedImage):
-            new_pcloud = new_pcloud.from_mask(depth_image.mask.as_vector())
+            new_pcloud = cast(
+                "PointGraph", new_pcloud.from_mask(depth_image.mask.as_vector())
+            )
         return cls(
             np.hstack([new_pcloud.points, depth_image.as_vector(keep_channels=True).T]),
             new_pcloud.adjacency_matrix,
