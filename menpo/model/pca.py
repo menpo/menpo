@@ -1611,7 +1611,7 @@ class PCAModel(VectorizableBackedModel, PCAVectorModel):  # type: ignore[misc]  
 
     @doc_inherit(name="component")
     def component_vector(
-        self, index: int, with_mean: bool = True, scale: Any = 1.0
+        self, index: int, with_mean: bool = True, scale: float = 1.0
     ) -> NDArray[Any]:
         return PCAVectorModel.component(self, index, with_mean=with_mean, scale=scale)
 

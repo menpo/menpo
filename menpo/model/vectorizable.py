@@ -215,7 +215,7 @@ class VectorizableBackedModel(object):
         """
         raise NotImplementedError()
 
-    def reconstruct(self, instance: Any) -> PointCloud:
+    def reconstruct(self, instance: Vectorizable) -> Vectorizable:
         """
         Projects a `instance` onto the linear space and rebuilds from the
         weights found.
@@ -256,7 +256,7 @@ class VectorizableBackedModel(object):
         """
         raise NotImplementedError()
 
-    def project_out(self, instance: Any) -> Vectorizable:
+    def project_out(self, instance: Vectorizable) -> Vectorizable:
         """
         Returns a version of `instance` where all the basis of the model
         have been projected out.

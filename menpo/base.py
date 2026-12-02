@@ -515,7 +515,7 @@ class MenpoMissingDependencyError(ImportError):
         return self.message
 
 
-def name_of_callable(c: Any) -> str:
+def name_of_callable(c: object) -> str:
     r"""
     Return the name of a callable (function or callable class) as a string.
     Recurses on partial function to attempt to find the wrapped
@@ -538,7 +538,7 @@ def name_of_callable(c: Any) -> str:
             # or a function (or another partial for some reason!)
             return name_of_callable(c.func)
         else:
-            return c.__name__  # function
+            return str(getattr(c, "__name__"))  # function
     except AttributeError:
         return c.__class__.__name__  # callable class
 
@@ -628,7 +628,7 @@ class doc_inherit(object):
         return self._use_parent_doc(f, overridden)
 
     def _use_parent_doc(
-        self, func: Callable[..., Any], source: Any
+        self, func: Callable[..., Any], source: object | None
     ) -> Callable[..., Any]:
         # Attach the documentation (unless the method was not found on the
         # super chain).
@@ -662,7 +662,9 @@ class LazyList(collections_abc.Sequence[T], Copyable):
     def __getitem__(self, slice_: SupportsIndex) -> T: ...
     @overload
     def __getitem__(self, slice_: slice | Iterable[Any]) -> LazyList[T]: ...
-    def __getitem__(self, slice_: Any) -> Any:
+    def __getitem__(
+        self, slice_: SupportsIndex | slice | Iterable[Any]
+    ) -> T | LazyList[T]:
         # note that we have to check for iterable *before* __index__ as ndarray
         # has both (but we expect the iteration behavior when slicing)
         if isinstance(slice_, collections_abc.Iterable):
@@ -831,7 +833,7 @@ class LazyList(collections_abc.Sequence[T], Copyable):
         new._callables = list(self._callables)
         return new
 
-    def __add__(self, other: Any) -> LazyList[Any]:
+    def __add__(self, other: Iterable[Any]) -> LazyList[Any]:
         r"""
         Create a new LazyList from this list and the given list. The passed list
         items will be concatenated to the end of this list to give a new

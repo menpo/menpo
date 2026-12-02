@@ -231,7 +231,7 @@ class LandmarkManager(MutableMapping, Transformable):
     def __len__(self) -> int:
         return len(self._landmark_groups)
 
-    def __setstate__(self, state: Any) -> None:
+    def __setstate__(self, state: dict[str, Any]) -> None:
         # consistency with older versions imported.
         if not isinstance(state["_landmark_groups"], OrderedDict):
             state["_landmark_groups"] = OrderedDict(state["_landmark_groups"])

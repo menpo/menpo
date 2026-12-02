@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any, Self, TypeVar, overload
+from typing import Any, Self, TypeVar, cast, overload
 from typing import TYPE_CHECKING
 
 import warnings
@@ -203,9 +203,11 @@ class Transform(Copyable):
         try:
             return x._transform(transform)  # type: ignore[union-attr]  # an array has none: AttributeError
         except AttributeError:
-            return self._apply_batched(x, batch_size, **kwargs)
+            return self._apply_batched(cast("NDArray[Any]", x), batch_size, **kwargs)
 
-    def _apply_batched(self, x: Any, batch_size: Any, **kwargs: Any) -> NDArray[Any]:
+    def _apply_batched(
+        self, x: NDArray[Any], batch_size: int | None, **kwargs: Any
+    ) -> NDArray[Any]:
         if batch_size is None:
             return self._apply(x, **kwargs)
         else:
