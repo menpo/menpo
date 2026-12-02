@@ -101,7 +101,7 @@ class MaskedImage(Image):
     @classmethod
     def init_blank(
         cls,
-        shape: tuple[Any, ...] | list[Any],
+        shape: tuple[int, ...] | list[int] | NDArray[Any],
         n_channels: int = 1,
         fill: int = 0,
         dtype: DTypeLike = float,

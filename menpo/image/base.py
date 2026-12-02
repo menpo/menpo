@@ -322,7 +322,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
     @classmethod
     def init_blank(
         cls,
-        shape: tuple[Any, ...] | list[Any],
+        shape: tuple[int, ...] | list[int] | NDArray[Any],
         n_channels: int = 1,
         fill: int = 0,
         dtype: DTypeLike = float,
@@ -2497,7 +2497,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         # use the scale factor to make the template mask bigger
         # while respecting the users rounding preference.
         template_shape = round_image_shape(
-            transform.apply(self.shape),  # type: ignore[arg-type]  # a shape tuple is an array to a Homogeneous
+            transform.apply(self.shape),  # type: ignore[call-overload]  # a shape tuple is an array to a Homogeneous
             round,
         )
         # due to image indexing, we can't just apply the pseudoinverse
