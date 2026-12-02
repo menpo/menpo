@@ -1074,16 +1074,15 @@ def _import_glob_lazy_list(
         ]
     )
 
+    items: Iterable[Any] = lazy_list
     if verbose and as_generator:
         # wrap the generator with the progress reporter
-        lazy_list = print_progress(
-            lazy_list, prefix="Importing assets", n_items=n_files
-        )
+        items = print_progress(lazy_list, prefix="Importing assets", n_items=n_files)
     elif verbose:
         print("Found {} assets, index the returned LazyList to import.".format(n_files))
 
     if as_generator:
-        return (a for a in lazy_list)
+        return (a for a in items)
     else:
         return lazy_list
 

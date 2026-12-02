@@ -12,7 +12,7 @@ from .linear import MeanLinearVectorModel, _as_components, _read_only
 from .vectorizable import VectorizableBackedModel
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Iterable, Sequence
 
     from numpy.typing import NDArray
 
@@ -243,7 +243,7 @@ class PCAVectorModel(MeanLinearVectorModel):
         first = np.asarray(data[0])
         matrix = np.empty((n_samples, first.shape[0]), dtype=first.dtype)
         matrix[0] = first  # already loaded to learn the shape: do not load it again
-        samples = (data[i] for i in range(1, n_samples))
+        samples: Iterable[NDArray[Any]] = (data[i] for i in range(1, n_samples))
         if verbose:
             samples = print_progress(
                 samples,

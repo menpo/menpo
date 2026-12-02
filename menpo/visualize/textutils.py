@@ -2,8 +2,9 @@ from __future__ import annotations
 
 import sys
 from collections import deque
+from collections.abc import Iterable, Iterator, Sized
 from time import time
-from typing import Any
+from typing import Any, TypeVar, cast
 
 
 def progress_bar_str(
@@ -117,7 +118,10 @@ def bytes_str(num: float) -> str:
     return "{0:3.2f} {1:s}".format(num, "TB")
 
 
-def _eta_str(seconds: Any) -> str:
+T = TypeVar("T")
+
+
+def _eta_str(seconds: float) -> str:
     # hours:minutes:seconds. Not through datetime: utcfromtimestamp is deprecated, and
     # a datetime shows 25 hours as 01:00:00. A negative time (more items than
     # n_items said) is 0.
@@ -127,7 +131,7 @@ def _eta_str(seconds: Any) -> str:
 
 
 def print_progress(
-    iterable: Any,
+    iterable: Iterable[T],
     prefix: str = "",
     n_items: int | None = None,
     offset: int = 0,
@@ -136,7 +140,7 @@ def print_progress(
     show_eta: bool = True,
     end_with_newline: bool = True,
     min_seconds_between_updates: float = 0.1,
-) -> Any:
+) -> Iterator[T]:
     r"""
     Print the remaining time needed to compute over an iterable.
 
@@ -207,7 +211,7 @@ def print_progress(
         bar_length = 10
     else:
         bar_length = 20
-    n = n_items if n_items is not None else len(iterable)
+    n = n_items if n_items is not None else len(cast("Sized", iterable))
 
     timings: deque[float] = deque([], 100)
     time1 = time()
