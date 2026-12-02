@@ -4,10 +4,20 @@ import gzip
 import pickle
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 
-def _unpickle_with_encoding(f: Any, encoding: str | None = None) -> dict[str, Any]:
+class _Readable(Protocol):
+    r"""What ``pickle.load`` reads from."""
+
+    def read(self, n: int, /) -> bytes: ...
+
+    def readline(self) -> bytes: ...
+
+
+def _unpickle_with_encoding(
+    f: _Readable, encoding: str | None = None
+) -> dict[str, Any]:
     # Support the encoding kwarg on Python 3.x only.
     if encoding is not None and sys.version_info.major > 2:
         return pickle.load(f, encoding=encoding)
@@ -15,7 +25,9 @@ def _unpickle_with_encoding(f: Any, encoding: str | None = None) -> dict[str, An
         return pickle.load(f)
 
 
-def pickle_importer(filepath: Path, asset: Any = None, **kwargs: Any) -> object:
+def pickle_importer(
+    filepath: Path, asset: object | None = None, **kwargs: Any
+) -> object:
     r"""Import a pickle file.
 
     Parameters
@@ -38,7 +50,9 @@ def pickle_importer(filepath: Path, asset: Any = None, **kwargs: Any) -> object:
     return x
 
 
-def pickle_gzip_importer(filepath: Path, asset: Any = None, **kwargs: Any) -> object:
+def pickle_gzip_importer(
+    filepath: Path, asset: object | None = None, **kwargs: Any
+) -> object:
     r"""Import a pickle file that has been compressed with GZip compression.
 
     Parameters

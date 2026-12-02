@@ -142,8 +142,10 @@ def ffmpeg_video_exporter(
                 if image.n_channels == 1 and colour == "rgb24":
                     # Repeat the channels axis 3 times
                     i = i.reshape(i.shape + (1,)).repeat(3, axis=2)
+                assert pipe.stdin is not None  # opened with PIPE
                 pipe.stdin.write(i.tobytes())
             except IOError:
+                assert pipe.stderr is not None  # opened with PIPE
                 error = (
                     "FFMPEG encountered the following error while "
                     "writing the video:\n\n{}".format(pipe.stderr.read().decode())

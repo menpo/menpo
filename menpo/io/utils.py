@@ -3,7 +3,11 @@ from __future__ import annotations
 import contextlib
 import os
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, overload
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from subprocess import Popen
 
 
 def _norm_path(filepath: Path | str) -> Path:
@@ -39,6 +43,14 @@ def _possible_extensions_from_filepath(filepath: Path) -> list[str]:
     return ["".join(suffixes[i:]).lower() for i in range(len(suffixes))]
 
 
+@overload
+def _normalize_extension(extension: str) -> str: ...
+
+
+@overload
+def _normalize_extension(extension: None) -> None: ...
+
+
 def _normalize_extension(extension: str | None) -> str | None:
     r"""
     Simple function that takes a given extension string and ensures that it
@@ -64,7 +76,7 @@ def _normalize_extension(extension: str | None) -> str | None:
 
 
 @contextlib.contextmanager
-def _call_subprocess(process: Any) -> Any:
+def _call_subprocess(process: Popen[Any]) -> Iterator[Popen[Any]]:
     r"""
     Call a subprocess and automatically clean up/wait for the various
     pipe interfaces, {stderr, stdout, stdin}.
