@@ -1,11 +1,19 @@
+from __future__ import annotations
+
 from itertools import islice
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
 from menpo.visualize import bytes_str, print_dynamic, print_progress
 
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
 
-def dot_inplace_left(a, b, block_size=1000):
+    from menpo.base import Vectorizable
+
+
+def dot_inplace_left(a: NDArray[Any], b: Any, block_size: int = 1000) -> NDArray[Any]:
     r"""
     Inplace dot product for memory efficiency. It computes ``a * b = c``, where
     ``a`` will be replaced inplace with ``c``.
@@ -46,7 +54,7 @@ def dot_inplace_left(a, b, block_size=1000):
     return a[:, :n_small]
 
 
-def dot_inplace_right(a, b, block_size=1000):
+def dot_inplace_right(a: Any, b: NDArray[Any], block_size: int = 1000) -> NDArray[Any]:
     r"""
     Inplace dot product for memory efficiency. It computes ``a * b = c`` where
     ``b`` will be replaced inplace with ``c``.
@@ -88,7 +96,12 @@ def dot_inplace_right(a, b, block_size=1000):
     return b[:n_small]
 
 
-def as_matrix(vectorizables, length=None, return_template=False, verbose=False):
+def as_matrix(
+    vectorizables: Any,
+    length: int | None = None,
+    return_template: bool = False,
+    verbose: bool = False,
+) -> Any:
     r"""
     Create a matrix from a list/generator of :map:`Vectorizable` objects.
     All the objects in the list **must** be the same size when vectorized.
@@ -178,7 +191,7 @@ def as_matrix(vectorizables, length=None, return_template=False, verbose=False):
         return data
 
 
-def from_matrix(matrix, template):
+def from_matrix(matrix: Any, template: Vectorizable) -> Any:
     r"""
     Create a generator from a matrix given a template :map:`Vectorizable`
     objects as a template. The ``from_vector`` method will be used to

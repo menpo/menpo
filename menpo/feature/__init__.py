@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from .base import imgfeature, ndfeature
 from .features import (
     daisy,

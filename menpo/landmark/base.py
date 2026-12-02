@@ -1,9 +1,16 @@
+from __future__ import annotations
+
 import fnmatch
 from collections import OrderedDict
 from collections.abc import MutableMapping
+from typing import TYPE_CHECKING, Any, Self
 
 from menpo.base import Copyable, describe
 from menpo.transform.base import Transformable
+
+if TYPE_CHECKING:
+    from menpo.shape.labelled import LabelledPointUndirectedGraph
+    from menpo.shape.pointcloud import PointCloud
 
 
 class Landmarkable(Copyable):
@@ -16,8 +23,8 @@ class Landmarkable(Copyable):
     subclass of :map:`PointCloud` or :map:`LabelledPointUndirectedGraph`.
     """
 
-    def __init__(self):
-        self._landmarks = None
+    def __init__(self) -> None:
+        self._landmarks: LandmarkManager | None = None
 
     @property
     def n_dims(self) -> int:
@@ -29,7 +36,7 @@ class Landmarkable(Copyable):
         raise NotImplementedError()
 
     @property
-    def landmarks(self):
+    def landmarks(self) -> LandmarkManager:
         """
         The landmarks object.
 
@@ -40,7 +47,7 @@ class Landmarkable(Copyable):
         return self._landmarks
 
     @landmarks.setter
-    def landmarks(self, value):
+    def landmarks(self, value: LandmarkManager) -> None:
         """
         Landmarks setter.
 
@@ -60,7 +67,7 @@ class Landmarkable(Copyable):
         self._landmarks = value.copy()
 
     @property
-    def has_landmarks(self):
+    def has_landmarks(self) -> bool:
         """
         Whether the object has landmarks.
 
@@ -69,7 +76,7 @@ class Landmarkable(Copyable):
         return self._landmarks is not None and self.landmarks.n_groups != 0
 
     @property
-    def n_landmark_groups(self):
+    def n_landmark_groups(self) -> int:
         r"""
         The number of landmark groups on this object.
 
@@ -102,9 +109,9 @@ class LandmarkManager(MutableMapping, Transformable):
     parent object.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         super(LandmarkManager, self).__init__()
-        self._landmark_groups = OrderedDict()
+        self._landmark_groups: OrderedDict[str, Any] = OrderedDict()
 
     @property
     def n_dims(self) -> int | None:
@@ -117,7 +124,7 @@ class LandmarkManager(MutableMapping, Transformable):
             return None
         return next(iter(self._landmark_groups.values())).n_dims
 
-    def copy(self):
+    def copy(self) -> Self:
         r"""
         Generate an efficient copy of this :map:`LandmarkManager`.
 
@@ -132,13 +139,13 @@ class LandmarkManager(MutableMapping, Transformable):
             new._landmark_groups[k] = v.copy()
         return new
 
-    def __iter__(self):
+    def __iter__(self) -> Any:
         """
         Iterate over the internal landmark group dictionary.
         """
         return iter(self._landmark_groups)
 
-    def __setitem__(self, group, value):
+    def __setitem__(self, group: Any, value: PointCloud) -> None:
         """
         Sets a new landmark group for the given label. This can be set using
         any :map`PointCloud` subclass. Existing landmark groups will be
@@ -179,7 +186,9 @@ class LandmarkManager(MutableMapping, Transformable):
         lmark_group = value.copy()
         self._landmark_groups[group] = lmark_group
 
-    def __getitem__(self, group=None):
+    def __getitem__(
+        self, group: Any = None
+    ) -> PointCloud | LabelledPointUndirectedGraph:
         """
         Returns the group for the provided label.
 
@@ -205,7 +214,7 @@ class LandmarkManager(MutableMapping, Transformable):
                 )
         return self._landmark_groups[group]
 
-    def __delitem__(self, group):
+    def __delitem__(self, group: Any) -> None:
         """
         Delete the group for the provided label.
 
@@ -216,23 +225,23 @@ class LandmarkManager(MutableMapping, Transformable):
         """
         del self._landmark_groups[group]
 
-    def __len__(self):
+    def __len__(self) -> int:
         return len(self._landmark_groups)
 
-    def __setstate__(self, state):
+    def __setstate__(self, state: Any) -> None:
         # consistency with older versions imported.
         if not isinstance(state["_landmark_groups"], OrderedDict):
             state["_landmark_groups"] = OrderedDict(state["_landmark_groups"])
 
         self.__dict__ = state
 
-    def _ipython_key_completions_(self):
+    def _ipython_key_completions_(self) -> Any:
         # Opt in to IPython tab completion - see
         # https://github.com/ipython/ipython/blob/5.2.2/docs/source/config/integrating.rst
         return list(self)
 
     @property
-    def n_groups(self):
+    def n_groups(self) -> int:
         """
         Total number of labels.
 
@@ -241,7 +250,7 @@ class LandmarkManager(MutableMapping, Transformable):
         return len(self._landmark_groups)
 
     @property
-    def has_landmarks(self):
+    def has_landmarks(self) -> int:
         """
         Whether the object has landmarks or not
 
@@ -250,7 +259,7 @@ class LandmarkManager(MutableMapping, Transformable):
         return self.n_groups != 0
 
     @property
-    def group_labels(self):
+    def group_labels(self) -> list[str]:
         """
         All the labels for the landmark set sorted by insertion order.
 
@@ -260,7 +269,7 @@ class LandmarkManager(MutableMapping, Transformable):
         # is a generator in Python 3
         return list(self._landmark_groups.keys())
 
-    def keys_matching(self, glob_pattern):
+    def keys_matching(self, glob_pattern: str) -> Any:
         r"""
         Yield only landmark group names (keys) matching a given glob.
 
@@ -276,7 +285,7 @@ class LandmarkManager(MutableMapping, Transformable):
         for key in fnmatch.filter(self.keys(), glob_pattern):
             yield key
 
-    def items_matching(self, glob_pattern):
+    def items_matching(self, glob_pattern: str) -> Any:
         r"""
         Yield only items ``(group, PointCloud)`` where the key matches a
         given glob.
@@ -295,12 +304,12 @@ class LandmarkManager(MutableMapping, Transformable):
             if fnmatch.fnmatch(k, glob_pattern):
                 yield k, v
 
-    def _transform_inplace(self, transform):
+    def _transform_inplace(self, transform: Any) -> Any:
         for group in self._landmark_groups.values():
             group._transform_inplace(transform)
         return self
 
-    def __str__(self):
+    def __str__(self) -> str:
         return describe(
             self,
             {"n_groups": self.n_groups},
@@ -310,7 +319,7 @@ class LandmarkManager(MutableMapping, Transformable):
 
 # TODO: Deprecate this - this handles importing old-style LandmarkGroup
 class LandmarkGroup(object):
-    def __new__(cls, *args, **kwargs):
+    def __new__(cls, *args: Any, **kwargs: Any) -> Any:
         # This is a crazy hack that means when old style LandmarkGroup
         # objects are imported it is actually new-style
         # LabelledPointUndirectedGraph objects that are created.

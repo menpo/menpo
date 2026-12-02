@@ -1,12 +1,25 @@
+from __future__ import annotations
+
+from collections.abc import Callable
 from functools import wraps
+from typing import TYPE_CHECKING, Any, Concatenate, ParamSpec, TypeVar
 
 import numpy as np
 
 from menpo.image import BooleanImage, Image, MaskedImage
 from menpo.transform import NonUniformScale, Translation
 
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
 
-def lm_centres_correction(centres):
+    from menpo.transform.base.composable import ComposableTransform
+
+P = ParamSpec("P")
+#: a feature takes an Image and returns an Image, or takes an array and returns an array
+ImageOrArray = TypeVar("ImageOrArray", Image, np.ndarray)
+
+
+def lm_centres_correction(centres: Any) -> ComposableTransform:
     r"""
     Construct a transform that will correct landmarks for a window
     iterating feature calculation
@@ -33,7 +46,7 @@ def lm_centres_correction(centres):
     return t.compose_before(s)
 
 
-def sample_mask_for_centres(mask, centres):
+def sample_mask_for_centres(mask: Any, centres: Any) -> Any:
     r"""
     Sample a mask at the centres
 
@@ -50,7 +63,7 @@ def sample_mask_for_centres(mask, centres):
     return BooleanImage(mask[centres[..., 0], centres[..., 1]], copy=False)
 
 
-def rebuild_feature_image(image, f_pixels):
+def rebuild_feature_image(image: Any, f_pixels: Any) -> Any:
     shape_changed = f_pixels.shape[1:] != image.shape
     if hasattr(image, "mask"):
         # original image had a mask. Did the feature generate an image of the
@@ -75,7 +88,7 @@ def rebuild_feature_image(image, f_pixels):
     return new_image
 
 
-def rebuild_feature_image_with_centres(image, f_pixels, centres):
+def rebuild_feature_image_with_centres(image: Any, f_pixels: Any, centres: Any) -> Any:
     if hasattr(image, "mask"):
         mask = sample_mask_for_centres(image.mask.mask, centres)
         new_image: Image = MaskedImage(f_pixels, mask=mask, copy=False)
@@ -87,9 +100,11 @@ def rebuild_feature_image_with_centres(image, f_pixels, centres):
     return new_image
 
 
-def imgfeature(wrapped):
+def imgfeature(
+    wrapped: Callable[Concatenate[Image, P], Image],
+) -> Callable[Concatenate[ImageOrArray, P], ImageOrArray]:
     @wraps(wrapped)
-    def wrapper(image, *args, **kwargs):
+    def wrapper(image: Any, *args: P.args, **kwargs: P.kwargs) -> Any:
         if isinstance(image, np.ndarray):
             # ndarray supplied to Image feature - build a
             # temp image for it and just return the pixels
@@ -101,9 +116,11 @@ def imgfeature(wrapped):
     return wrapper
 
 
-def ndfeature(wrapped):
+def ndfeature(
+    wrapped: Callable[Concatenate[NDArray[Any], P], NDArray[Any]],
+) -> Callable[Concatenate[ImageOrArray, P], ImageOrArray]:
     @wraps(wrapped)
-    def wrapper(image, *args, **kwargs):
+    def wrapper(image: Any, *args: P.args, **kwargs: P.kwargs) -> Any:
         if not isinstance(image, np.ndarray):
             # Image supplied to ndarray feature -
             # extract pixels and go
@@ -115,9 +132,11 @@ def ndfeature(wrapped):
     return wrapper
 
 
-def winitfeature(wrapped):
+def winitfeature(
+    wrapped: Callable[Concatenate[NDArray[Any], P], tuple[NDArray[Any], Any]],
+) -> Callable[Concatenate[ImageOrArray, P], ImageOrArray]:
     @wraps(wrapped)
-    def wrapper(image, *args, **kwargs):
+    def wrapper(image: Any, *args: P.args, **kwargs: P.kwargs) -> Any:
         if not isinstance(image, np.ndarray):
             # Image supplied to ndarray feature -
             # extract pixels and go
