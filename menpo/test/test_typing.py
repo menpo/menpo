@@ -39,3 +39,17 @@ def test_a_lazylist_gives_items_and_lazylists() -> None:
     assert_type(items[1:], LazyList[int])
     assert_type(items[[0, 2]], LazyList[int])
     assert items[0] == 1 and len(items[1:]) == 2
+
+
+def test_a_landmark_resolver_of_your_own_can_be_annotated() -> None:
+    from pathlib import Path
+
+    import menpo.io as mio
+
+    def resolver(path: Path) -> dict[str, PointCloud] | None:
+        return None
+
+    image_resolver: mio.ImageLandmarkResolver = resolver
+    assert image_resolver(Path("x")) is None
+    image = mio.import_image(mio.data_path_to("lenna.png"), landmark_resolver=resolver)
+    assert image.n_landmark_groups == 0
