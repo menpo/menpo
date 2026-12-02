@@ -11,7 +11,7 @@ from menpo.shape import PointCloud, PointUndirectedGraph, TriMesh
 from menpo.shape.graph import PointGraph, _convert_edges_to_symmetric_adjacency_matrix
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
     from numpy.typing import NDArray
     from scipy.sparse import csr_matrix
@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 
 
 def indices_to_masks(
-    labels_to_indices: Any, n_points: int
+    labels_to_indices: Mapping[str, Sequence[int] | NDArray[Any]], n_points: int
 ) -> OrderedDict[str, NDArray[Any]]:
     r"""
     Take a dictionary of labels to indices and convert it to a dictionary
@@ -101,8 +101,8 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
     def __init__(
         self,
         points: NDArray[Any],
-        adjacency_matrix: Any,
-        labels_to_masks: Any,
+        adjacency_matrix: NDArray[Any] | csr_matrix[Any],
+        labels_to_masks: Mapping[str, NDArray[Any]],
         copy: bool = True,
         skip_checks: bool = False,
     ) -> None:
@@ -138,7 +138,7 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
     def init_with_all_label(
         cls,
         points: NDArray[Any],
-        adjacency_matrix: NDArray[Any] | csr_matrix | None,
+        adjacency_matrix: NDArray[Any] | csr_matrix[Any],
         copy: bool = True,
     ) -> LabelledPointUndirectedGraph:
         r"""
@@ -173,7 +173,7 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
         cls,
         points: NDArray[Any],
         adjacency: NDArray[Any] | csr_matrix[Any],
-        labels_to_indices: Any,
+        labels_to_indices: Mapping[str, Sequence[int] | NDArray[Any]],
         copy: bool = True,
     ) -> LabelledPointUndirectedGraph:
         r"""
@@ -224,7 +224,7 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
         cls,
         points: NDArray[Any],
         edges: NDArray[Any] | list[Any] | None,
-        labels_to_masks: Any,
+        labels_to_masks: Mapping[str, NDArray[Any]],
         copy: bool = True,
         skip_checks: bool = False,
     ) -> LabelledPointUndirectedGraph:
@@ -261,7 +261,7 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
             skip_checks=skip_checks,
         )
 
-    def __setstate__(self, state_dict: Any) -> None:
+    def __setstate__(self, state_dict: dict[str, Any]) -> None:
         # TODO: Deprecate this - this handles importing old-style LandmarkGroup
         if "_pointcloud" in state_dict:
             from menpo.base import MenpoDeprecationWarning

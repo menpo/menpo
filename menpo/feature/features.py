@@ -448,7 +448,7 @@ def normalize(
     """
     if scale_func is None:
 
-        def scale_func(_: Any, axis: int | None = None) -> NDArray[Any]:
+        def scale_func(_: NDArray[Any], axis: int | None = None) -> NDArray[Any]:
             return np.array([1.0])
 
     pixels = img.as_vector(keep_channels=True)

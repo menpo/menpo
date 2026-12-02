@@ -93,7 +93,7 @@ try:
     def cv2_perspective_interpolation(
         pixels: NDArray[Any],
         template_shape: tuple[int, ...] | NDArray[Any],
-        h_transform: Any,
+        h_transform: Homogeneous,
         mode: str = "constant",
         order: int = 1,
         cval: float = 0.0,

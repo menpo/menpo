@@ -8,6 +8,8 @@ import numpy as np
 from menpo.visualize import bytes_str, print_dynamic, print_progress
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from numpy.typing import NDArray
 
     from menpo.base import Vectorizable
@@ -217,7 +219,7 @@ def as_matrix(
         return data
 
 
-def from_matrix(matrix: NDArray[Any], template: Vectorizable) -> Any:
+def from_matrix(matrix: NDArray[Any], template: Vectorizable) -> Iterator[Vectorizable]:
     r"""
     Create a generator from a matrix given a template :map:`Vectorizable`
     objects as a template. The ``from_vector`` method will be used to

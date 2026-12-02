@@ -109,7 +109,7 @@ class ImageBoundaryError(ValueError):
         requested_min: NDArray[Any],
         requested_max: NDArray[Any],
         snapped_min: NDArray[Any],
-        snapped_max: Any,
+        snapped_max: NDArray[Any],
     ) -> None:
         super(ImageBoundaryError, self).__init__()
         self.requested_min = requested_min
@@ -181,7 +181,9 @@ def normalize_pixels_range(
     return pixels * (1.0 / max_range)
 
 
-def denormalize_pixels_range(pixels: NDArray[Any], out_dtype: Any) -> NDArray[Any]:
+def denormalize_pixels_range(
+    pixels: NDArray[Any], out_dtype: DTypeLike
+) -> NDArray[Any]:
     """
     Denormalize the given pixels array into the range of the given out dtype.
     If the given pixels are floating point or boolean then the values
@@ -216,7 +218,7 @@ def denormalize_pixels_range(pixels: NDArray[Any], out_dtype: Any) -> NDArray[An
         return pixels
 
     if issubclass(in_dtype.type, np.floating) or in_dtype == float:
-        if issubclass(out_dtype, np.floating) or out_dtype == float:
+        if issubclass(np.dtype(out_dtype).type, np.floating) or out_dtype == float:
             return pixels.astype(out_dtype)
         else:
             p_min = pixels.min()

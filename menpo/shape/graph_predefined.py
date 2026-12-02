@@ -211,7 +211,7 @@ def stencil_grid(
     return sparse.dia_matrix((data, diags), shape=(N_v, N_v)).asformat(format)  # type: ignore[call-overload]  # a format name that scipy knows
 
 
-def _get_points_and_number_of_vertices(shape: Any) -> tuple[NDArray[Any], int]:
+def _get_points_and_number_of_vertices(shape: PointCloud) -> tuple[NDArray[Any], int]:
     if isinstance(shape, PointCloud):
         return shape.points, shape.n_points
     else:

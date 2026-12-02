@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections import OrderedDict
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from functools import wraps
 from typing import TYPE_CHECKING, Any, Literal, Protocol, TypeAlias, cast, overload
 
@@ -91,7 +91,7 @@ def validate_input(pcloud: PointCloud, n_expected_points: int) -> None:
 
 
 def pcloud_and_lgroup_from_ranges(
-    pointcloud: PointCloud, labels_to_ranges: Any
+    pointcloud: PointCloud, labels_to_ranges: Mapping[str, tuple[int, int, bool]]
 ) -> LabelledResult:
     """
     Label the given pointcloud according to the given ordered dictionary
