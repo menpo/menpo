@@ -66,6 +66,12 @@ check_untyped_defs = true
 warn_unused_ignores = true
 
 [[tool.mypy.overrides]]
+# modules that are fully annotated: a new function without annotations fails the check
+module = ["menpo.base", "menpo._typing"]
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+
+[[tool.mypy.overrides]]
 # tests poke at internals and swap methods out on purpose
 module = ["menpo.*.test.*", "menpo.test.*"]
 check_untyped_defs = false

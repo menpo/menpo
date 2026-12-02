@@ -1,15 +1,38 @@
+from __future__ import annotations
+
 import collections.abc as collections_abc
 import importlib.util
 import os
 import textwrap
 import warnings
+from collections.abc import Callable, Iterable, Mapping
 from functools import partial, wraps
 from itertools import chain
-from pathlib import PurePath
-from typing import Any
+from pathlib import Path, PurePath
+from typing import TYPE_CHECKING, Any, Self, TypeVar, cast
+
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
+
+    from menpo.shape import PointCloud
+
+T = TypeVar("T")
+U = TypeVar("U")
 
 
-def describe(obj, fields=None, details=None):
+def _pairs(
+    x: Mapping[str, Any] | Iterable[tuple[str, Any]] | None,
+) -> list[tuple[str, Any]]:
+    if x is None:
+        return []
+    return list(x.items() if isinstance(x, Mapping) else x)
+
+
+def describe(
+    obj: object,
+    fields: Mapping[str, Any] | Iterable[tuple[str, Any]] | None = None,
+    details: Mapping[str, Any] | Iterable[tuple[str, Any]] | None = None,
+) -> str:
     r"""
     Build the text of ``str(obj)`` for a Menpo object, in the form that every
     Menpo object uses. (``repr`` is the same text, so that evaluating an object
@@ -43,8 +66,8 @@ def describe(obj, fields=None, details=None):
     text : `str`
         The text, with no trailing new line.
     """
-    fields = list(fields.items() if hasattr(fields, "items") else (fields or ()))
-    details = list(details.items() if hasattr(details, "items") else (details or ()))
+    fields = _pairs(fields)
+    details = _pairs(details)
     text = type(obj).__name__
     if fields:
         text += ": " + ", ".join("{}: {}".format(k, v) for k, v in fields)
@@ -66,7 +89,7 @@ class Copyable(object):
     efficiently.
     """
 
-    def copy(self):
+    def copy(self) -> Self:
         r"""
         Generate an efficient copy of this object.
 
@@ -95,7 +118,7 @@ class Copyable(object):
                 new.__dict__[k] = v
         return new
 
-    def __str__(self):
+    def __str__(self) -> str:
         # We have to be sure that we implement __str__ otherwise the __repr__
         # implementation below will lead to an infinite recursion. Classes that
         # have something to say override this with describe(); the default is
@@ -103,7 +126,7 @@ class Copyable(object):
         # model is pages of arrays).
         return describe(self)
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         # Most classes in Menpo derive from Copyable, so it's a handy place
         # to implement Menpo-wide behavior. For use in the notebook, we find
         # __repr__ representations not of very much use, so we default to
@@ -123,14 +146,14 @@ class Vectorizable(Copyable):
     """
 
     @property
-    def n_parameters(self):
+    def n_parameters(self) -> int:
         r"""The length of the vector that this object produces.
 
         :type: `int`
         """
         return (self.as_vector()).shape[0]
 
-    def as_vector(self, **kwargs):
+    def as_vector(self, **kwargs: Any) -> NDArray[Any]:
         """
         Returns a flattened representation of the object as a single
         vector.
@@ -146,7 +169,7 @@ class Vectorizable(Copyable):
         v.flags.writeable = False
         return v
 
-    def _as_vector(self, *args: Any, **kwargs: Any) -> Any:
+    def _as_vector(self, *args: Any, **kwargs: Any) -> NDArray[Any]:
         """
         Returns a flattened representation of the object as a single
         vector.
@@ -159,7 +182,7 @@ class Vectorizable(Copyable):
         """
         raise NotImplementedError()
 
-    def from_vector_inplace(self, vector):
+    def from_vector_inplace(self, vector: NDArray[Any]) -> None:
         """
         Deprecated. Use the non-mutating API, :map:`from_vector`.
 
@@ -177,9 +200,9 @@ class Vectorizable(Copyable):
             "Use .from_vector() instead.",
             MenpoDeprecationWarning,
         )
-        return self._from_vector_inplace(vector)
+        self._from_vector_inplace(vector)
 
-    def _from_vector_inplace(self, vector):
+    def _from_vector_inplace(self, vector: NDArray[Any]) -> None:
         """
         Update the state of this object from a vector form.
 
@@ -190,7 +213,7 @@ class Vectorizable(Copyable):
         """
         raise NotImplementedError()
 
-    def from_vector(self, vector):
+    def from_vector(self, vector: NDArray[Any]) -> Self:
         """
         Build a new instance of the object from it's vectorized state.
 
@@ -214,7 +237,7 @@ class Vectorizable(Copyable):
         new._from_vector_inplace(vector)
         return new
 
-    def has_nan_values(self):
+    def has_nan_values(self) -> bool:
         """
         Tests if the vectorized form of the object contains ``nan`` values or
         not. This is particularly useful for objects with unknown values that
@@ -227,7 +250,7 @@ class Vectorizable(Copyable):
         """
         import numpy as np
 
-        return np.any(np.isnan(self.as_vector()))
+        return bool(np.any(np.isnan(self.as_vector())))
 
 
 class Targetable(Copyable):
@@ -252,7 +275,7 @@ class Targetable(Copyable):
     """
 
     @property
-    def n_dims(self):
+    def n_dims(self) -> int:
         r"""The number of dimensions of the :attr:`target`.
 
         :type: `int`
@@ -260,7 +283,7 @@ class Targetable(Copyable):
         return self.target.n_dims
 
     @property
-    def n_points(self):
+    def n_points(self) -> int:
         r"""The number of points on the :attr:`target`.
 
         :type: `int`
@@ -268,14 +291,14 @@ class Targetable(Copyable):
         return self.target.n_points
 
     @property
-    def target(self):
+    def target(self) -> PointCloud:
         r"""The current :map:`PointCloud` that this object produces.
 
         :type: :map:`PointCloud`
         """
         raise NotImplementedError()
 
-    def set_target(self, new_target):
+    def set_target(self, new_target: PointCloud) -> None:
         r"""
         Update this object so that it attempts to recreate the ``new_target``.
 
@@ -287,7 +310,7 @@ class Targetable(Copyable):
         self._target_setter_with_verification(new_target)  # trigger the update
         self._sync_state_from_target()  # and a sync
 
-    def _target_setter_with_verification(self, new_target):
+    def _target_setter_with_verification(self, new_target: PointCloud) -> None:
         r"""Updates the target, checking it is sensible, without triggering a
         sync.
 
@@ -302,7 +325,7 @@ class Targetable(Copyable):
         self._verify_target(new_target)
         self._target_setter(new_target)
 
-    def _verify_target(self, new_target):
+    def _verify_target(self, new_target: PointCloud) -> None:
         r"""Performs sanity checks to ensure that the new target is valid.
 
         This includes checking the dimensionality matches and the number of
@@ -336,7 +359,7 @@ class Targetable(Copyable):
                 " old".format(self.target.n_points, new_target.n_points)
             )
 
-    def _target_setter(self, new_target):
+    def _target_setter(self, new_target: PointCloud) -> None:
         r"""Sets the target to the new value.
 
         Does no synchronization. Note that it is advisable that
@@ -350,11 +373,11 @@ class Targetable(Copyable):
         """
         raise NotImplementedError()
 
-    def _sync_target_from_state(self):
+    def _sync_target_from_state(self) -> None:
         new_target = self._new_target_from_state()
         self._target_setter_with_verification(new_target)
 
-    def _new_target_from_state(self):
+    def _new_target_from_state(self) -> PointCloud:
         r"""Generate a new target that is correct after changes to the object.
 
         Returns
@@ -363,7 +386,7 @@ class Targetable(Copyable):
         """
         raise NotImplementedError()
 
-    def _sync_state_from_target(self):
+    def _sync_state_from_target(self) -> None:
         r"""Synchronizes the object state to be correct after changes to the
         target.
 
@@ -373,7 +396,7 @@ class Targetable(Copyable):
         raise NotImplementedError()
 
 
-def menpo_src_dir_path():
+def menpo_src_dir_path() -> Path:
     r"""The path to the top of the menpo Python package.
 
     Useful for locating where the data folder is stored.
@@ -430,7 +453,7 @@ class MenpoMissingDependencyError(ImportError):
         that a package is missing.
     """
 
-    def __init__(self, package_name):
+    def __init__(self, package_name: str | ImportError | None) -> None:
         super(MenpoMissingDependencyError, self).__init__()
         original = None
         if isinstance(package_name, ImportError):
@@ -439,7 +462,7 @@ class MenpoMissingDependencyError(ImportError):
         self.message = self._make_message(package_name, original)
 
     @staticmethod
-    def _missing_package(error):
+    def _missing_package(error: ImportError) -> str | None:
         # The name of the package that is not installed, or None if this is
         # not a package that is missing.
         name = getattr(error, "name", None)
@@ -456,7 +479,7 @@ class MenpoMissingDependencyError(ImportError):
         return None if importable else package
 
     @staticmethod
-    def _make_message(package_name, original):
+    def _make_message(package_name: str | None, original: ImportError | None) -> str:
         if package_name is not None:
             message = textwrap.dedent(
                 """
@@ -485,11 +508,11 @@ class MenpoMissingDependencyError(ImportError):
             )
         return message
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.message
 
 
-def name_of_callable(c):
+def name_of_callable(c: Any) -> str:
     r"""
     Return the name of a callable (function or callable class) as a string.
     Recurses on partial function to attempt to find the wrapped
@@ -547,10 +570,10 @@ class doc_inherit(object):
         on the ``super`` inheritance hierarchy.
     """
 
-    def __init__(self, name=None):
+    def __init__(self, name: str | None = None) -> None:
         self.name = name
 
-    def __call__(self, mthd):
+    def __call__(self, mthd: Callable[..., Any]) -> Self:
         # Implementing the call method on a decorator allows the decorator
         # to recieve arguments in the constructor (__init__). Therefore,
         # the argument to the call method is always the method being wrapped.
@@ -560,7 +583,7 @@ class doc_inherit(object):
             self.name = self.mthd.__name__
         return self
 
-    def __get__(self, obj, cls):
+    def __get__(self, obj: object, cls: type) -> Callable[..., Any]:
         # Implement the descriptor protocol. There are two different calling
         # strategies that involve whether the wrapped method has been passed
         # an instance or not.
@@ -569,23 +592,25 @@ class doc_inherit(object):
         else:
             return self._get_with_no_instance(cls)
 
-    def _get_with_instance(self, obj, cls):
+    def _get_with_instance(self, obj: object, cls: type) -> Callable[..., Any]:
         # An instance was passed, so lookup the name on the super chain
+        assert self.name is not None  # set by __call__ before the descriptor is used
         overridden = getattr(super(cls, obj), self.name, None)
 
         # Return the wrapped method, passing through the arguments and the
         # object instance.
         @wraps(self.mthd, assigned=("__name__", "__module__"))
-        def f(*args, **kwargs):
+        def f(*args: Any, **kwargs: Any) -> Any:
             return self.mthd(obj, *args, **kwargs)
 
         return self._use_parent_doc(f, overridden)
 
-    def _get_with_no_instance(self, cls):
+    def _get_with_no_instance(self, cls: type) -> Callable[..., Any]:
 
         # This case is more complicated (than when an instance is passed). Here
         # we use reflection to try and lookup the method. When found, we drop
         # out the loop.
+        assert self.name is not None  # set by __call__ before the descriptor is used
         for parent in cls.__mro__[1:]:
             overridden = getattr(parent, self.name, None)
             if overridden:
@@ -594,12 +619,14 @@ class doc_inherit(object):
         # Return the wrapped method, passing through the arguments and the
         # object instance.
         @wraps(self.mthd, assigned=("__name__", "__module__"))
-        def f(*args, **kwargs):
+        def f(*args: Any, **kwargs: Any) -> Any:
             return self.mthd(*args, **kwargs)
 
         return self._use_parent_doc(f, overridden)
 
-    def _use_parent_doc(self, func, source):
+    def _use_parent_doc(
+        self, func: Callable[..., Any], source: Any
+    ) -> Callable[..., Any]:
         # Attach the documentation (unless the method was not found on the
         # super chain).
         if source is None:
@@ -608,7 +635,7 @@ class doc_inherit(object):
         return func
 
 
-class LazyList(collections_abc.Sequence, Copyable):
+class LazyList(collections_abc.Sequence[T], Copyable):
     r"""
     An immutable sequence that provides the ability to lazily access objects.
     In truth, this sequence simply wraps a list of callables which are then
@@ -625,10 +652,10 @@ class LazyList(collections_abc.Sequence, Copyable):
         A list of `callable` objects that will be invoked if directly indexed.
     """
 
-    def __init__(self, callables):
+    def __init__(self, callables: list[Callable[[], T]]) -> None:
         self._callables = callables
 
-    def __getitem__(self, slice_):
+    def __getitem__(self, slice_: Any) -> Any:
         # note that we have to check for iterable *before* __index__ as ndarray
         # has both (but we expect the iteration behavior when slicing)
         if isinstance(slice_, collections_abc.Iterable):
@@ -641,11 +668,13 @@ class LazyList(collections_abc.Sequence, Copyable):
             # A slice or unknown type is passed - let List handle it
             return LazyList(self._callables[slice_])
 
-    def __len__(self):
+    def __len__(self) -> int:
         return len(self._callables)
 
     @classmethod
-    def init_from_iterable(cls, iterable, f=None):
+    def init_from_iterable(
+        cls, iterable: Iterable[Any], f: Callable[[Any], Any] | None = None
+    ) -> LazyList[Any]:
         r"""
         Create a lazy list from an existing iterable (think Python `list`) and
         optionally a `callable` that expects a single parameter which will be
@@ -668,13 +697,15 @@ class LazyList(collections_abc.Sequence, Copyable):
         """
         if f is None:
             # The identity function
-            def f(i):
+            def f(i: Any) -> Any:
                 return i
 
         return cls([partial(f, x) for x in iterable])
 
     @classmethod
-    def init_from_index_callable(cls, f, n_elements):
+    def init_from_index_callable(
+        cls, f: Callable[[int], U], n_elements: int
+    ) -> LazyList[U]:
         r"""
         Create a lazy list from a `callable` that expects a single parameter,
         the index into an underlying sequence. This allows for simply
@@ -695,9 +726,11 @@ class LazyList(collections_abc.Sequence, Copyable):
             A LazyList where each element returns the underlying indexable
             object wrapped by ``f``.
         """
-        return cls([partial(f, i) for i in range(n_elements)])
+        return cast("type[LazyList[U]]", cls)(
+            [partial(f, i) for i in range(n_elements)]
+        )
 
-    def map(self, f):
+    def map(self, f: Callable[[T], U] | Iterable[Callable[[T], U]]) -> LazyList[U]:
         r"""
         Create a new LazyList where the passed callable ``f`` wraps
         each element.
@@ -725,7 +758,7 @@ class LazyList(collections_abc.Sequence, Copyable):
 
         # We need this delayed helper function in order to ensure that f
         # is passed the actual instantiated object and not the callable itself.
-        def delayed(delay_f, delay_x):
+        def delayed(delay_f: Callable[[Any], Any], delay_x: Callable[[], Any]) -> Any:
             return delay_f(delay_x())
 
         if isinstance(f, collections_abc.Iterable) and callable(f):
@@ -734,7 +767,7 @@ class LazyList(collections_abc.Sequence, Copyable):
                 "is an iterable object or a callable."
             )
 
-        new = self.copy()
+        new: LazyList[Any] = self.copy()
         if isinstance(f, collections_abc.Iterable):
             f = list(f)
             if len(f) != len(new):
@@ -748,7 +781,7 @@ class LazyList(collections_abc.Sequence, Copyable):
             new._callables = [partial(delayed, f, x) for x in new._callables]
         return new
 
-    def repeat(self, n):
+    def repeat(self, n: int) -> LazyList[T]:
         r"""
         Repeat each item of the underlying LazyList ``n`` times. Therefore,
         if a list currently has ``D`` items, the returned list will contain
@@ -776,7 +809,7 @@ class LazyList(collections_abc.Sequence, Copyable):
         new._callables = list(chain(*zip(*[new._callables] * n)))
         return new
 
-    def copy(self):
+    def copy(self) -> Self:
         r"""
         Generate an efficient copy of this LazyList - copying the underlying
         callables will be lazy and shallow (each callable will **not** be
@@ -791,7 +824,7 @@ class LazyList(collections_abc.Sequence, Copyable):
         new._callables = list(self._callables)
         return new
 
-    def __add__(self, other):
+    def __add__(self, other: Any) -> LazyList[Any]:
         r"""
         Create a new LazyList from this list and the given list. The passed list
         items will be concatenated to the end of this list to give a new
@@ -827,11 +860,11 @@ class LazyList(collections_abc.Sequence, Copyable):
                 "- {} is neither".format(type(other))
             )
 
-    def __str__(self):
+    def __str__(self) -> str:
         return describe(self, {"n_items": len(self)})
 
 
-def partial_doc(func, *args, **kwargs):
+def partial_doc(func: Callable[..., T], *args: Any, **kwargs: Any) -> partial[T]:
     r"""
     Return a partial function but the __doc__ attached to the returned
     partial. Note that no effort is made to correct the docstring for
@@ -856,7 +889,7 @@ def partial_doc(func, *args, **kwargs):
     return p
 
 
-def copy_landmarks_and_path(source, target):
+def copy_landmarks_and_path(source: Any, target: T) -> T:
     r"""
     Transfers over the landmarks and path, if any, from one object to another.
     This should be called in conversion and copy functions.
@@ -876,7 +909,7 @@ def copy_landmarks_and_path(source, target):
         The updated target.
     """
     if source.has_landmarks:
-        target.landmarks = source.landmarks
+        target.landmarks = source.landmarks  # type: ignore[attr-defined]  # a Landmarkable
     if hasattr(source, "path"):
-        target.path = source.path
+        target.path = source.path  # type: ignore[attr-defined]  # set by the importers
     return target
