@@ -87,3 +87,14 @@ def test_a_transform_gives_back_what_it_is_given() -> None:
     cloud = PointCloud(np.zeros((3, 2)))
     assert_type(shift.apply(cloud), PointCloud)
     assert shift.apply(np.zeros((3, 2))).shape == (3, 2)
+
+
+def test_predefined_graphs_have_the_type_of_their_class() -> None:
+    from menpo.shape import PointDirectedGraph, PointTree, PointUndirectedGraph, Tree
+    from menpo.shape.graph_predefined import chain_graph, complete_graph, star_graph
+
+    pc = PointCloud(np.random.rand(4, 2))
+    assert_type(star_graph(pc, 0), PointTree)
+    assert_type(star_graph(pc, 0, graph_cls=Tree), Tree)
+    assert_type(complete_graph(pc), PointUndirectedGraph)
+    assert_type(chain_graph(pc, closed=True), PointDirectedGraph)
