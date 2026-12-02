@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Self
+from typing import TYPE_CHECKING, Any, Self, cast
 
 import numpy as np
 from scipy.sparse import csgraph, csr_matrix, issparse, triu
@@ -1835,7 +1835,9 @@ class PointGraph(Graph, PointCloud):
         points = pc.points
         if adjacency_matrix is None:
             stencil = np.array([[0, 1, 0], [1, 0, 1], [0, 1, 0]])
-            adjacency_matrix = stencil_grid(stencil, shape, format="csr")
+            adjacency_matrix = cast(
+                "csr_matrix[Any]", stencil_grid(stencil, shape, format="csr")
+            )
             # Skip checks if we construct the adjacency.
             skip_checks = True
         else:
@@ -3709,7 +3711,7 @@ def _isolated_vertices(adjacency_matrix: NDArray[Any] | csr_matrix[Any]) -> list
 
 def _convert_edges_to_adjacency_matrix(
     edges: NDArray[Any] | list[Any] | None, n_vertices: int
-) -> Any:
+) -> csr_matrix[Any]:
     r"""
     Converts an edges array to an adjacency matrix.
 
@@ -3744,7 +3746,7 @@ def _convert_edges_to_adjacency_matrix(
 
 def _convert_edges_to_symmetric_adjacency_matrix(
     edges: NDArray[Any] | list[Any] | None, n_vertices: int
-) -> Any:
+) -> csr_matrix[Any]:
     r"""
     Converts an edges array to an adjacency matrix.
 

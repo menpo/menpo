@@ -279,13 +279,13 @@ class BooleanImage(Image):
         """
         return self.n_pixels - self.n_true()
 
-    def all_true(self) -> Any:
+    def all_true(self) -> bool:
         r"""
         ``True`` iff every element of the mask is ``True``.
 
         :type: `bool`
         """
-        return np.all(self.pixels)
+        return bool(np.all(self.pixels))
 
     def proportion_true(self) -> float:
         r"""

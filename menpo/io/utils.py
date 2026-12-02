@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 
-def _norm_path(filepath: Path | str) -> Any:
+def _norm_path(filepath: Path | str) -> Path:
     r"""
     Uses all the tricks in the book to expand a path out to an absolute one.
     """

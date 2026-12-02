@@ -477,7 +477,7 @@ class Rotation(DiscreteAffine, Similarity):
                 "Only 2D and 3D Rotations are vectorizable, not {}D".format(self.n_dims)
             )
 
-    def _from_vector_inplace(self, p: NDArray[Any]) -> Any:
+    def _from_vector_inplace(self, p: NDArray[Any]) -> None:
         r"""
         Sets the transform from the given parameters: the counter-clockwise
         angle, in radians, for a 2D rotation, and a quaternion for a 3D one.
@@ -512,7 +512,8 @@ class Rotation(DiscreteAffine, Similarity):
                 n = np.dot(p, p)
                 # epsilon for testing whether a number is close to zero
                 if n < np.finfo(float).eps * 4.0:
-                    return np.identity(4)
+                    self.set_rotation_matrix(np.identity(3), skip_checks=True)
+                    return
                 p = p * np.sqrt(2.0 / n)
                 p = np.outer(p, p)
                 rotation = np.array(

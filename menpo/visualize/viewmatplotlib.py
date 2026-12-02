@@ -9,6 +9,8 @@ from menpo.visualize.base import Renderer
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from matplotlib.figure import Figure
+
     from menpo.visualize.types import (
         Colours,
         Curve,
@@ -53,7 +55,7 @@ class MatplotlibRenderer(Renderer):
             zip(["." + s for s in self._supported_ext], func_list)
         )
 
-    def get_figure(self) -> Any:
+    def get_figure(self) -> Figure:
         r"""
         Gets the figure specified by the combination of ``self.figure_id`` and
         ``self.new_figure``. If ``self.figure_id == None`` then ``plt.gcf()``
@@ -178,7 +180,7 @@ class MatplotlibRenderer(Renderer):
 
 
 class MatplotlibSubplots(object):
-    def _subplot_layout(self, num_subplots: Any) -> Any:
+    def _subplot_layout(self, num_subplots: Any) -> list[int]:
         if num_subplots < 2:
             return [1, 1]
         while self._is_prime(num_subplots) and num_subplots > 4:
@@ -202,7 +204,7 @@ class MatplotlibSubplots(object):
             p = self._subplot_layout(num_subplots + 1)
         return p
 
-    def _factor(self, n: Any) -> Any:
+    def _factor(self, n: Any) -> list[int]:
         gaps = [1, 2, 2, 4, 2, 4, 2, 4, 6, 2, 6]
         length, cycle = 11, 3
         f, fs, next_ind = 2, [], 0
@@ -218,7 +220,7 @@ class MatplotlibSubplots(object):
             fs.append(n)
         return fs
 
-    def _is_prime(self, n: Any) -> Any:
+    def _is_prime(self, n: Any) -> bool:
         if n == 2 or n == 3:
             return True
         if n < 2 or n % 2 == 0:
@@ -260,7 +262,7 @@ def _parse_axes_limits(
     max_y: Any,
     axes_x_limits: Limits,
     axes_y_limits: Limits,
-) -> Any:
+) -> tuple[Limits, Limits]:
     if isinstance(axes_x_limits, int):
         axes_x_limits = float(axes_x_limits)
     if isinstance(axes_y_limits, int):
@@ -1294,7 +1296,9 @@ class MatplotlibMultiImageSubplotsViewer2d(MatplotlibRenderer, MatplotlibSubplot
         return self
 
 
-def sample_colours_from_colourmap(n_colours: Any, colour_map: Any) -> Any:
+def sample_colours_from_colourmap(
+    n_colours: Any, colour_map: Any
+) -> list[tuple[float, ...]]:
     import matplotlib.pyplot as plt
 
     cm = plt.get_cmap(colour_map)

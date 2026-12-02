@@ -66,7 +66,7 @@ class Spline(abc.ABC):
         self._arc = np.concatenate([[0.0], np.cumsum(steps)])
 
     @abc.abstractmethod
-    def _sample_dense(self) -> NDArray[Any]:
+    def _sample_dense(self) -> tuple[NDArray[Any], NDArray[Any]]:
         r"""
         Sample the curve, ``resolution`` samples per segment (a segment is the
         part between two consecutive control points, and a closed curve has as

@@ -1213,7 +1213,7 @@ def _import(
     return built_objects
 
 
-def _pathlib_glob_for_pattern(pattern: str, sort: bool = True) -> Any:
+def _pathlib_glob_for_pattern(pattern: str | Path, sort: bool = True) -> Iterable[Path]:
     r"""Generator for glob matching a string path pattern
 
     Splits the provided ``pattern`` into a root path for pathlib and a

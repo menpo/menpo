@@ -171,7 +171,7 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
     def init_from_indices_mapping(
         cls,
         points: NDArray[Any],
-        adjacency: NDArray[Any],
+        adjacency: NDArray[Any] | csr_matrix[Any],
         labels_to_indices: Any,
         copy: bool = True,
     ) -> LabelledPointUndirectedGraph:

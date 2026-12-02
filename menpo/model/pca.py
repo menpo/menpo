@@ -212,7 +212,7 @@ class PCAVectorModel(MeanLinearVectorModel):
 
     def _data_to_matrix(
         self, data: Any, n_samples: int | None, verbose: bool = False
-    ) -> Any:
+    ) -> tuple[NDArray[Any], int]:
         # data is an ndarray of (n_samples, n_features), or a list or LazyList
         # of vectors of (n_features,). The vectors are copied once, straight
         # into a matrix allocated up front, so that a LazyList is never held
