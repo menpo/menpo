@@ -1,4 +1,7 @@
+from typing import Any
+
 import numpy as np
+from numpy.typing import NDArray
 
 from ..adjacency import mask_adjacency_array, reindex_adjacency_array
 from .base import TriMesh
@@ -49,7 +52,7 @@ class ColouredTriMesh(TriMesh):
 
         if points.shape[0] != colours_handle.shape[0]:
             raise ValueError("Must provide a colour per-vertex.")
-        self.colours = colours_handle
+        self.colours: NDArray[Any] = colours_handle
 
     @classmethod
     def init_2d_grid(cls, shape, spacing=None, colours=None):

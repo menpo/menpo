@@ -56,7 +56,7 @@ def ffmpeg_importer(filepath, normalize=True, exact_frame_count=True, **kwargs):
     ll = LazyList.init_from_index_callable(
         lambda x: Image.init_from_channels_at_back(reader[x]), len(reader)
     )
-    ll.fps = reader.fps
+    ll.fps = reader.fps  # type: ignore[attr-defined]  # a video's frames carry their fps
 
     return ll
 
