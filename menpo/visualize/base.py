@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
-from typing import TYPE_CHECKING, Any, NoReturn
+from typing import TYPE_CHECKING, Any, NoReturn, cast
 
 import numpy as np
 
@@ -215,6 +215,8 @@ if TYPE_CHECKING:
     from menpo.shape.pointcloud import PointCloud
     from menpo.visualize.types import (
         Colours,
+        Curve,
+        Curves,
         FigureId,
         FigureSize,
         FontName,
@@ -298,7 +300,7 @@ class ImageViewer(object):
             self.pixels = channels_to_back(self.pixels)
 
     def _parse_channels(
-        self, channels: Any, pixels: NDArray[Any]
+        self, channels: int | Sequence[int] | str | None, pixels: NDArray[Any]
     ) -> tuple[NDArray[Any], bool]:
         r"""
         Parse `channels` parameter. If `channels` is `int` or `list`, keep it as
@@ -333,7 +335,7 @@ class ImageViewer(object):
                 use_subplots = False
         elif channels != "all":
             if isinstance(channels, Iterable):
-                channels = list(channels)
+                channels = list(cast("Iterable[int]", channels))
                 if len(channels) == 1:
                     pixels = pixels[channels[0], ...]
                     use_subplots = False
@@ -626,11 +628,11 @@ class MultipleImageViewer(ImageViewer):
 
 
 def plot_curve(
-    x_axis: Any,
-    y_axis: Any,
+    x_axis: Curve,
+    y_axis: Curves,
     figure_id: FigureId = None,
     new_figure: bool = True,
-    legend_entries: Any = None,
+    legend_entries: Sequence[str] | None = None,
     title: str = "",
     x_label: str = "",
     y_label: str = "",
@@ -880,11 +882,10 @@ def plot_curve(
     from menpo.visualize import GraphPlotter
 
     # check y_axis
-    if not isinstance(y_axis, list):
-        y_axis = [y_axis]
+    curves = cast("list[Curve]", y_axis if isinstance(y_axis, list) else [y_axis])
 
     # check legend_entries
-    if legend_entries is not None and len(legend_entries) != len(y_axis):
+    if legend_entries is not None and len(legend_entries) != len(curves):
         raise ValueError("legend_entries list has different length than y_axis list")
 
     # render
@@ -892,7 +893,7 @@ def plot_curve(
         figure_id=figure_id,
         new_figure=new_figure,
         x_axis=x_axis,
-        y_axis=y_axis,
+        y_axis=curves,
         title=title,
         legend_entries=legend_entries,
         x_label=x_label,
