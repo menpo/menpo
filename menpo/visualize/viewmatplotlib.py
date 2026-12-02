@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Self
 
 import numpy as np
 
@@ -8,8 +8,6 @@ from menpo.visualize.base import Renderer
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
-
-    from numpy.typing import NDArray
 
     from menpo.visualize.types import (
         Colours,
@@ -467,7 +465,7 @@ class MatplotlibImageViewer2d(MatplotlibRenderer):
         axes_x_ticks: Ticks | None = None,
         axes_y_ticks: Ticks | None = None,
         figure_size: FigureSize = (7, 7),
-    ) -> Any:
+    ) -> Self:
         import matplotlib.pyplot as plt
 
         # parse colour map argument
@@ -534,7 +532,7 @@ class MatplotlibImageSubplotsViewer2d(MatplotlibRenderer, MatplotlibSubplots):
         axes_x_ticks: Ticks | None = None,
         axes_y_ticks: Ticks | None = None,
         figure_size: FigureSize = (7, 7),
-    ) -> Any:
+    ) -> Self:
         import matplotlib.pyplot as plt
 
         # parse colour map argument
@@ -622,7 +620,7 @@ class MatplotlibPointGraphViewer2d(MatplotlibRenderer):
         axes_y_ticks: Ticks | None = None,
         figure_size: FigureSize = (7, 7),
         label: str | None = None,
-    ) -> Any:
+    ) -> Self:
         import matplotlib.pyplot as plt
         from matplotlib import collections as mc
 
@@ -773,7 +771,7 @@ class MatplotlibLandmarkViewer2d(MatplotlibRenderer):
         axes_x_ticks: Ticks | None = None,
         axes_y_ticks: Ticks | None = None,
         figure_size: FigureSize = (7, 7),
-    ) -> Any:
+    ) -> Self:
         import matplotlib.lines as mlines
         import matplotlib.pyplot as plt
 
@@ -923,7 +921,7 @@ class MatplotlibAlignmentViewer2d(MatplotlibRenderer):
         super(MatplotlibAlignmentViewer2d, self).__init__(figure_id, new_figure)
         self.alignment_transform = alignment_transform
 
-    def render(self, image: Any = False, **kwargs: Any) -> Any:
+    def render(self, image: Any = False, **kwargs: Any) -> Self:
         r"""
         Visualize how points are affected by the warp in 2 dimensions.
         """
@@ -1065,7 +1063,7 @@ class MatplotlibGraphPlotter(MatplotlibRenderer):
         render_grid: bool = True,
         grid_line_style: LineStyle = "--",
         grid_line_width: float = 1,
-    ) -> Any:
+    ) -> Self:
         import matplotlib.pyplot as plt
 
         # Check the viewer options that can be different for each plotted curve
