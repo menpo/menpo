@@ -6,6 +6,7 @@ import warnings
 from functools import partial, wraps
 from itertools import chain
 from pathlib import PurePath
+from typing import Any
 
 
 def describe(obj, fields=None, details=None):
@@ -145,7 +146,7 @@ class Vectorizable(Copyable):
         v.flags.writeable = False
         return v
 
-    def _as_vector(self, **kwargs):
+    def _as_vector(self, *args: Any, **kwargs: Any) -> Any:
         """
         Returns a flattened representation of the object as a single
         vector.

@@ -1,4 +1,5 @@
 from collections.abc import Iterable
+from typing import Any
 
 import numpy as np
 
@@ -59,7 +60,7 @@ class Renderer(object):
         self.new_figure = new_figure
         self.figure = self.get_figure()
 
-    def render(self, **kwargs):
+    def render(self, *args: Any, **kwargs: Any) -> Any:
         r"""
         Abstract method to be overridden by the renderer. This will implement
         the actual rendering code for a given object class.
@@ -88,7 +89,7 @@ class Renderer(object):
         """
         pass
 
-    def save_figure(self, **kwargs):
+    def save_figure(self, *args: Any, **kwargs: Any) -> Any:
         r"""
         Abstract method for saving the figure of the current `figure_id` to
         file. It will implement the actual saving code for a given object class.
@@ -171,10 +172,10 @@ class Viewable(object):
         """
         pass
 
-    def _view_2d(self, **kwargs):
+    def _view_2d(self, *args: Any, **kwargs: Any) -> Any:
         raise NotImplementedError("2D Viewing is not supported.")
 
-    def _view_3d(self, **kwargs):
+    def _view_3d(self, *args: Any, **kwargs: Any) -> Any:
         raise NotImplementedError("3D Viewing is not supported.")
 
 
@@ -188,10 +189,10 @@ class LandmarkableViewable(object):
     def view_landmarks(self, **kwargs):
         pass
 
-    def _view_landmarks_2d(self, **kwargs):
+    def _view_landmarks_2d(self, *args: Any, **kwargs: Any) -> Any:
         raise NotImplementedError("2D Landmark Viewing is not supported.")
 
-    def _view_landmarks_3d(self, **kwargs):
+    def _view_landmarks_3d(self, *args: Any, **kwargs: Any) -> Any:
         raise NotImplementedError("3D Landmark Viewing is not supported.")
 
 
