@@ -423,7 +423,9 @@ class MaskedImage(Image):
         else:
             return self.masked_pixels().ravel()
 
-    def from_vector(self, vector: Any, n_channels: int | None = None) -> Any:  # type: ignore[override]  # differs from the base class on purpose
+    def from_vector(
+        self, vector: NDArray[Any], n_channels: int | None = None, copy: bool = True
+    ) -> MaskedImage:
         r"""
         Takes a flattened vector and returns a new image formed by reshaping
         the vector to the correct pixels and channels. Note that the only
@@ -445,6 +447,10 @@ class MaskedImage(Image):
             If given, will assume that vector is the same shape as this image,
             but with a possibly different number of channels.
 
+        copy : `bool`, optional
+            If ``False``, the pixels of the new image are not copied from the vector when the
+            mask is all ``True`` (they share its memory).
+
         Returns
         -------
         image : :class:`MaskedImage`
@@ -462,7 +468,7 @@ class MaskedImage(Image):
             image_data = np.zeros((n_channels,) + self.shape, dtype=vector.dtype)
             pixels_per_channel = vector.reshape((n_channels, -1))
             image_data[..., self.mask.mask] = pixels_per_channel
-        new_image = MaskedImage(image_data, mask=self.mask)
+        new_image = MaskedImage(image_data, mask=self.mask, copy=copy)
         return copy_landmarks_and_path(self, new_image)
 
     def _from_vector_inplace(self, vector: NDArray[Any], copy: bool = True) -> None:
@@ -1333,7 +1339,9 @@ class MaskedImage(Image):
         else:
             return masked_warped_image
 
-    def normalize_std(self, mode: str = "all", limit_to_mask: bool = True) -> Self:  # type: ignore[override]  # differs from the base class on purpose
+    def normalize_std(
+        self, mode: str = "all", limit_to_mask: bool = True, **kwargs: Any
+    ) -> Self:
         r"""
         Returns a copy of this image normalized such that it's pixel values
         have zero mean and unit variance.
