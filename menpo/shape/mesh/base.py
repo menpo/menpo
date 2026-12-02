@@ -1,3 +1,7 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any, Self
+
 # coding=utf-8
 from warnings import warn
 
@@ -9,8 +13,14 @@ from .. import PointCloud
 from ..adjacency import mask_adjacency_array, reindex_adjacency_array
 from .normals import compute_face_normals, compute_vertex_normals
 
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
 
-def grid_tcoords(shape):
+    from menpo.image.base import Image
+    from menpo.shape.graph import PointUndirectedGraph
+
+
+def grid_tcoords(shape: tuple[int, ...]) -> NDArray[Any]:
     r"""
     Return texture coordinates laid out on a grid. This is useful for creating
     a textured version of an image whereby the underlying mesh maps
@@ -41,7 +51,7 @@ def grid_tcoords(shape):
     return np.require(np.stack(grid, axis=2).reshape([-1, 2]), requirements=["C"])
 
 
-def trilist_to_adjacency_array(trilist):
+def trilist_to_adjacency_array(trilist: NDArray[Any]) -> NDArray[Any]:
     r"""
     Turn an ``(M, 3)`` trilist into an adjacency array suitable for building
     graphs.
@@ -62,7 +72,9 @@ def trilist_to_adjacency_array(trilist):
     return np.concatenate([trilist[:, :2], trilist[:, 1:], wrap_around_adj])
 
 
-def subsampled_grid_triangulation(shape, subsampling=1):
+def subsampled_grid_triangulation(
+    shape: tuple[int, ...], subsampling: int = 1
+) -> NDArray[Any]:
     r"""
     Create a triangulation based on a regular grid. This will be a right
     handed triangulation with the separating triangle edge going from
@@ -118,7 +130,7 @@ def subsampled_grid_triangulation(shape, subsampling=1):
     return np.vstack([tri_down_left, tri_up_right]).astype(np.uint32)
 
 
-def _check_trilist(trilist, n_points):
+def _check_trilist(trilist: Any, n_points: Any) -> Any:
     r"""
     Check that `trilist` is a triangle list of ``n_points`` points: an
     ``(M, 3)`` array of point indices that are integers from ``0`` to
@@ -199,7 +211,13 @@ class TriMesh(PointCloud):
         refers to a point that does not exist (unless `skip_checks`).
     """
 
-    def __init__(self, points, trilist=None, copy=True, skip_checks=False):
+    def __init__(
+        self,
+        points: NDArray[Any],
+        trilist: NDArray[Any] | None = None,
+        copy: bool = True,
+        skip_checks: bool = False,
+    ) -> None:
         super(TriMesh, self).__init__(points, copy=copy)
         if trilist is None:
             from scipy.spatial import Delaunay  # expensive import
@@ -219,7 +237,9 @@ class TriMesh(PointCloud):
         self.trilist = trilist
 
     @classmethod
-    def init_2d_grid(cls, shape, spacing=None):
+    def init_2d_grid(
+        cls, shape: tuple[int, ...], spacing: int | tuple[int, ...] | None = None
+    ) -> TriMesh:
         r"""
         Create a TriMesh that exists on a regular 2D grid. The first
         dimension is the number of rows in the grid and the second dimension
@@ -257,7 +277,7 @@ class TriMesh(PointCloud):
         )
 
     @classmethod
-    def init_from_depth_image(cls, depth_image):
+    def init_from_depth_image(cls, depth_image: Image) -> Self:
         r"""
         Return a 3D triangular mesh from the given depth image. The depth image
         is assumed to represent height/depth values and the XY coordinates
@@ -289,14 +309,14 @@ class TriMesh(PointCloud):
             copy=False,
         )
 
-    def __str__(self):
+    def __str__(self) -> str:
         return describe(
             self,
             {"n_points": self.n_points, "n_dims": self.n_dims, "n_tris": self.n_tris},
         )
 
     @property
-    def n_tris(self):
+    def n_tris(self) -> int:
         r"""
         The number of triangles in the triangle list.
 
@@ -304,7 +324,7 @@ class TriMesh(PointCloud):
         """
         return len(self.trilist)
 
-    def tojson(self):
+    def tojson(self) -> dict[str, Any]:
         r"""
         Convert this :map:`TriMesh` to a dictionary representation suitable
         for inclusion in the LJSON landmark format. Note that this enforces a
@@ -320,7 +340,7 @@ class TriMesh(PointCloud):
         """
         return self.as_pointgraph().tojson()
 
-    def from_mask(self, mask):
+    def from_mask(self, mask: NDArray[Any]) -> TriMesh:
         """
         A 1D boolean array with the same number of elements as the number of
         points in the TriMesh. This is then broadcast across the dimensions
@@ -355,7 +375,7 @@ class TriMesh(PointCloud):
             tm.points = tm.points[isolated_mask, :]
             return tm
 
-    def from_tri_mask(self, tri_mask):
+    def from_tri_mask(self, tri_mask: Any) -> TriMesh:
         """
         A 1D boolean array with the same number of elements as the number of
         triangles in the TriMesh. This is then broadcast across the dimensions
@@ -379,7 +399,7 @@ class TriMesh(PointCloud):
         point_mask[np.unique(self.trilist[tri_mask].ravel())] = True
         return self.from_mask(point_mask)
 
-    def _isolated_mask(self, mask):
+    def _isolated_mask(self, mask: Any) -> Any:
         # Find the triangles we need to keep
         masked_adj = mask_adjacency_array(mask, self.trilist)
         # Find isolated vertices (vertices that don't exist in valid
@@ -392,7 +412,9 @@ class TriMesh(PointCloud):
         new_mask[isolated_indices] = False
         return new_mask
 
-    def as_pointgraph(self, copy=True, skip_checks=False):
+    def as_pointgraph(
+        self, copy: bool = True, skip_checks: bool = False
+    ) -> PointUndirectedGraph:
         """
         Converts the TriMesh to a :map:`PointUndirectedGraph`.
 
@@ -423,7 +445,7 @@ class TriMesh(PointCloud):
         pg.landmarks = self.landmarks
         return pg
 
-    def vertex_normals(self):
+    def vertex_normals(self) -> NDArray[Any]:
         r"""
         Compute the per-vertex normals from the current set of points and
         triangle list. Only valid for 3D dimensional meshes.
@@ -442,7 +464,7 @@ class TriMesh(PointCloud):
             raise ValueError("Normals are only valid for 3D meshes")
         return compute_vertex_normals(self.points, self.trilist)
 
-    def tri_normals(self):
+    def tri_normals(self) -> NDArray[Any]:
         r"""
         Compute the triangle face normals from the current set of points and
         triangle list. Only valid for 3D dimensional meshes.
@@ -461,7 +483,7 @@ class TriMesh(PointCloud):
             raise ValueError("Normals are only valid for 3D meshes")
         return compute_face_normals(self.points, self.trilist)
 
-    def tri_areas(self):
+    def tri_areas(self) -> NDArray[Any]:
         r"""The area of each triangle face.
 
         Returns
@@ -484,7 +506,7 @@ class TriMesh(PointCloud):
         else:
             raise ValueError("tri_areas can only be calculated on a 2D or 3D mesh")
 
-    def mean_tri_area(self):
+    def mean_tri_area(self) -> Any:
         r"""The mean area of each triangle face in this :map:`TriMesh`.
 
         Returns
@@ -499,7 +521,7 @@ class TriMesh(PointCloud):
         """
         return np.mean(self.tri_areas())
 
-    def boundary_tri_index(self):
+    def boundary_tri_index(self) -> NDArray[Any]:
         r"""Boolean index into triangles that are at the edge of the TriMesh.
         The boundary vertices can be visualized as follows
         ::
@@ -546,7 +568,7 @@ class TriMesh(PointCloud):
         mask[np.array(list(lonely_triangles.values()))] = True
         return mask
 
-    def edge_vectors(self):
+    def edge_vectors(self) -> NDArray[Any]:
         r"""A vector of edges of each triangle face.
 
         Note that there will be two edges present in cases where two triangles
@@ -566,7 +588,7 @@ class TriMesh(PointCloud):
             (t[:, 1] - t[:, 0], t[:, 2] - t[:, 1], t[:, 2] - t[:, 0])
         ).reshape(-1, self.n_dims)
 
-    def edge_indices(self):
+    def edge_indices(self) -> NDArray[Any]:
         r"""An unordered index into points that rebuilds the edges of this
         :map:`TriMesh`.
 
@@ -586,7 +608,7 @@ class TriMesh(PointCloud):
         tl = self.trilist
         return np.hstack((tl[:, [0, 1]], tl[:, [1, 2]], tl[:, [2, 0]])).reshape(-1, 2)
 
-    def unique_edge_indices(self):
+    def unique_edge_indices(self) -> NDArray[Any]:
         r"""An unordered index into points that rebuilds the unique edges of
         this :map:`TriMesh`.
 
@@ -615,7 +637,7 @@ class TriMesh(PointCloud):
         # And use that to filter our original list down
         return edge_pairs[unique_edge_index]
 
-    def unique_edge_vectors(self):
+    def unique_edge_vectors(self) -> NDArray[Any]:
         r"""An unordered vector of unique edges for the whole :map:`TriMesh`.
 
         Note that each physical edge will only be counted once in this method
@@ -630,7 +652,7 @@ class TriMesh(PointCloud):
         x = self.points[self.unique_edge_indices()]
         return x[:, 1] - x[:, 0]
 
-    def edge_lengths(self):
+    def edge_lengths(self) -> NDArray[Any]:
         r"""The length of each edge in this :map:`TriMesh`.
 
         Note that there will be two edges present in cases where two triangles
@@ -645,7 +667,7 @@ class TriMesh(PointCloud):
         """
         return np.linalg.norm(self.edge_vectors(), axis=1)
 
-    def unique_edge_lengths(self):
+    def unique_edge_lengths(self) -> NDArray[Any]:
         r"""The length of each edge in this :map:`TriMesh`.
 
         Note that each physical edge will only be counted once in this method
@@ -659,7 +681,7 @@ class TriMesh(PointCloud):
         """
         return np.linalg.norm(self.unique_edge_vectors(), axis=1)
 
-    def mean_edge_length(self, unique=True):
+    def mean_edge_length(self, unique: bool = True) -> Any:
         r"""The mean length of each edge in this :map:`TriMesh`.
 
         Parameters
@@ -677,40 +699,40 @@ class TriMesh(PointCloud):
 
     def _view_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
         self,
-        figure_id=None,
-        new_figure=False,
-        image_view=True,
-        render_lines=True,
-        line_colour="r",
-        line_style="-",
-        line_width=1.0,
-        render_markers=True,
-        marker_style="o",
-        marker_size=5,
-        marker_face_colour="k",
-        marker_edge_colour="k",
-        marker_edge_width=1.0,
-        render_numbering=False,
-        numbers_horizontal_align="center",
-        numbers_vertical_align="bottom",
-        numbers_font_name="sans-serif",
-        numbers_font_size=10,
-        numbers_font_style="normal",
-        numbers_font_weight="normal",
-        numbers_font_colour="k",
-        render_axes=True,
-        axes_font_name="sans-serif",
-        axes_font_size=10,
-        axes_font_style="normal",
-        axes_font_weight="normal",
-        axes_x_limits=None,
-        axes_y_limits=None,
-        axes_x_ticks=None,
-        axes_y_ticks=None,
-        figure_size=(7, 7),
-        label=None,
-        **kwargs,
-    ):
+        figure_id: Any = None,
+        new_figure: Any = False,
+        image_view: Any = True,
+        render_lines: Any = True,
+        line_colour: Any = "r",
+        line_style: Any = "-",
+        line_width: Any = 1.0,
+        render_markers: Any = True,
+        marker_style: Any = "o",
+        marker_size: Any = 5,
+        marker_face_colour: Any = "k",
+        marker_edge_colour: Any = "k",
+        marker_edge_width: Any = 1.0,
+        render_numbering: Any = False,
+        numbers_horizontal_align: Any = "center",
+        numbers_vertical_align: Any = "bottom",
+        numbers_font_name: Any = "sans-serif",
+        numbers_font_size: Any = 10,
+        numbers_font_style: Any = "normal",
+        numbers_font_weight: Any = "normal",
+        numbers_font_colour: Any = "k",
+        render_axes: Any = True,
+        axes_font_name: Any = "sans-serif",
+        axes_font_size: Any = 10,
+        axes_font_style: Any = "normal",
+        axes_font_weight: Any = "normal",
+        axes_x_limits: Any = None,
+        axes_y_limits: Any = None,
+        axes_x_ticks: Any = None,
+        axes_y_ticks: Any = None,
+        figure_size: Any = (7, 7),
+        label: Any = None,
+        **kwargs: Any,
+    ) -> object:
         r"""
         Visualization of the TriMesh in 2D.
 
@@ -876,68 +898,68 @@ class TriMesh(PointCloud):
 
     def _view_landmarks_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
         self,
-        group=None,
-        with_labels=None,
-        without_labels=None,
-        figure_id=None,
-        new_figure=False,
-        image_view=True,
-        render_lines=True,
-        line_colour="k",
-        line_style="-",
-        line_width=2,
-        render_markers=True,
-        marker_style="s",
-        marker_size=7,
-        marker_face_colour="k",
-        marker_edge_colour="k",
-        marker_edge_width=1.0,
-        render_lines_lms=True,
-        line_colour_lms=None,
-        line_style_lms="-",
-        line_width_lms=1,
-        render_markers_lms=True,
-        marker_style_lms="o",
-        marker_size_lms=5,
-        marker_face_colour_lms=None,
-        marker_edge_colour_lms=None,
-        marker_edge_width_lms=1.0,
-        render_numbering=False,
-        numbers_horizontal_align="center",
-        numbers_vertical_align="bottom",
-        numbers_font_name="sans-serif",
-        numbers_font_size=10,
-        numbers_font_style="normal",
-        numbers_font_weight="normal",
-        numbers_font_colour="k",
-        render_legend=False,
-        legend_title="",
-        legend_font_name="sans-serif",
-        legend_font_style="normal",
-        legend_font_size=10,
-        legend_font_weight="normal",
-        legend_marker_scale=None,
-        legend_location=2,
-        legend_bbox_to_anchor=(1.05, 1.0),
-        legend_border_axes_pad=None,
-        legend_n_columns=1,
-        legend_horizontal_spacing=None,
-        legend_vertical_spacing=None,
-        legend_border=True,
-        legend_border_padding=None,
-        legend_shadow=False,
-        legend_rounded_corners=False,
-        render_axes=False,
-        axes_font_name="sans-serif",
-        axes_font_size=10,
-        axes_font_style="normal",
-        axes_font_weight="normal",
-        axes_x_limits=None,
-        axes_y_limits=None,
-        axes_x_ticks=None,
-        axes_y_ticks=None,
-        figure_size=(7, 7),
-    ):
+        group: Any = None,
+        with_labels: None | str | list[str] = None,
+        without_labels: None | str | list[str] = None,
+        figure_id: object | None = None,
+        new_figure: bool = False,
+        image_view: bool = True,
+        render_lines: bool = True,
+        line_colour: Any = "k",
+        line_style: str = "-",
+        line_width: float = 2,
+        render_markers: bool = True,
+        marker_style: Any = "s",
+        marker_size: int = 7,
+        marker_face_colour: Any = "k",
+        marker_edge_colour: Any = "k",
+        marker_edge_width: float = 1.0,
+        render_lines_lms: bool = True,
+        line_colour_lms: Any = None,
+        line_style_lms: str = "-",
+        line_width_lms: float = 1,
+        render_markers_lms: Any = True,
+        marker_style_lms: Any = "o",
+        marker_size_lms: Any = 5,
+        marker_face_colour_lms: Any = None,
+        marker_edge_colour_lms: Any = None,
+        marker_edge_width_lms: Any = 1.0,
+        render_numbering: bool = False,
+        numbers_horizontal_align: str = "center",
+        numbers_vertical_align: str = "bottom",
+        numbers_font_name: Any = "sans-serif",
+        numbers_font_size: int = 10,
+        numbers_font_style: str = "normal",
+        numbers_font_weight: Any = "normal",
+        numbers_font_colour: Any = "k",
+        render_legend: bool = False,
+        legend_title: str = "",
+        legend_font_name: Any = "sans-serif",
+        legend_font_style: str = "normal",
+        legend_font_size: int = 10,
+        legend_font_weight: Any = "normal",
+        legend_marker_scale: float | None = None,
+        legend_location: int = 2,
+        legend_bbox_to_anchor: tuple[float, float] = (1.05, 1.0),
+        legend_border_axes_pad: float | None = None,
+        legend_n_columns: int = 1,
+        legend_horizontal_spacing: float | None = None,
+        legend_vertical_spacing: float | None = None,
+        legend_border: bool = True,
+        legend_border_padding: float | None = None,
+        legend_shadow: bool = False,
+        legend_rounded_corners: bool = False,
+        render_axes: bool = False,
+        axes_font_name: Any = "sans-serif",
+        axes_font_size: int = 10,
+        axes_font_style: str = "normal",
+        axes_font_weight: Any = "normal",
+        axes_x_limits: float | tuple[float, float] | None = None,
+        axes_y_limits: tuple[float, float] | None = None,
+        axes_x_ticks: list[Any] | tuple[Any, ...] | None = None,
+        axes_y_ticks: list[Any] | tuple[Any, ...] | None = None,
+        figure_size: tuple[float, float] | None = (7, 7),
+    ) -> Any:
         """
         Visualize the landmarks. This method will appear on the `TriMesh` as
         ``view_landmarks``.
@@ -1252,23 +1274,23 @@ class TriMesh(PointCloud):
 
     def _view_3d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
         self,
-        figure_id=None,
-        new_figure=True,
-        mesh_type="wireframe",
-        line_width=2,
-        colour="r",
-        marker_style="sphere",
-        marker_size=None,
-        marker_resolution=8,
-        normals=None,
-        normals_colour="k",
-        normals_line_width=2,
-        normals_marker_style="2darrow",
-        normals_marker_resolution=8,
-        normals_marker_size=None,
-        step=None,
-        alpha=1.0,
-    ):
+        figure_id: object | None = None,
+        new_figure: bool = True,
+        mesh_type: str = "wireframe",
+        line_width: float = 2,
+        colour: Any = "r",
+        marker_style: str = "sphere",
+        marker_size: float | None = None,
+        marker_resolution: int = 8,
+        normals: NDArray[Any] | None = None,
+        normals_colour: Any = "k",
+        normals_line_width: float = 2,
+        normals_marker_style: str = "2darrow",
+        normals_marker_resolution: int = 8,
+        normals_marker_size: float | None = None,
+        step: int | None = None,
+        alpha: float = 1.0,
+    ) -> Any:
         r"""
         Visualization of the TriMesh in 3D.
 

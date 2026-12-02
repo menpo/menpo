@@ -1,3 +1,7 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any, Self
+
 import numpy as np
 
 from menpo.base import describe
@@ -6,6 +10,12 @@ from menpo.transform import tcoords_to_image_coords
 
 from ..adjacency import mask_adjacency_array, reindex_adjacency_array
 from .base import TriMesh, grid_tcoords
+
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
+
+    from menpo.image.base import Image
+    from menpo.shape.mesh.coloured import ColouredTriMesh
 
 
 class TexturedTriMesh(TriMesh):
@@ -33,8 +43,14 @@ class TexturedTriMesh(TriMesh):
     """
 
     def __init__(
-        self, points, tcoords, texture, trilist=None, copy=True, skip_checks=False
-    ):
+        self,
+        points: NDArray[Any],
+        tcoords: NDArray[Any],
+        texture: Image,
+        trilist: NDArray[Any] | None = None,
+        copy: bool = True,
+        skip_checks: bool = False,
+    ) -> None:
         super(TexturedTriMesh, self).__init__(
             points, trilist=trilist, copy=copy, skip_checks=skip_checks
         )
@@ -46,7 +62,7 @@ class TexturedTriMesh(TriMesh):
             self.texture = texture.copy()
 
     @property
-    def n_channels(self):
+    def n_channels(self) -> int:
         r"""
         The number of channels of colour used (e.g. 3 for RGB).
 
@@ -55,7 +71,13 @@ class TexturedTriMesh(TriMesh):
         return self.texture.n_channels
 
     @classmethod
-    def init_2d_grid(cls, shape, spacing=None, tcoords=None, texture=None):
+    def init_2d_grid(
+        cls,
+        shape: tuple[int, ...],
+        spacing: int | tuple[int, ...] | None = None,
+        tcoords: NDArray[Any] | None = None,
+        texture: Image | None = None,
+    ) -> TexturedTriMesh:
         r"""
         Create a TexturedTriMesh that exists on a regular 2D grid. The first
         dimension is the number of rows in the grid and the second dimension
@@ -112,7 +134,12 @@ class TexturedTriMesh(TriMesh):
         )
 
     @classmethod
-    def init_from_depth_image(cls, depth_image, tcoords=None, texture=None):
+    def init_from_depth_image(
+        cls,
+        depth_image: Image,
+        tcoords: NDArray[Any] | None = None,
+        texture: Image | None = None,
+    ) -> TexturedTriMesh:
         r"""
         Return a 3D textured triangular mesh from the given depth image. The
         depth image is assumed to represent height/depth values and the XY
@@ -156,7 +183,7 @@ class TexturedTriMesh(TriMesh):
             copy=False,
         )
 
-    def tcoords_pixel_scaled(self):
+    def tcoords_pixel_scaled(self) -> PointCloud:
         r"""
         Returns a :map:`PointCloud` that is modified to be suitable for directly
         indexing into the pixels of the texture (e.g. for manual mapping
@@ -184,7 +211,7 @@ class TexturedTriMesh(TriMesh):
         """
         return tcoords_to_image_coords(self.texture.shape).apply(self.tcoords)
 
-    def from_vector(self, flattened):
+    def from_vector(self, flattened: NDArray[Any]) -> TexturedTriMesh:
         r"""
         Builds a new :class:`TexturedTriMesh` given the `flattened` 1D vector.
         Note that the trilist, texture, and tcoords will be drawn from self.
@@ -207,7 +234,7 @@ class TexturedTriMesh(TriMesh):
             skip_checks=True,
         )
 
-    def from_mask(self, mask):
+    def from_mask(self, mask: NDArray[Any]) -> TexturedTriMesh:
         """
         A 1D boolean array with the same number of elements as the number of
         points in the TexturedTriMesh. This is then broadcast across the
@@ -244,7 +271,7 @@ class TexturedTriMesh(TriMesh):
             ttm.tcoords.points = ttm.tcoords.points[isolated_mask, :]
             return ttm
 
-    def clip_texture(self, range=(0.0, 1.0)):
+    def clip_texture(self, range: Any = (0.0, 1.0)) -> Self:
         """
         Method that returns a copy of the object with the texture values
         clipped in range ``(0, 1)``.
@@ -263,7 +290,9 @@ class TexturedTriMesh(TriMesh):
         instance.texture.pixels = np.clip(self.texture.pixels, *range)
         return instance
 
-    def rescale_texture(self, minimum, maximum, per_channel=True):
+    def rescale_texture(
+        self, minimum: float, maximum: float, per_channel: bool = True
+    ) -> Self:
         r"""
         A copy of this mesh with texture linearly rescaled to fit a range.
 
@@ -291,24 +320,24 @@ class TexturedTriMesh(TriMesh):
 
     def _view_3d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
         self,
-        figure_id=None,
-        new_figure=True,
-        render_texture=True,
-        mesh_type="surface",
-        ambient_light=0.0,
-        specular_light=0.0,
-        colour="r",
-        line_width=2,
-        normals=None,
-        normals_colour="k",
-        normals_line_width=2,
-        normals_marker_style="2darrow",
-        normals_marker_resolution=8,
-        normals_marker_size=None,
-        step=None,
-        alpha=1.0,
-        **kwargs,
-    ):
+        figure_id: object | None = None,
+        new_figure: bool = True,
+        render_texture: bool = True,
+        mesh_type: str = "surface",
+        ambient_light: float = 0.0,
+        specular_light: float = 0.0,
+        colour: Any = "r",
+        line_width: float = 2,
+        normals: NDArray[Any] | None = None,
+        normals_colour: Any = "k",
+        normals_line_width: float = 2,
+        normals_marker_style: str = "2darrow",
+        normals_marker_resolution: int = 8,
+        normals_marker_size: float | None = None,
+        step: int | None = None,
+        alpha: float = 1.0,
+        **kwargs: Any,
+    ) -> Any:
         r"""
         Visualize the Textured TriMesh in 3D.
 
@@ -441,40 +470,40 @@ class TexturedTriMesh(TriMesh):
 
     def _view_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
         self,
-        figure_id=None,
-        new_figure=False,
-        image_view=True,
-        render_lines=True,
-        line_colour="r",
-        line_style="-",
-        line_width=1.0,
-        render_markers=True,
-        marker_style="o",
-        marker_size=5,
-        marker_face_colour="k",
-        marker_edge_colour="k",
-        marker_edge_width=1.0,
-        render_numbering=False,
-        numbers_horizontal_align="center",
-        numbers_vertical_align="bottom",
-        numbers_font_name="sans-serif",
-        numbers_font_size=10,
-        numbers_font_style="normal",
-        numbers_font_weight="normal",
-        numbers_font_colour="k",
-        render_axes=True,
-        axes_font_name="sans-serif",
-        axes_font_size=10,
-        axes_font_style="normal",
-        axes_font_weight="normal",
-        axes_x_limits=None,
-        axes_y_limits=None,
-        axes_x_ticks=None,
-        axes_y_ticks=None,
-        figure_size=(7, 7),
-        label=None,
-        **kwargs,
-    ):
+        figure_id: Any = None,
+        new_figure: Any = False,
+        image_view: Any = True,
+        render_lines: Any = True,
+        line_colour: Any = "r",
+        line_style: Any = "-",
+        line_width: Any = 1.0,
+        render_markers: Any = True,
+        marker_style: Any = "o",
+        marker_size: Any = 5,
+        marker_face_colour: Any = "k",
+        marker_edge_colour: Any = "k",
+        marker_edge_width: Any = 1.0,
+        render_numbering: Any = False,
+        numbers_horizontal_align: Any = "center",
+        numbers_vertical_align: Any = "bottom",
+        numbers_font_name: Any = "sans-serif",
+        numbers_font_size: Any = 10,
+        numbers_font_style: Any = "normal",
+        numbers_font_weight: Any = "normal",
+        numbers_font_colour: Any = "k",
+        render_axes: Any = True,
+        axes_font_name: Any = "sans-serif",
+        axes_font_size: Any = 10,
+        axes_font_style: Any = "normal",
+        axes_font_weight: Any = "normal",
+        axes_x_limits: Any = None,
+        axes_y_limits: Any = None,
+        axes_x_ticks: Any = None,
+        axes_y_ticks: Any = None,
+        figure_size: Any = (7, 7),
+        label: Any = None,
+        **kwargs: Any,
+    ) -> object:
         r"""
         Visualization of the TriMesh in 2D. Currently, explicit textured TriMesh
         viewing is not supported, and therefore viewing falls back to untextured
@@ -653,7 +682,7 @@ class TexturedTriMesh(TriMesh):
             label=label,
         )
 
-    def __str__(self):
+    def __str__(self) -> str:
         return describe(
             self,
             {"n_points": self.n_points, "n_dims": self.n_dims, "n_tris": self.n_tris},

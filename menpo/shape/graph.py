@@ -1,9 +1,18 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any, Self
+
 import numpy as np
 from scipy.sparse import csgraph, csr_matrix, issparse, triu
 
 from menpo.base import describe
 
 from . import PointCloud
+
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
+
+    from menpo.image.base import Image
 
 
 class Graph(object):
@@ -136,7 +145,9 @@ class Graph(object):
 
     _directed: bool  # set by UndirectedGraph and DirectedGraph
 
-    def __init__(self, adjacency_matrix, copy=True, skip_checks=False):
+    def __init__(
+        self, adjacency_matrix: Any, copy: bool = True, skip_checks: bool = False
+    ) -> None:
         # check if adjacency_matrix is numpy.ndarray or scipy.sparse.csr_matrix
         if isinstance(adjacency_matrix, np.ndarray):
             # it is numpy.ndarray, thus convert it to scipy.sparse.csr_matrix
@@ -176,7 +187,12 @@ class Graph(object):
             self.adjacency_matrix = adjacency_matrix
 
     @classmethod
-    def init_from_edges(cls, edges, n_vertices, skip_checks=False):
+    def init_from_edges(
+        cls,
+        edges: NDArray[Any] | list[Any] | None,
+        n_vertices: int,
+        skip_checks: bool = False,
+    ) -> Any:
         r"""
         Initialize graph from edges array.
 
@@ -263,7 +279,7 @@ class Graph(object):
         return cls(adjacency_matrix, copy=False, skip_checks=skip_checks)
 
     @property
-    def vertices(self):
+    def vertices(self) -> range:
         r"""
         Returns the `list` of vertices.
 
@@ -271,11 +287,11 @@ class Graph(object):
         """
         return range(self.adjacency_matrix.shape[0])
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         # as for the other Menpo objects: the notebook shows str (see issue #752)
         return self.__str__()
 
-    def _graph_fields(self, count_key, with_dims=False):
+    def _graph_fields(self, count_key: Any, with_dims: Any = False) -> Any:
         # the summary of str() for every kind of graph
         fields = {count_key: self.n_vertices}
         if with_dims:
@@ -286,7 +302,7 @@ class Graph(object):
         return fields
 
     @property
-    def n_vertices(self):
+    def n_vertices(self) -> int:
         r"""
         Returns the number of vertices.
 
@@ -295,17 +311,17 @@ class Graph(object):
         return self.adjacency_matrix.shape[0]
 
     @property
-    def edges(self):
+    def edges(self) -> NDArray[Any]:
         r"""
         Returns the `ndarray` of edges, i.e. all the pairs of vertices that are
         connected with an edge.
 
         :type: ``(n_edges, 2, )`` `ndarray`
         """
-        pass
+        raise NotImplementedError()
 
     @property
-    def n_edges(self):
+    def n_edges(self) -> int:
         r"""
         Returns the number of edges.
 
@@ -313,7 +329,7 @@ class Graph(object):
         """
         return self.edges.shape[0]
 
-    def isolated_vertices(self):
+    def isolated_vertices(self) -> list[Any]:
         r"""
         Returns the isolated vertices of the graph (if any), i.e. the vertices
         that have no edge connections.
@@ -326,7 +342,7 @@ class Graph(object):
         """
         return _isolated_vertices(self.adjacency_matrix)
 
-    def has_isolated_vertices(self):
+    def has_isolated_vertices(self) -> bool:
         r"""
         Whether the graph has any isolated vertices, i.e. vertices with no edge
         connections.
@@ -338,7 +354,7 @@ class Graph(object):
         """
         return len(self.isolated_vertices()) > 0
 
-    def get_adjacency_list(self):
+    def get_adjacency_list(self) -> Any:
         r"""
         Returns the adjacency list of the graph, i.e. a `list` of length
         ``n_vertices`` that for each vertex has a `list` of the vertex
@@ -362,7 +378,7 @@ class Graph(object):
             adjacency_list[from_v].append(to_v)
         return adjacency_list
 
-    def is_edge(self, vertex_1, vertex_2, skip_checks=False):
+    def is_edge(self, vertex_1: int, vertex_2: int, skip_checks: bool = False) -> bool:
         r"""
         Whether there is an edge between the provided vertices.
 
@@ -391,7 +407,9 @@ class Graph(object):
             self._check_vertex(vertex_2)
         return self.adjacency_matrix[vertex_1, vertex_2] != 0
 
-    def find_path(self, start, end, method="bfs", skip_checks=False):
+    def find_path(
+        self, start: int, end: int, method: str = "bfs", skip_checks: bool = False
+    ) -> list[Any]:
         r"""
         Returns a `list` with the first path (without cycles) found from the
         ``start`` vertex to the ``end`` vertex. It can employ either depth-first
@@ -454,7 +472,9 @@ class Graph(object):
             path.reverse()
         return path
 
-    def find_all_paths(self, start, end, path=[]):
+    def find_all_paths(
+        self, start: int, end: int, path: list[Any] = []
+    ) -> list[list[Any]]:
         r"""
         Returns a list of lists with all the paths (without cycles) found from
         start vertex to end vertex.
@@ -488,7 +508,7 @@ class Graph(object):
                     paths.append(newpath)
         return paths
 
-    def n_paths(self, start, end):
+    def n_paths(self, start: int, end: int) -> int:
         r"""
         Returns the number of all the paths (without cycles) existing from
         start vertex to end vertex.
@@ -507,7 +527,9 @@ class Graph(object):
         """
         return len(self.find_all_paths(start, end))
 
-    def find_all_shortest_paths(self, algorithm="auto", unweighted=False):
+    def find_all_shortest_paths(
+        self, algorithm: Any = "auto", unweighted: bool = False
+    ) -> NDArray[Any]:
         r"""
         Returns the distances and predecessors arrays of the graph's shortest
         paths.
@@ -553,8 +575,13 @@ class Graph(object):
         )
 
     def find_shortest_path(
-        self, start, end, algorithm="auto", unweighted=False, skip_checks=False
-    ):
+        self,
+        start: int,
+        end: int,
+        algorithm: Any = "auto",
+        unweighted: bool = False,
+        skip_checks: bool = False,
+    ) -> tuple[list[int], float]:
         r"""
         Returns a `list` with the shortest path (without cycles) found from
         ``start`` vertex to ``end`` vertex.
@@ -618,7 +645,7 @@ class Graph(object):
             path.reverse()
         return path, distance
 
-    def has_cycles(self):
+    def has_cycles(self) -> bool:
         r"""
         Checks if the graph has at least one cycle.
 
@@ -629,7 +656,7 @@ class Graph(object):
         """
         return _has_cycles(self.get_adjacency_list(), self._directed)
 
-    def is_tree(self):
+    def is_tree(self) -> bool:
         r"""
         Checks if the graph is tree.
 
@@ -640,7 +667,7 @@ class Graph(object):
         """
         return not self.has_cycles() and self.n_edges == self.n_vertices - 1
 
-    def _check_vertex(self, vertex):
+    def _check_vertex(self, vertex: int) -> None:
         r"""
         Checks that a given vertex is valid.
 
@@ -759,14 +786,21 @@ class UndirectedGraph(Graph):
         graph = UndirectedGraph(adjacency_matrix)
     """
 
-    def __init__(self, adjacency_matrix, copy=True, skip_checks=False):
+    def __init__(
+        self, adjacency_matrix: Any, copy: bool = True, skip_checks: bool = False
+    ) -> None:
         self._directed = False
         super(UndirectedGraph, self).__init__(
             adjacency_matrix, copy=copy, skip_checks=skip_checks
         )
 
     @classmethod
-    def init_from_edges(cls, edges, n_vertices, skip_checks=False):
+    def init_from_edges(
+        cls,
+        edges: NDArray[Any] | list[Any] | None,
+        n_vertices: int,
+        skip_checks: bool = False,
+    ) -> Any:
         r"""
         Initialize graph from edges array.
 
@@ -833,10 +867,10 @@ class UndirectedGraph(Graph):
         return cls(adjacency_matrix, copy=False, skip_checks=skip_checks)
 
     @property
-    def edges(self):
+    def edges(self) -> Any:
         return np.vstack(triu(self.adjacency_matrix).nonzero()).T
 
-    def neighbours(self, vertex, skip_checks=False):
+    def neighbours(self, vertex: int, skip_checks: bool = False) -> list[Any]:
         r"""
         Returns the neighbours of the selected vertex.
 
@@ -862,7 +896,7 @@ class UndirectedGraph(Graph):
             self._check_vertex(vertex)
         return list(self.adjacency_matrix[vertex, :].nonzero()[1])
 
-    def n_neighbours(self, vertex, skip_checks=False):
+    def n_neighbours(self, vertex: int, skip_checks: bool = False) -> int:
         r"""
         Returns the number of neighbours of the selected vertex.
 
@@ -885,7 +919,7 @@ class UndirectedGraph(Graph):
         """
         return len(self.neighbours(vertex, skip_checks=skip_checks))
 
-    def minimum_spanning_tree(self, root_vertex):
+    def minimum_spanning_tree(self, root_vertex: int) -> Tree:
         r"""
         Returns the minimum spanning tree of the graph using Kruskal's
         algorithm.
@@ -920,7 +954,7 @@ class UndirectedGraph(Graph):
         )
         return Tree(mst_adjacency, root_vertex, skip_checks=True)
 
-    def __str__(self):
+    def __str__(self) -> str:
         return describe(self, self._graph_fields("n_vertices"))
 
 
@@ -1017,17 +1051,19 @@ class DirectedGraph(Graph):
         graph = DirectedGraph(adjacency_matrix)
     """
 
-    def __init__(self, adjacency_matrix, copy=True, skip_checks=False):
+    def __init__(
+        self, adjacency_matrix: Any, copy: bool = True, skip_checks: bool = False
+    ) -> None:
         self._directed = True
         super(DirectedGraph, self).__init__(
             adjacency_matrix, copy=copy, skip_checks=skip_checks
         )
 
     @property
-    def edges(self):
+    def edges(self) -> Any:
         return np.vstack(self.adjacency_matrix.nonzero()).T
 
-    def children(self, vertex, skip_checks=False):
+    def children(self, vertex: int, skip_checks: bool = False) -> list[Any]:
         r"""
         Returns the children of the selected vertex.
 
@@ -1052,7 +1088,7 @@ class DirectedGraph(Graph):
             self._check_vertex(vertex)
         return list(self.adjacency_matrix[vertex, :].nonzero()[1])
 
-    def n_children(self, vertex, skip_checks=False):
+    def n_children(self, vertex: int, skip_checks: Any = False) -> int:
         r"""
         Returns the number of children of the selected vertex.
 
@@ -1075,7 +1111,7 @@ class DirectedGraph(Graph):
         """
         return len(self.children(vertex, skip_checks=skip_checks))
 
-    def parents(self, vertex, skip_checks=False):
+    def parents(self, vertex: int, skip_checks: bool = False) -> list[Any]:
         r"""
         Returns the parents of the selected vertex.
 
@@ -1100,7 +1136,7 @@ class DirectedGraph(Graph):
             self._check_vertex(vertex)
         return list(self.adjacency_matrix[:, vertex].nonzero()[0])
 
-    def n_parents(self, vertex, skip_checks=False):
+    def n_parents(self, vertex: int, skip_checks: bool = False) -> int:
         r"""
         Returns the number of parents of the selected vertex.
 
@@ -1123,7 +1159,7 @@ class DirectedGraph(Graph):
         """
         return len(self.parents(vertex, skip_checks=skip_checks))
 
-    def __str__(self):
+    def __str__(self) -> str:
         return describe(self, self._graph_fields("n_vertices"))
 
 
@@ -1203,7 +1239,13 @@ class Tree(DirectedGraph):
         tree = Tree(adjacency_matrix, root_vertex=0)
     """
 
-    def __init__(self, adjacency_matrix, root_vertex, copy=True, skip_checks=False):
+    def __init__(
+        self,
+        adjacency_matrix: Any,
+        root_vertex: int,
+        copy: bool = True,
+        skip_checks: bool = False,
+    ) -> None:
         super(Tree, self).__init__(adjacency_matrix, copy=copy, skip_checks=skip_checks)
 
         if not skip_checks:
@@ -1234,8 +1276,13 @@ class Tree(DirectedGraph):
 
     @classmethod
     def init_from_edges(  # type: ignore[override]  # constructors take what their class needs
-        cls, edges, n_vertices, root_vertex, copy=True, skip_checks=False
-    ):
+        cls,
+        edges: NDArray[Any],
+        n_vertices: int,
+        root_vertex: int,
+        copy: bool = True,
+        skip_checks: bool = False,
+    ) -> Any:
         r"""
         Construct a :map:`Tree` from edges array.
 
@@ -1289,7 +1336,7 @@ class Tree(DirectedGraph):
             skip_checks=skip_checks,
         )
 
-    def _get_predecessors_list(self):
+    def _get_predecessors_list(self) -> Any:
         r"""
         Returns the predecessors list of the tree, i.e. a `list` of length
         ``n_vertices`` that stores the parent for each vertex. The value of the
@@ -1310,7 +1357,7 @@ class Tree(DirectedGraph):
             predecessors_list[child] = parent
         return predecessors_list
 
-    def depth_of_vertex(self, vertex, skip_checks=False):
+    def depth_of_vertex(self, vertex: int, skip_checks: bool = False) -> int:
         r"""
         Returns the depth of the specified vertex.
 
@@ -1342,16 +1389,16 @@ class Tree(DirectedGraph):
         return depth
 
     @property
-    def maximum_depth(self):
+    def maximum_depth(self) -> int:
         r"""
         Returns the maximum depth of the tree.
 
         :type: `int`
         """
         all_depths = [self.depth_of_vertex(v) for v in range(self.n_vertices)]
-        return np.max(all_depths)
+        return int(np.max(all_depths))
 
-    def vertices_at_depth(self, depth):
+    def vertices_at_depth(self, depth: int) -> list[Any]:
         r"""
         Returns a list of vertices at the specified depth.
 
@@ -1371,7 +1418,7 @@ class Tree(DirectedGraph):
                 ver.append(v)
         return ver
 
-    def n_vertices_at_depth(self, depth):
+    def n_vertices_at_depth(self, depth: int) -> int:
         r"""
         Returns the number of vertices at the specified depth.
 
@@ -1391,7 +1438,7 @@ class Tree(DirectedGraph):
                 n_ver += 1
         return n_ver
 
-    def is_leaf(self, vertex, skip_checks=False):
+    def is_leaf(self, vertex: int, skip_checks: bool = False) -> bool:
         r"""
         Whether the vertex is a leaf.
 
@@ -1417,7 +1464,7 @@ class Tree(DirectedGraph):
         return len(self.children(vertex)) == 0
 
     @property
-    def leaves(self):
+    def leaves(self) -> list[Any]:
         r"""
         Returns a `list` with the all leaves of the tree.
 
@@ -1430,7 +1477,7 @@ class Tree(DirectedGraph):
         return leaves
 
     @property
-    def n_leaves(self):
+    def n_leaves(self) -> int:
         r"""
         Returns the number of leaves of the tree.
 
@@ -1438,7 +1485,7 @@ class Tree(DirectedGraph):
         """
         return len(self.leaves)
 
-    def parent(self, vertex, skip_checks=False):
+    def parent(self, vertex: int, skip_checks: bool = False) -> int:
         r"""
         Returns the parent of the selected vertex.
 
@@ -1463,7 +1510,7 @@ class Tree(DirectedGraph):
             self._check_vertex(vertex)
         return self.predecessors_list[vertex]
 
-    def __str__(self):
+    def __str__(self) -> str:
         return describe(
             self,
             {
@@ -1607,7 +1654,13 @@ class PointGraph(Graph, PointCloud):
                                       shape=(6, 6))
     """
 
-    def __init__(self, points, adjacency_matrix, copy=True, skip_checks=False):
+    def __init__(
+        self,
+        points: NDArray[Any],
+        adjacency_matrix: Any,
+        copy: bool = True,
+        skip_checks: bool = False,
+    ) -> None:
         if not skip_checks:
             # check the number of points
             _check_n_points(points, adjacency_matrix)
@@ -1615,7 +1668,13 @@ class PointGraph(Graph, PointCloud):
         PointCloud.__init__(self, points, copy=copy)
 
     @classmethod
-    def init_from_edges(cls, points, edges, copy=True, skip_checks=False):  # type: ignore[override]  # constructors take what their class needs
+    def init_from_edges(  # type: ignore[override]  # constructors take what their class needs
+        cls,
+        points: NDArray[Any],
+        edges: NDArray[Any] | list[Any] | None,
+        copy: bool = True,
+        skip_checks: bool = False,
+    ) -> Any:
         r"""
         Construct a PointGraph from edges array.
 
@@ -1710,8 +1769,12 @@ class PointGraph(Graph, PointCloud):
 
     @classmethod
     def init_2d_grid(
-        cls, shape, spacing=None, adjacency_matrix=None, skip_checks=False
-    ):
+        cls,
+        shape: tuple[int, ...],
+        spacing: int | tuple[int, ...] | None = None,
+        adjacency_matrix: Any = None,
+        skip_checks: bool = False,
+    ) -> Any:
         r"""
         Create a PointGraph that exists on a regular 2D grid. The first
         dimension is the number of rows in the grid and the second dimension
@@ -1764,8 +1827,12 @@ class PointGraph(Graph, PointCloud):
 
     @classmethod
     def init_from_depth_image(
-        cls, depth_image, spacing=None, adjacency_matrix=None, skip_checks=False
-    ):
+        cls,
+        depth_image: Image,
+        spacing: int | tuple[int, ...] | None = None,
+        adjacency_matrix: Any = None,
+        skip_checks: bool = False,
+    ) -> Self:
         r"""
         Return a 3D point graph from the given depth image. The depth image
         is assumed to represent height/depth values and the XY coordinates
@@ -1820,7 +1887,7 @@ class PointGraph(Graph, PointCloud):
             skip_checks=True,
         )
 
-    def tojson(self):
+    def tojson(self) -> dict[str, Any]:
         r"""
         Convert this PointGraph to a dictionary representation suitable for
         inclusion in the LJSON landmark format.
@@ -1836,40 +1903,40 @@ class PointGraph(Graph, PointCloud):
 
     def _view_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
         self,
-        figure_id=None,
-        new_figure=False,
-        image_view=True,
-        render_lines=True,
-        line_colour="r",
-        line_style="-",
-        line_width=1.0,
-        render_markers=True,
-        marker_style="o",
-        marker_size=5,
-        marker_face_colour="k",
-        marker_edge_colour="k",
-        marker_edge_width=1.0,
-        render_numbering=False,
-        numbers_horizontal_align="center",
-        numbers_vertical_align="bottom",
-        numbers_font_name="sans-serif",
-        numbers_font_size=10,
-        numbers_font_style="normal",
-        numbers_font_weight="normal",
-        numbers_font_colour="k",
-        render_axes=True,
-        axes_font_name="sans-serif",
-        axes_font_size=10,
-        axes_font_style="normal",
-        axes_font_weight="normal",
-        axes_x_limits=None,
-        axes_y_limits=None,
-        axes_x_ticks=None,
-        axes_y_ticks=None,
-        figure_size=(7, 7),
-        label=None,
-        **kwargs,
-    ):
+        figure_id: Any = None,
+        new_figure: Any = False,
+        image_view: Any = True,
+        render_lines: Any = True,
+        line_colour: Any = "r",
+        line_style: Any = "-",
+        line_width: Any = 1.0,
+        render_markers: Any = True,
+        marker_style: Any = "o",
+        marker_size: Any = 5,
+        marker_face_colour: Any = "k",
+        marker_edge_colour: Any = "k",
+        marker_edge_width: Any = 1.0,
+        render_numbering: Any = False,
+        numbers_horizontal_align: Any = "center",
+        numbers_vertical_align: Any = "bottom",
+        numbers_font_name: Any = "sans-serif",
+        numbers_font_size: Any = 10,
+        numbers_font_style: Any = "normal",
+        numbers_font_weight: Any = "normal",
+        numbers_font_colour: Any = "k",
+        render_axes: Any = True,
+        axes_font_name: Any = "sans-serif",
+        axes_font_size: Any = 10,
+        axes_font_style: Any = "normal",
+        axes_font_weight: Any = "normal",
+        axes_x_limits: Any = None,
+        axes_y_limits: Any = None,
+        axes_x_ticks: Any = None,
+        axes_y_ticks: Any = None,
+        figure_size: Any = (7, 7),
+        label: Any = None,
+        **kwargs: Any,
+    ) -> object:
         r"""
         Visualization of the PointGraph in 2D.
 
@@ -2035,68 +2102,68 @@ class PointGraph(Graph, PointCloud):
 
     def _view_landmarks_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
         self,
-        group=None,
-        with_labels=None,
-        without_labels=None,
-        figure_id=None,
-        new_figure=False,
-        image_view=True,
-        render_lines=True,
-        line_colour="k",
-        line_style="-",
-        line_width=2,
-        render_markers=True,
-        marker_style="s",
-        marker_size=7,
-        marker_face_colour="k",
-        marker_edge_colour="k",
-        marker_edge_width=1.0,
-        render_lines_lms=True,
-        line_colour_lms=None,
-        line_style_lms="-",
-        line_width_lms=1,
-        render_markers_lms=True,
-        marker_style_lms="o",
-        marker_size_lms=5,
-        marker_face_colour_lms=None,
-        marker_edge_colour_lms=None,
-        marker_edge_width_lms=1.0,
-        render_numbering=False,
-        numbers_horizontal_align="center",
-        numbers_vertical_align="bottom",
-        numbers_font_name="sans-serif",
-        numbers_font_size=10,
-        numbers_font_style="normal",
-        numbers_font_weight="normal",
-        numbers_font_colour="k",
-        render_legend=False,
-        legend_title="",
-        legend_font_name="sans-serif",
-        legend_font_style="normal",
-        legend_font_size=10,
-        legend_font_weight="normal",
-        legend_marker_scale=None,
-        legend_location=2,
-        legend_bbox_to_anchor=(1.05, 1.0),
-        legend_border_axes_pad=None,
-        legend_n_columns=1,
-        legend_horizontal_spacing=None,
-        legend_vertical_spacing=None,
-        legend_border=True,
-        legend_border_padding=None,
-        legend_shadow=False,
-        legend_rounded_corners=False,
-        render_axes=False,
-        axes_font_name="sans-serif",
-        axes_font_size=10,
-        axes_font_style="normal",
-        axes_font_weight="normal",
-        axes_x_limits=None,
-        axes_y_limits=None,
-        axes_x_ticks=None,
-        axes_y_ticks=None,
-        figure_size=(7, 7),
-    ):
+        group: Any = None,
+        with_labels: None | str | list[str] = None,
+        without_labels: None | str | list[str] = None,
+        figure_id: object | None = None,
+        new_figure: bool = False,
+        image_view: bool = True,
+        render_lines: bool = True,
+        line_colour: Any = "k",
+        line_style: str = "-",
+        line_width: float = 2,
+        render_markers: bool = True,
+        marker_style: Any = "s",
+        marker_size: int = 7,
+        marker_face_colour: Any = "k",
+        marker_edge_colour: Any = "k",
+        marker_edge_width: float = 1.0,
+        render_lines_lms: bool = True,
+        line_colour_lms: Any = None,
+        line_style_lms: str = "-",
+        line_width_lms: float = 1,
+        render_markers_lms: Any = True,
+        marker_style_lms: Any = "o",
+        marker_size_lms: Any = 5,
+        marker_face_colour_lms: Any = None,
+        marker_edge_colour_lms: Any = None,
+        marker_edge_width_lms: Any = 1.0,
+        render_numbering: bool = False,
+        numbers_horizontal_align: str = "center",
+        numbers_vertical_align: str = "bottom",
+        numbers_font_name: Any = "sans-serif",
+        numbers_font_size: int = 10,
+        numbers_font_style: str = "normal",
+        numbers_font_weight: Any = "normal",
+        numbers_font_colour: Any = "k",
+        render_legend: bool = False,
+        legend_title: str = "",
+        legend_font_name: Any = "sans-serif",
+        legend_font_style: str = "normal",
+        legend_font_size: int = 10,
+        legend_font_weight: Any = "normal",
+        legend_marker_scale: float | None = None,
+        legend_location: int = 2,
+        legend_bbox_to_anchor: tuple[float, float] = (1.05, 1.0),
+        legend_border_axes_pad: float | None = None,
+        legend_n_columns: int = 1,
+        legend_horizontal_spacing: float | None = None,
+        legend_vertical_spacing: float | None = None,
+        legend_border: bool = True,
+        legend_border_padding: float | None = None,
+        legend_shadow: bool = False,
+        legend_rounded_corners: bool = False,
+        render_axes: bool = False,
+        axes_font_name: Any = "sans-serif",
+        axes_font_size: int = 10,
+        axes_font_style: str = "normal",
+        axes_font_weight: Any = "normal",
+        axes_x_limits: float | tuple[float, float] | None = None,
+        axes_y_limits: tuple[float, float] | None = None,
+        axes_x_ticks: list[Any] | tuple[Any, ...] | None = None,
+        axes_y_ticks: list[Any] | tuple[Any, ...] | None = None,
+        figure_size: tuple[float, float] | None = (7, 7),
+    ) -> Any:
         """
         Visualize the landmarks. This method will appear on the `PointGraph` as
         ``view_landmarks``.
@@ -2411,22 +2478,22 @@ class PointGraph(Graph, PointCloud):
 
     def _view_3d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
         self,
-        figure_id=None,
-        new_figure=True,
-        render_lines=True,
-        line_colour="r",
-        line_width=2,
-        render_markers=True,
-        marker_style="sphere",
-        marker_size=None,
-        marker_colour="k",
-        marker_resolution=8,
-        step=None,
-        alpha=1.0,
-        render_numbering=False,
-        numbers_colour="k",
-        numbers_size=None,
-    ):
+        figure_id: object | None = None,
+        new_figure: bool = True,
+        render_lines: bool = True,
+        line_colour: Any = "r",
+        line_width: float = 2,
+        render_markers: bool = True,
+        marker_style: str = "sphere",
+        marker_size: float | None = None,
+        marker_colour: Any = "k",
+        marker_resolution: int = 8,
+        step: int | None = None,
+        alpha: float = 1.0,
+        render_numbering: bool = False,
+        numbers_colour: Any = "k",
+        numbers_size: float | None = None,
+    ) -> Any:
         r"""
         Visualization of the PointGraph in 3D.
 
@@ -2640,14 +2707,26 @@ class PointUndirectedGraph(PointGraph, UndirectedGraph):
         graph = PointUndirectedGraph(points, adjacency_matrix)
     """
 
-    def __init__(self, points, adjacency_matrix, copy=True, skip_checks=False):
+    def __init__(
+        self,
+        points: NDArray[Any],
+        adjacency_matrix: Any,
+        copy: bool = True,
+        skip_checks: bool = False,
+    ) -> None:
         self._directed = False
         super(PointUndirectedGraph, self).__init__(
             points, adjacency_matrix, copy=copy, skip_checks=skip_checks
         )
 
     @classmethod
-    def init_from_edges(cls, points, edges, copy=True, skip_checks=False):  # type: ignore[override]  # constructors take what their class needs
+    def init_from_edges(  # type: ignore[override]  # constructors take what their class needs
+        cls,
+        points: NDArray[Any],
+        edges: NDArray[Any] | list[Any] | None,
+        copy: bool = True,
+        skip_checks: bool = False,
+    ) -> Any:
         r"""
         Construct a :map:`PointUndirectedGraph` from edges array.
 
@@ -2719,7 +2798,9 @@ class PointUndirectedGraph(PointGraph, UndirectedGraph):
         )
         return cls(points, adjacency_matrix, copy=copy, skip_checks=skip_checks)
 
-    def resampled(self, anchors=None, spacing=None, alpha=0.5):
+    def resampled(
+        self, anchors: Any = None, spacing: Any = None, alpha: float = 0.5
+    ) -> PointUndirectedGraph:
         r"""
         A copy with the points moved along the curves that the edges make, so
         that they are evenly spaced between the anchors.
@@ -2756,7 +2837,7 @@ class PointUndirectedGraph(PointGraph, UndirectedGraph):
         )
         return new
 
-    def from_mask(self, mask):
+    def from_mask(self, mask: NDArray[Any]) -> PointUndirectedGraph:
         """
         A 1D boolean array with the same number of elements as the number of
         points in the `PointUndirectedGraph`. This is then broadcast across
@@ -2800,7 +2881,7 @@ class PointUndirectedGraph(PointGraph, UndirectedGraph):
                 points, adjacency_matrix, copy=True, skip_checks=False
             )
 
-    def minimum_spanning_tree(self, root_vertex):
+    def minimum_spanning_tree(self, root_vertex: int) -> PointTree:
         r"""
         Returns the minimum spanning tree of the graph using Kruskal's
         algorithm.
@@ -2838,7 +2919,7 @@ class PointUndirectedGraph(PointGraph, UndirectedGraph):
             self.points, mst_adjacency, root_vertex, copy=True, skip_checks=True
         )
 
-    def __str__(self):
+    def __str__(self) -> str:
         return describe(self, self._graph_fields("n_points", with_dims=True))
 
 
@@ -2948,13 +3029,19 @@ class PointDirectedGraph(PointGraph, DirectedGraph):
         graph = PointDirectedGraph(points, adjacency_matrix)
     """
 
-    def __init__(self, points, adjacency_matrix, copy=True, skip_checks=False):
+    def __init__(
+        self,
+        points: NDArray[Any],
+        adjacency_matrix: Any,
+        copy: bool = True,
+        skip_checks: bool = False,
+    ) -> None:
         self._directed = True
         super(PointDirectedGraph, self).__init__(
             points, adjacency_matrix, copy=copy, skip_checks=skip_checks
         )
 
-    def relative_location_edge(self, parent, child):
+    def relative_location_edge(self, parent: int, child: int) -> NDArray[Any]:
         r"""
         Returns the relative location between the provided vertices. That is
         if vertex j is the parent and vertex i is its child and vector l
@@ -2990,7 +3077,7 @@ class PointDirectedGraph(PointGraph, DirectedGraph):
             )
         return self.points[child, ...] - self.points[parent, ...]
 
-    def relative_locations(self):
+    def relative_locations(self) -> NDArray[Any]:
         r"""
         Returns the relative location between the vertices of each edge. If
         vertex j is the parent and vertex i is its child and vector l denotes
@@ -3010,7 +3097,7 @@ class PointDirectedGraph(PointGraph, DirectedGraph):
         children = list(self.adjacency_matrix.nonzero()[1])
         return self.points[children] - self.points[parents]
 
-    def from_mask(self, mask):
+    def from_mask(self, mask: NDArray[Any]) -> PointDirectedGraph:
         """
         A 1D boolean array with the same number of elements as the number of
         points in the `PointDirectedGraph`. This is then broadcast across the
@@ -3052,7 +3139,7 @@ class PointDirectedGraph(PointGraph, DirectedGraph):
                 points, adjacency_matrix, copy=True, skip_checks=False
             )
 
-    def __str__(self):
+    def __str__(self) -> str:
         return describe(self, self._graph_fields("n_points", with_dims=True))
 
 
@@ -3142,8 +3229,13 @@ class PointTree(PointDirectedGraph, Tree):
     """
 
     def __init__(
-        self, points, adjacency_matrix, root_vertex, copy=True, skip_checks=False
-    ):
+        self,
+        points: NDArray[Any],
+        adjacency_matrix: Any,
+        root_vertex: int,
+        copy: bool = True,
+        skip_checks: bool = False,
+    ) -> None:
         super(PointTree, self).__init__(
             points, adjacency_matrix, copy=copy, skip_checks=skip_checks
         )
@@ -3152,7 +3244,14 @@ class PointTree(PointDirectedGraph, Tree):
         )
 
     @classmethod
-    def init_from_edges(cls, points, edges, root_vertex, copy=True, skip_checks=False):  # type: ignore[override]  # constructors take what their class needs
+    def init_from_edges(  # type: ignore[override]  # constructors take what their class needs
+        cls,
+        points: NDArray[Any],
+        edges: NDArray[Any],
+        root_vertex: int,
+        copy: bool = True,
+        skip_checks: bool = False,
+    ) -> Any:
         r"""
         Construct a :map:`PointTree` from edges array.
 
@@ -3204,12 +3303,12 @@ class PointTree(PointDirectedGraph, Tree):
     @classmethod
     def init_2d_grid(  # type: ignore[override]  # constructors take what their class needs
         cls,
-        shape,
-        spacing=None,
-        adjacency_matrix=None,
-        root_vertex=None,
-        skip_checks=False,
-    ):
+        shape: tuple[int, ...],
+        spacing: int | tuple[int, ...] | None = None,
+        adjacency_matrix: Any = None,
+        root_vertex: int | None = None,
+        skip_checks: bool = False,
+    ) -> PointTree:
         r"""
         Create a pointtree that exists on a regular 2D grid. The first
         dimension is the number of rows in the grid and the second dimension
@@ -3274,12 +3373,12 @@ class PointTree(PointDirectedGraph, Tree):
     @classmethod
     def init_from_depth_image(  # type: ignore[override]  # constructors take what their class needs
         cls,
-        depth_image,
-        spacing=None,
-        adjacency_matrix=None,
-        root_vertex=None,
-        skip_checks=False,
-    ):
+        depth_image: Image,
+        spacing: int | tuple[int, ...] | None = None,
+        adjacency_matrix: Any = None,
+        root_vertex: int | None = None,
+        skip_checks: bool = False,
+    ) -> PointTree:
         r"""
         Return a 3D point cloud from the given depth image. The depth image
         is assumed to represent height/depth values and the XY coordinates
@@ -3341,8 +3440,8 @@ class PointTree(PointDirectedGraph, Tree):
             # because it has a low average degree and is a connected graph.
             from .mesh.base import TriMesh
 
-            tmesh = TriMesh.init_2d_grid(depth_image.shape, spacing=spacing)
-            tmesh = tmesh.as_pointgraph(copy=False, skip_checks=True)
+            mesh = TriMesh.init_2d_grid(depth_image.shape, spacing=spacing)
+            tmesh = mesh.as_pointgraph(copy=False, skip_checks=True)
             # Performing masking before spanning tree to ensure that the
             # spanning tree is valid
             if isinstance(depth_image, MaskedImage):
@@ -3369,7 +3468,7 @@ class PointTree(PointDirectedGraph, Tree):
             skip_checks=True,
         )
 
-    def from_mask(self, mask):
+    def from_mask(self, mask: NDArray[Any]) -> PointTree:
         """
         A 1D boolean array with the same number of elements as the number of
         points in the `PointTree`. This is then broadcast across the dimensions
@@ -3433,7 +3532,7 @@ class PointTree(PointDirectedGraph, Tree):
                 skip_checks=False,
             )
 
-    def __str__(self):
+    def __str__(self) -> str:
         return describe(
             self,
             {
@@ -3445,7 +3544,7 @@ class PointTree(PointDirectedGraph, Tree):
         )
 
 
-def _is_symmetric(array):
+def _is_symmetric(array: Any) -> bool:
     r"""
     Check if an array is symmetric.
 
@@ -3465,7 +3564,7 @@ def _is_symmetric(array):
         return np.count_nonzero(array != array.T) == 0
 
 
-def _check_n_points(points, adjacency_matrix):
+def _check_n_points(points: NDArray[Any], adjacency_matrix: NDArray[Any]) -> None:
     r"""
     Checks whether the ``points`` array and the ``adjacency_matrix`` have the
     same number of points.
@@ -3491,7 +3590,7 @@ def _check_n_points(points, adjacency_matrix):
         )
 
 
-def _has_cycles(adjacency_list, directed):
+def _has_cycles(adjacency_list: Any, directed: bool) -> bool:
     r"""
     Function that checks if the provided directed graph has cycles using a Depth
     First Search (DFS).
@@ -3509,7 +3608,13 @@ def _has_cycles(adjacency_list, directed):
         Whether the graph has cycles.
     """
 
-    def dfs(node, entered, exited, tree_edges, back_edges):
+    def dfs(
+        node: int,
+        entered: set[int],
+        exited: set[int],
+        tree_edges: dict[int, int],
+        back_edges: dict[int, set[int]],
+    ) -> tuple[dict[int, int], dict[int, set[int]]]:
         if node not in entered:
             entered.add(node)
             for y in adjacency_list[node]:
@@ -3533,7 +3638,9 @@ def _has_cycles(adjacency_list, directed):
         return False
 
 
-def _mask_adjacency_matrix_and_points(mask, adjacency_matrix, points):
+def _mask_adjacency_matrix_and_points(
+    mask: NDArray[Any], adjacency_matrix: NDArray[Any], points: NDArray[Any]
+) -> tuple[NDArray[Any], NDArray[Any]]:
     r"""
     Function that masks a provided adjacency matrix and points array.
 
@@ -3563,7 +3670,7 @@ def _mask_adjacency_matrix_and_points(mask, adjacency_matrix, points):
     return adjacency_matrix, points
 
 
-def _isolated_vertices(adjacency_matrix):
+def _isolated_vertices(adjacency_matrix: Any) -> Any:
     all_vertices = set(range(adjacency_matrix.shape[0]))
     # find the set difference between {0, 1, ..., n_vertices} and the set
     # of rows (columns) that have at least one non-zero element.
@@ -3572,7 +3679,9 @@ def _isolated_vertices(adjacency_matrix):
     return list(rows.intersection(cols))
 
 
-def _convert_edges_to_adjacency_matrix(edges, n_vertices):
+def _convert_edges_to_adjacency_matrix(
+    edges: NDArray[Any] | list[Any] | None, n_vertices: int
+) -> Any:
     r"""
     Converts an edges array to an adjacency matrix.
 
@@ -3605,7 +3714,9 @@ def _convert_edges_to_adjacency_matrix(edges, n_vertices):
         )
 
 
-def _convert_edges_to_symmetric_adjacency_matrix(edges, n_vertices):
+def _convert_edges_to_symmetric_adjacency_matrix(
+    edges: NDArray[Any] | list[Any] | None, n_vertices: int
+) -> Any:
     r"""
     Converts an edges array to an adjacency matrix.
 

@@ -1,7 +1,11 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from menpo.shape import PointCloud
 
 
-def mean_pointcloud(pointclouds):
+def mean_pointcloud(pointclouds: list[PointCloud]) -> PointCloud:
     r"""
     Compute the mean of a `list` of :map:`PointCloud` or subclass objects.
     The list is assumed to be homogeneous i.e all elements of the list are
