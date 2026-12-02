@@ -78,3 +78,12 @@ def test_flags_decide_what_the_importers_and_labellers_give() -> None:
     matrix = as_matrix([face, face])
     assert matrix.shape == (2, 136)
     assert as_matrix([face], return_template=True)[1] is not None
+
+
+def test_a_transform_gives_back_what_it_is_given() -> None:
+    from menpo.transform import Translation
+
+    shift = Translation([1.0, 2.0])
+    cloud = PointCloud(np.zeros((3, 2)))
+    assert_type(shift.apply(cloud), PointCloud)
+    assert shift.apply(np.zeros((3, 2))).shape == (3, 2)

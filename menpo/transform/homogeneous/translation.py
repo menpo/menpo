@@ -9,7 +9,7 @@ from .base import HomogFamilyAlignment
 from .similarity import Similarity
 
 if TYPE_CHECKING:
-    from numpy.typing import NDArray
+    from numpy.typing import ArrayLike, NDArray
 
     from menpo.shape.pointcloud import PointCloud
 
@@ -26,10 +26,10 @@ class Translation(DiscreteAffine, Similarity):
         If ``True`` avoid sanity checks on ``h_matrix`` for performance.
     """
 
-    def __init__(self, translation: NDArray[Any], skip_checks: bool = False) -> None:
-        translation = np.asarray(translation)
-        h_matrix = np.eye(translation.shape[0] + 1)
-        h_matrix[:-1, -1] = translation
+    def __init__(self, translation: ArrayLike, skip_checks: bool = False) -> None:
+        shift = np.asarray(translation)
+        h_matrix = np.eye(shift.shape[0] + 1)
+        h_matrix[:-1, -1] = shift
         Similarity.__init__(self, h_matrix, copy=False, skip_checks=skip_checks)
 
     @classmethod

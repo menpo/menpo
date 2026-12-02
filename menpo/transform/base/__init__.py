@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any, Self
+from typing import Any, Self, TypeVar, overload
 from typing import TYPE_CHECKING
 
 import warnings
@@ -148,6 +148,14 @@ class Transform(Copyable):
         except AttributeError:
             raise ValueError("apply_inplace can only be used on Transformable objects.")
 
+    @overload
+    def apply(
+        self, x: NDArray[Any], batch_size: int | None = None, **kwargs: Any
+    ) -> NDArray[Any]: ...
+    @overload
+    def apply(
+        self, x: TransformableT, batch_size: int | None = None, **kwargs: Any
+    ) -> TransformableT: ...
     def apply(
         self,
         x: Transformable | NDArray[Any],
@@ -254,6 +262,9 @@ class Transform(Copyable):
             The resulting transform chain.
         """
         return TransformChain([transform, self])
+
+
+TransformableT = TypeVar("TransformableT", bound="Transformable")
 
 
 class Transformable(Copyable):

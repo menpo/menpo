@@ -137,7 +137,7 @@ class BooleanImage(Image):
     @classmethod
     def init_blank(
         cls,
-        shape: tuple[Any, ...] | list[Any],
+        shape: tuple[int, ...] | list[int] | NDArray[Any],
         fill: bool = True,  # type: ignore[override]  # differs from the base class on purpose
         round: str = "ceil",  # type: ignore[override]  # differs from the base class on purpose
         **kwargs: Any,
