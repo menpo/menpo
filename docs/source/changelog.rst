@@ -108,6 +108,15 @@ the commit is in ``.git-blame-ignore-revs``) and there is a ``CONTRIBUTING.md``
 ``mypy`` in CI looks inside functions without annotations (`#910`_), and ``menpo._typing``
 holds the names annotations share.
 
+**Type annotations** (`#911`_). Every function of Menpo is annotated and ``mypy`` fails on one that
+is not. ``copy()`` and ``from_vector()`` return ``Self`` (a ``PointCloud`` copies to a ``PointCloud``),
+``LazyList`` is generic, the feature decorators keep the type of what they are given (an ``Image`` in, an
+``Image`` out; an array in, an array out), and ``PointCloud`` takes anything array-like. Many parameters are
+still ``Any`` where the docstrings did not say more, and the methods with ``return_transform`` return ``Any``
+(an image, or an image and a transform): both are to be narrowed. Along the way:
+``Landmarkable.n_dims`` is a property in the base class too, ``LandmarkManager.n_dims`` is ``None`` with no
+groups, and ``Affine.from_vector`` with a wrong number of parameters raises its ``ValueError`` (`#912`_).
+
 Github Pull Requests
 ....................
 - `#886`_ Changelog: add the missing 0.12.1 entry and require an entry for every release (@patricksnape)
@@ -132,6 +141,8 @@ Github Pull Requests
 - `#908`_ Require Python 3.11 or newer (@patricksnape)
 - `#909`_ Fix check_param on Python 3.10+ and render_grid=False (@patricksnape)
 - `#910`_ mypy: check inside unannotated functions, and fix what it finds (@patricksnape)
+- `#911`_ Annotate Menpo: every function has type annotations (@patricksnape)
+- `#912`_ Fix three argument slips the type checker found (@patricksnape)
 
 .. _#886: https://github.com/menpo/menpo/pull/886
 .. _#887: https://github.com/menpo/menpo/pull/887
@@ -155,6 +166,8 @@ Github Pull Requests
 .. _#908: https://github.com/menpo/menpo/pull/908
 .. _#909: https://github.com/menpo/menpo/pull/909
 .. _#910: https://github.com/menpo/menpo/pull/910
+.. _#911: https://github.com/menpo/menpo/pull/911
+.. _#912: https://github.com/menpo/menpo/pull/912
 
 0.12.1 (2026/11/19)
 -------------------
