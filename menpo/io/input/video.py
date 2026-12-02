@@ -1,8 +1,11 @@
+from __future__ import annotations
+
 import os
 import re
 import subprocess as sp
 import warnings
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
@@ -12,11 +15,19 @@ from menpo.image.base import normalize_pixels_range
 
 from ..utils import _call_subprocess
 
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
+
 _FFMPEG_CMD = lambda: str(Path(os.environ.get("MENPO_FFMPEG_CMD", "ffmpeg")))
 _FFPROBE_CMD = lambda: str(Path(os.environ.get("MENPO_FFPROBE_CMD", "ffprobe")))
 
 
-def ffmpeg_importer(filepath, normalize=True, exact_frame_count=True, **kwargs):
+def ffmpeg_importer(
+    filepath: Path,
+    normalize: bool = True,
+    exact_frame_count: bool = True,
+    **kwargs: Any,
+) -> LazyList:
     r"""
     Imports videos by streaming frames from a pipe using FFMPEG. Returns a
     :map:`LazyList` that gives lazy access to the video on a per-frame basis.
@@ -61,7 +72,7 @@ def ffmpeg_importer(filepath, normalize=True, exact_frame_count=True, **kwargs):
     return ll
 
 
-def ffmpeg_types():
+def ffmpeg_types() -> dict[str, Any]:
     r"""The supported FFMPEG types.
 
     Returns
@@ -90,11 +101,13 @@ class FFMpegVideoReader(object):
         (reading from ffmpeg's output returns inexact frame count)
     """
 
-    def __init__(self, filepath, normalize=False, exact_frame_count=True):
+    def __init__(
+        self, filepath: Path, normalize: bool = False, exact_frame_count: bool = True
+    ) -> None:
         self.filepath = filepath
         self.normalize = normalize
         self.exact_frame_count = exact_frame_count
-        self._pipe = None
+        self._pipe: sp.Popen[bytes] | None = None
         if self.exact_frame_count:
             try:
                 infos = video_infos_ffprobe(self.filepath)
@@ -117,7 +130,7 @@ class FFMpegVideoReader(object):
         # the index is updated in _open_pipe, _read_one_frame and _trash_frames
         self.index = -1
 
-    def _shutdown_pipe(self):
+    def _shutdown_pipe(self) -> None:
         if self._pipe is not None:
             if self._pipe.stdout:
                 self._pipe.stdout.close()
@@ -127,16 +140,16 @@ class FFMpegVideoReader(object):
                 self._pipe.stdin.close()
         self._pipe = None
 
-    def __del__(self):
+    def __del__(self) -> None:
         r"""
         Close the pipe if open.
         """
         self._shutdown_pipe()
 
-    def __len__(self):
+    def __len__(self) -> int:
         return self.n_frames
 
-    def _open_pipe(self, frame=None):
+    def _open_pipe(self, frame: int | None = None) -> None:
         r"""
         Open a pipe at the time just before the specified frame
 
@@ -192,7 +205,7 @@ class FFMpegVideoReader(object):
         # We have not yet read the specified frame
         self.index = frame - 1
 
-    def __iter__(self):
+    def __iter__(self) -> Any:
         r"""
         Iterate through all frames of the video in order
 
@@ -202,7 +215,7 @@ class FFMpegVideoReader(object):
         for index in range(self.n_frames):
             yield self[index]
 
-    def __getitem__(self, index):
+    def __getitem__(self, index: Any) -> Any:
         r"""
         Get a specific frame from the video
         """
@@ -217,7 +230,7 @@ class FFMpegVideoReader(object):
 
         return self._read_one_frame()
 
-    def _stdout(self):
+    def _stdout(self) -> Any:
         r"""
         The output of the opened pipe.
         """
@@ -225,7 +238,7 @@ class FFMpegVideoReader(object):
             raise ValueError("The video is not open.")
         return self._pipe.stdout
 
-    def _trash_frames(self, n_frames):
+    def _trash_frames(self, n_frames: Any) -> None:
         r"""
         Reads and trashes the data corresponding to ``n_frames``
         """
@@ -234,7 +247,7 @@ class FFMpegVideoReader(object):
         stdout.flush()
         self.index += n_frames
 
-    def _read_one_frame(self):
+    def _read_one_frame(self) -> NDArray[Any]:
         r"""
         Reads one frame from the opened ``self._pipe`` and converts it to
         a numpy array
@@ -257,7 +270,7 @@ class FFMpegVideoReader(object):
         return frame
 
 
-def video_infos_ffmpeg(filepath):
+def video_infos_ffmpeg(filepath: Path) -> dict[str, Any]:
     r"""
     Parses the information from a video using ffmpeg.
     Uses subprocess to get the information through a pipe.
@@ -335,7 +348,7 @@ def video_infos_ffmpeg(filepath):
     return infos
 
 
-def video_infos_ffprobe(filepath):
+def video_infos_ffprobe(filepath: Path) -> dict[str, Any]:
     """
     Parses the information from a video using ffprobe
     Uses subprocess to get the information through a pipe

@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from .input import (
     import_image,
     import_images,

@@ -66,8 +66,8 @@ check_untyped_defs = true
 warn_unused_ignores = true
 
 [[tool.mypy.overrides]]
-# modules that are fully annotated: a new function without annotations fails the check
-module = ["menpo.base", "menpo._typing", "menpo.feature.*", "menpo.image.*", "menpo.landmark.*", "menpo.math.*", "menpo.model.*", "menpo.shape.*", "menpo.transform.*"]
+# the library is fully annotated: a new function without annotations fails the check
+module = ["menpo", "menpo.*"]
 disallow_untyped_defs = true
 disallow_incomplete_defs = true
 
@@ -75,6 +75,12 @@ disallow_incomplete_defs = true
 # tests poke at internals and swap methods out on purpose
 module = ["menpo.*.test.*", "menpo.test.*"]
 check_untyped_defs = false
+disallow_untyped_defs = false
+disallow_incomplete_defs = false
+
+[[tool.mypy.overrides]]
+# vendored from scikit-image
+module = ["menpo.external.*"]
 disallow_untyped_defs = false
 disallow_incomplete_defs = false
 

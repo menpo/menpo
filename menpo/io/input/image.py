@@ -1,5 +1,8 @@
+from __future__ import annotations
+
 from functools import partial
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
@@ -8,7 +11,7 @@ from menpo.image import BooleanImage, Image, MaskedImage
 from menpo.image.base import channels_to_front, normalize_pixels_range
 
 
-def _pil_to_numpy(pil_image, normalize, convert=None):
+def _pil_to_numpy(pil_image: Any, normalize: Any, convert: Any = None) -> Any:
     p = pil_image.convert(convert) if convert else pil_image
     p = np.asarray(p)
     if normalize:
@@ -17,7 +20,9 @@ def _pil_to_numpy(pil_image, normalize, convert=None):
         return p
 
 
-def pillow_importer(filepath, asset=None, normalize=True, **kwargs):
+def pillow_importer(
+    filepath: Path | str, asset: Any = None, normalize: bool = True, **kwargs: Any
+) -> Image:
     r"""
     Imports an image using PIL/pillow.
 
@@ -89,7 +94,7 @@ def pillow_importer(filepath, asset=None, normalize=True, **kwargs):
     return image
 
 
-def abs_importer(filepath, asset=None, **kwargs):
+def abs_importer(filepath: Path, asset: Any = None, **kwargs: Any) -> Image:
     r"""
     Allows importing the ABS file format from the FRGC dataset.
 
@@ -137,7 +142,7 @@ def abs_importer(filepath, asset=None, **kwargs):
     )
 
 
-def flo_importer(filepath, asset=None, **kwargs):
+def flo_importer(filepath: Path, asset: Any = None, **kwargs: Any) -> Image:
     r"""
     Allows importing the Middlebury FLO file format.
 
@@ -173,7 +178,9 @@ def flo_importer(filepath, asset=None, **kwargs):
     return Image(uv, copy=False)
 
 
-def imageio_importer(filepath, asset=None, normalize=True, **kwargs):
+def imageio_importer(
+    filepath: Path, asset: Any = None, normalize: bool = True, **kwargs: Any
+) -> Image:
     r"""
     Imports images using the imageio library - which is actually fairly similar
     to our importing logic - but contains the necessary plugins to import lots
@@ -220,7 +227,9 @@ def imageio_importer(filepath, asset=None, normalize=True, **kwargs):
         return Image(pixels, copy=False)
 
 
-def imageio_gif_importer(filepath, asset=None, normalize=True, **kwargs):
+def imageio_gif_importer(
+    filepath: Path, asset: Any = None, normalize: bool = True, **kwargs: Any
+) -> LazyList:
     r"""
     Imports GIF images using freeimagemulti plugin from the imageio library.
     Returns a :map:`LazyList` that gives lazy access to the GIF on a per-frame
@@ -249,7 +258,7 @@ def imageio_gif_importer(filepath, asset=None, normalize=True, **kwargs):
 
     reader = imageio.get_reader(str(filepath), format="gif", mode="I")
 
-    def imageio_to_menpo(imio_reader, index):
+    def imageio_to_menpo(imio_reader: Any, index: int) -> Image:
         pixels = imio_reader.get_data(index)
         pixels = channels_to_front(pixels)
 

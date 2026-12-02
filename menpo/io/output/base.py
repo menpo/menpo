@@ -1,17 +1,29 @@
+from __future__ import annotations
+
 import gzip
 import warnings
+from collections.abc import Callable
 from functools import partial
 from pathlib import Path
+from typing import TYPE_CHECKING, Any, Literal, overload
 
 from ..exceptions import OverwriteError
 from ..utils import _norm_path, _normalize_extension, _possible_extensions_from_filepath
 from .extensions import image_types, landmark_types, pickle_types, video_types
 
+if TYPE_CHECKING:
+    from menpo.image.base import Image
+
 # an open file handle that uses a small fast level of compression
 gzip_open = partial(gzip.open, compresslevel=3)
 
 
-def export_landmark_file(landmarks_object, fp, extension=None, overwrite=False):
+def export_landmark_file(
+    landmarks_object: Any,
+    fp: Any,
+    extension: str | None = None,
+    overwrite: bool = False,
+) -> None:
     r"""
     Exports a given shape. The ``fp`` argument can be either or a `str` or
     any Python type that acts like a file. If a file is provided, the
@@ -73,7 +85,9 @@ def export_landmark_file(landmarks_object, fp, extension=None, overwrite=False):
     _export(landmarks_object, fp, landmark_types, extension, overwrite)
 
 
-def export_image(image, fp, extension=None, overwrite=False):
+def export_image(
+    image: Image, fp: Any, extension: str | None = None, overwrite: bool = False
+) -> None:
     r"""
     Exports a given image. The ``fp`` argument can be either
     a `Path` or any Python type that acts like a file. If a file is provided,
@@ -113,7 +127,9 @@ def export_image(image, fp, extension=None, overwrite=False):
     _export(image, fp, image_types, extension, overwrite)
 
 
-def export_video(images, file_path, overwrite=False, fps=30, **kwargs):
+def export_video(
+    images: Any, file_path: Any, overwrite: bool = False, fps: int = 30, **kwargs: Any
+) -> None:
     r"""
     Exports a given list of images as a video. Ensure that all the images
     have the same shape, otherwise you might get unexpected results from
@@ -161,7 +177,9 @@ def export_video(images, file_path, overwrite=False, fps=30, **kwargs):
     )
 
 
-def export_pickle(obj, fp, overwrite=False, protocol=2):
+def export_pickle(
+    obj: Any, fp: Any, overwrite: bool = False, protocol: int = 2
+) -> None:
     r"""
     Exports a given collection of Python objects with Pickle.
 
@@ -230,7 +248,9 @@ def export_pickle(obj, fp, overwrite=False, protocol=2):
         )
 
 
-def _extension_to_export_function(extension, extensions_map):
+def _extension_to_export_function(
+    extension: str | None, extensions_map: Any
+) -> Callable[..., Any]:
     r"""
     Simple function that wraps the extensions map indexing and raises
     a user friendly ``ValueError``
@@ -263,7 +283,7 @@ def _extension_to_export_function(extension, extensions_map):
         )
 
 
-def _validate_filepath(fp, overwrite):
+def _validate_filepath(fp: Path, overwrite: bool) -> Path:
     r"""
     Normalize a given file path and ensure that ``overwrite == True`` if the
     file path exists. Normalisation involves things like making the given
@@ -298,7 +318,9 @@ def _validate_filepath(fp, overwrite):
     return path_filepath
 
 
-def _parse_and_validate_extension(filepath, extension, extensions_map):
+def _parse_and_validate_extension(
+    filepath: Path, extension: str | None, extensions_map: Any
+) -> str:
     r"""
     If an extension is given, validate that the given file path matches
     the given extension.
@@ -355,7 +377,7 @@ def _parse_and_validate_extension(filepath, extension, extensions_map):
     return known_extension
 
 
-def _enforce_only_paths_supported(file_path, exporter_name):
+def _enforce_only_paths_supported(file_path: Any, exporter_name: str) -> str | Path:
     r"""
     If a given exporter only supports paths rather than open file handles
     or buffers then this function can be used to enforce that. If a file
@@ -392,9 +414,33 @@ def _enforce_only_paths_supported(file_path, exporter_name):
         raise ValueError("Cannot write to unnamed file handles or buffers.")
 
 
+@overload
 def _validate_and_get_export_func(
-    file_path, extensions_map, extension, overwrite, return_extension=False
-):
+    file_path: Path,
+    extensions_map: Any,
+    extension: str | None,
+    overwrite: bool,
+    return_extension: Literal[False] = False,
+) -> Callable[..., Any]: ...
+
+
+@overload
+def _validate_and_get_export_func(
+    file_path: Path,
+    extensions_map: Any,
+    extension: str | None,
+    overwrite: bool,
+    return_extension: Literal[True],
+) -> tuple[Callable[..., Any], str]: ...
+
+
+def _validate_and_get_export_func(
+    file_path: Path,
+    extensions_map: Any,
+    extension: str | None,
+    overwrite: bool,
+    return_extension: bool = False,
+) -> Callable[..., Any] | tuple[Callable[..., Any], str]:
     r"""
     Given a ``file_path``, ensure that the options chosen are valid with respect
     to overwriting and any provided extensions. If this validation is
@@ -437,8 +483,13 @@ def _validate_and_get_export_func(
 
 
 def _export_paths_only(
-    obj, file_path, extensions_map, extension, overwrite, exporter_kwargs=None
-):
+    obj: object,
+    file_path: Path,
+    extensions_map: Any,
+    extension: str | None,
+    overwrite: bool,
+    exporter_kwargs: dict[str, Any] | None = None,
+) -> None:
     r"""
     A shared export function handling paths only. This handles the logic
     of ensuring that the given ``file_path`` is a ``pathlib.Path``. All exporter
@@ -468,7 +519,14 @@ def _export_paths_only(
     export_function(obj, file_path, **exporter_kwargs)
 
 
-def _export(obj, fp, extensions_map, extension, overwrite, exporter_kwargs=None):
+def _export(
+    obj: object,
+    fp: Any,
+    extensions_map: Any,
+    extension: str | None,
+    overwrite: bool,
+    exporter_kwargs: dict[str, Any] | None = None,
+) -> None:
     r"""
     The shared export function. This handles the shared logic of ensuring
     that the given ``fp`` is either a ``pathlib.Path`` or a file like

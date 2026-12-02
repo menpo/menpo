@@ -1,5 +1,7 @@
-from collections.abc import Iterable
-from typing import Any
+from __future__ import annotations
+
+from collections.abc import Iterable, Sequence
+from typing import TYPE_CHECKING, Any, NoReturn
 
 import numpy as np
 
@@ -12,7 +14,7 @@ class Menpo3dMissingError(MenpoMissingDependencyError):
     visualisation method, but 'menpo3d' is not installed.
     """
 
-    def __init__(self, actual_missing_import_name):
+    def __init__(self, actual_missing_import_name: Any) -> None:
         super(Menpo3dMissingError, self).__init__(actual_missing_import_name)
         self.message += (
             "\nThis import is required in order to use the 'menpo3d' package"
@@ -49,7 +51,7 @@ class Renderer(object):
         be rendered on.
     """
 
-    def __init__(self, figure_id, new_figure):
+    def __init__(self, figure_id: Any, new_figure: bool) -> None:
         if figure_id is not None and new_figure:
             raise ValueError(
                 "Conflicting arguments. figure_id cannot be "
@@ -77,7 +79,7 @@ class Renderer(object):
         """
         pass
 
-    def get_figure(self):
+    def get_figure(self) -> Any:
         r"""
         Abstract method for getting the correct figure to render on. Should
         also set the correct `figure_id` for the figure.
@@ -101,13 +103,13 @@ class Renderer(object):
         """
         pass
 
-    def clear_figure(self):
+    def clear_figure(self) -> None:
         r"""
         Abstract method for clearing the current figure.
         """
         pass
 
-    def force_draw(self):
+    def force_draw(self) -> None:
         r"""
         Abstract method for forcing the current figure to render.
         """
@@ -132,19 +134,19 @@ class viewwrapper(object):
     view method for the dimensionality of the given object.
     """
 
-    def __init__(self, wrapped_func):
+    def __init__(self, wrapped_func: Any) -> None:
         fname = wrapped_func.__name__
         self._2d_fname = "_{}_2d".format(fname)
         self._3d_fname = "_{}_3d".format(fname)
 
-    def __get__(self, instance, instancetype):
+    def __get__(self, instance: Any, instancetype: Any) -> Any:
         if instance.n_dims == 2:
             return getattr(instance, self._2d_fname)
         elif instance.n_dims == 3:
             return getattr(instance, self._3d_fname)
         else:
 
-            def raise_not_supported(*args, **kwargs):
+            def raise_not_supported(*args: Any, **kwargs: Any) -> NoReturn:
                 r"""
                 Viewing of objects with greater than 3 dimensions is not
                 currently possible.
@@ -165,7 +167,7 @@ class Viewable(object):
     """
 
     @viewwrapper
-    def view(self):
+    def view(self) -> None:
         r"""
         Abstract method for viewing. See the :map:`viewwrapper` documentation
         for an explanation of how the `view` method works.
@@ -186,7 +188,7 @@ class LandmarkableViewable(object):
     """
 
     @viewwrapper
-    def view_landmarks(self, **kwargs):
+    def view_landmarks(self, **kwargs: Any) -> None:
         pass
 
     def _view_landmarks_2d(self, *args: Any, **kwargs: Any) -> Any:
@@ -206,6 +208,11 @@ from menpo.visualize.viewmatplotlib import (
     MatplotlibMultiImageViewer2d,
     MatplotlibPointGraphViewer2d,
 )
+
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
+
+    from menpo.shape.pointcloud import PointCloud
 
 # Default importer types
 PointGraphViewer2d = MatplotlibPointGraphViewer2d
@@ -247,8 +254,14 @@ class ImageViewer(object):
     """
 
     def __init__(
-        self, figure_id, new_figure, dimensions, pixels, channels=None, mask=None
-    ):
+        self,
+        figure_id: object,
+        new_figure: bool,
+        dimensions: Any,
+        pixels: NDArray[Any],
+        channels: Any = None,
+        mask: NDArray[Any] | None = None,
+    ) -> None:
         if len(pixels.shape) == 3 and pixels.shape[0] == 3:
             # then probably an RGB image, so ensure the clipped pixels.
             from menpo.image import Image
@@ -266,13 +279,15 @@ class ImageViewer(object):
 
         self._flip_image_channels()
 
-    def _flip_image_channels(self):
+    def _flip_image_channels(self) -> None:
         if self.pixels.ndim == 3:
             from menpo.image.base import channels_to_back
 
             self.pixels = channels_to_back(self.pixels)
 
-    def _parse_channels(self, channels, pixels):
+    def _parse_channels(
+        self, channels: Any, pixels: NDArray[Any]
+    ) -> tuple[NDArray[Any], bool]:
         r"""
         Parse `channels` parameter. If `channels` is `int` or `list`, keep it as
         is. If `channels` is ``'all'``, return a `list` of all the image's
@@ -318,7 +333,9 @@ class ImageViewer(object):
 
         return pixels, use_subplots
 
-    def _masked_pixels(self, pixels, mask):
+    def _masked_pixels(
+        self, pixels: NDArray[Any], mask: NDArray[Any] | None
+    ) -> NDArray[Any]:
         r"""
         Return the masked pixels using a given `bool` mask. In order to make
         sure that the non-masked pixels are visualized in white, their value
@@ -343,7 +360,7 @@ class ImageViewer(object):
             pixels[..., ~mask] = nanmax + (0.01 * nanmax)
         return pixels
 
-    def render(self, **kwargs):
+    def render(self, **kwargs: Any) -> Renderer:
         r"""
         Select the correct type of image viewer for the given image
         dimensionality.
@@ -377,63 +394,63 @@ class ImageViewer(object):
 
 
 def view_image_landmarks(
-    image,
-    channels,
-    masked,
-    group,
-    with_labels,
-    without_labels,
-    figure_id,
-    new_figure,
-    interpolation,
-    cmap_name,
-    alpha,
-    render_lines,
-    line_colour,
-    line_style,
-    line_width,
-    render_markers,
-    marker_style,
-    marker_size,
-    marker_face_colour,
-    marker_edge_colour,
-    marker_edge_width,
-    render_numbering,
-    numbers_horizontal_align,
-    numbers_vertical_align,
-    numbers_font_name,
-    numbers_font_size,
-    numbers_font_style,
-    numbers_font_weight,
-    numbers_font_colour,
-    render_legend,
-    legend_title,
-    legend_font_name,
-    legend_font_style,
-    legend_font_size,
-    legend_font_weight,
-    legend_marker_scale,
-    legend_location,
-    legend_bbox_to_anchor,
-    legend_border_axes_pad,
-    legend_n_columns,
-    legend_horizontal_spacing,
-    legend_vertical_spacing,
-    legend_border,
-    legend_border_padding,
-    legend_shadow,
-    legend_rounded_corners,
-    render_axes,
-    axes_font_name,
-    axes_font_size,
-    axes_font_style,
-    axes_font_weight,
-    axes_x_limits,
-    axes_y_limits,
-    axes_x_ticks,
-    axes_y_ticks,
-    figure_size,
-):
+    image: Any,
+    channels: Any,
+    masked: Any,
+    group: Any,
+    with_labels: Any,
+    without_labels: Any,
+    figure_id: Any,
+    new_figure: Any,
+    interpolation: Any,
+    cmap_name: Any,
+    alpha: Any,
+    render_lines: Any,
+    line_colour: Any,
+    line_style: Any,
+    line_width: Any,
+    render_markers: Any,
+    marker_style: Any,
+    marker_size: Any,
+    marker_face_colour: Any,
+    marker_edge_colour: Any,
+    marker_edge_width: Any,
+    render_numbering: Any,
+    numbers_horizontal_align: Any,
+    numbers_vertical_align: Any,
+    numbers_font_name: Any,
+    numbers_font_size: Any,
+    numbers_font_style: Any,
+    numbers_font_weight: Any,
+    numbers_font_colour: Any,
+    render_legend: Any,
+    legend_title: Any,
+    legend_font_name: Any,
+    legend_font_style: Any,
+    legend_font_size: Any,
+    legend_font_weight: Any,
+    legend_marker_scale: Any,
+    legend_location: Any,
+    legend_bbox_to_anchor: Any,
+    legend_border_axes_pad: Any,
+    legend_n_columns: Any,
+    legend_horizontal_spacing: Any,
+    legend_vertical_spacing: Any,
+    legend_border: Any,
+    legend_border_padding: Any,
+    legend_shadow: Any,
+    legend_rounded_corners: Any,
+    render_axes: Any,
+    axes_font_name: Any,
+    axes_font_size: Any,
+    axes_font_style: Any,
+    axes_font_weight: Any,
+    axes_x_limits: Any,
+    axes_y_limits: Any,
+    axes_x_ticks: Any,
+    axes_y_ticks: Any,
+    figure_size: Any,
+) -> Any:
     r"""
     This is a helper method that abstracts away the fact that viewing
     images and masked images is identical apart from the mask. Therefore,
@@ -563,8 +580,14 @@ def view_image_landmarks(
 
 class MultipleImageViewer(ImageViewer):
     def __init__(
-        self, figure_id, new_figure, dimensions, pixels_list, channels=None, mask=None
-    ):
+        self,
+        figure_id: Any,
+        new_figure: Any,
+        dimensions: Any,
+        pixels_list: Any,
+        channels: Any = None,
+        mask: Any = None,
+    ) -> None:
         super(MultipleImageViewer, self).__init__(
             figure_id,
             new_figure,
@@ -576,7 +599,7 @@ class MultipleImageViewer(ImageViewer):
         pixels_list = [self._parse_channels(channels, p)[0] for p in pixels_list]
         self.pixels_list = [self._masked_pixels(p, mask) for p in pixels_list]
 
-    def render(self, **kwargs):
+    def render(self, **kwargs: Any) -> Any:
         if self.dimensions == 2:
             if self.use_subplots:
                 MultiImageSubplotsViewer2d(
@@ -591,55 +614,55 @@ class MultipleImageViewer(ImageViewer):
 
 
 def plot_curve(
-    x_axis,
-    y_axis,
-    figure_id=None,
-    new_figure=True,
-    legend_entries=None,
-    title="",
-    x_label="",
-    y_label="",
-    axes_x_limits=0.0,
-    axes_y_limits=None,
-    axes_x_ticks=None,
-    axes_y_ticks=None,
-    render_lines=True,
-    line_colour=None,
-    line_style="-",
-    line_width=1,
-    render_markers=True,
-    marker_style="o",
-    marker_size=5,
-    marker_face_colour=None,
-    marker_edge_colour="k",
-    marker_edge_width=1.0,
-    render_legend=True,
-    legend_title="",
-    legend_font_name="sans-serif",
-    legend_font_style="normal",
-    legend_font_size=10,
-    legend_font_weight="normal",
-    legend_marker_scale=None,
-    legend_location=2,
-    legend_bbox_to_anchor=(1.05, 1.0),
-    legend_border_axes_pad=None,
-    legend_n_columns=1,
-    legend_horizontal_spacing=None,
-    legend_vertical_spacing=None,
-    legend_border=True,
-    legend_border_padding=None,
-    legend_shadow=False,
-    legend_rounded_corners=False,
-    render_axes=True,
-    axes_font_name="sans-serif",
-    axes_font_size=10,
-    axes_font_style="normal",
-    axes_font_weight="normal",
-    figure_size=(7, 7),
-    render_grid=True,
-    grid_line_style="--",
-    grid_line_width=1,
-):
+    x_axis: Any,
+    y_axis: Any,
+    figure_id: object | None = None,
+    new_figure: bool = True,
+    legend_entries: Any = None,
+    title: str = "",
+    x_label: str = "",
+    y_label: str = "",
+    axes_x_limits: float | Sequence[float] | None = 0.0,
+    axes_y_limits: float | Sequence[float] | None = None,
+    axes_x_ticks: list[Any] | tuple[Any, ...] | None = None,
+    axes_y_ticks: list[Any] | tuple[Any, ...] | None = None,
+    render_lines: bool | list[bool] = True,
+    line_colour: Any = None,
+    line_style: Any = "-",
+    line_width: float | list[float] = 1,
+    render_markers: bool | list[bool] = True,
+    marker_style: Any = "o",
+    marker_size: int | list[int] = 5,
+    marker_face_colour: Any = None,
+    marker_edge_colour: Any = "k",
+    marker_edge_width: float | list[float] = 1.0,
+    render_legend: bool = True,
+    legend_title: str = "",
+    legend_font_name: Any = "sans-serif",
+    legend_font_style: str = "normal",
+    legend_font_size: int = 10,
+    legend_font_weight: Any = "normal",
+    legend_marker_scale: float | None = None,
+    legend_location: int = 2,
+    legend_bbox_to_anchor: tuple[float, float] = (1.05, 1.0),
+    legend_border_axes_pad: float | None = None,
+    legend_n_columns: int = 1,
+    legend_horizontal_spacing: float | None = None,
+    legend_vertical_spacing: float | None = None,
+    legend_border: bool = True,
+    legend_border_padding: float | None = None,
+    legend_shadow: bool = False,
+    legend_rounded_corners: bool = False,
+    render_axes: bool = True,
+    axes_font_name: Any = "sans-serif",
+    axes_font_size: int = 10,
+    axes_font_style: str = "normal",
+    axes_font_weight: Any = "normal",
+    figure_size: tuple[float, float] | None = (7, 7),
+    render_grid: bool = True,
+    grid_line_style: str = "--",
+    grid_line_width: float = 1,
+) -> Any:
     r"""
     Plot a single or multiple curves on the same figure.
 
@@ -907,15 +930,15 @@ def plot_curve(
 
 
 def render_rectangles_around_patches(
-    centers,
-    patch_shape,
-    axes=None,
-    image_view=True,
-    line_colour="r",
-    line_style="-",
-    line_width=1,
-    interpolation="none",
-):
+    centers: NDArray[Any],
+    patch_shape: tuple[Any, ...] | list[Any] | NDArray[Any],
+    axes: Any = None,
+    image_view: bool = True,
+    line_colour: Any = "r",
+    line_style: str = "-",
+    line_width: float = 1,
+    interpolation: Any = "none",
+) -> None:
     r"""
     Method that renders rectangles of the specified `patch_shape` centered
     around all the points of the provided `centers`.
@@ -1002,52 +1025,52 @@ def render_rectangles_around_patches(
 
 
 def view_patches(
-    patches,
-    patch_centers,
-    patches_indices=None,
-    offset_index=None,
-    figure_id=None,
-    new_figure=False,
-    background="white",
-    render_patches=True,
-    channels=None,
-    interpolation="none",
-    cmap_name=None,
-    alpha=1.0,
-    render_patches_bboxes=True,
-    bboxes_line_colour="r",
-    bboxes_line_style="-",
-    bboxes_line_width=1,
-    render_centers=True,
-    render_lines=True,
-    line_colour=None,
-    line_style="-",
-    line_width=1,
-    render_markers=True,
-    marker_style="o",
-    marker_size=5,
-    marker_face_colour=None,
-    marker_edge_colour=None,
-    marker_edge_width=1.0,
-    render_numbering=False,
-    numbers_horizontal_align="center",
-    numbers_vertical_align="bottom",
-    numbers_font_name="sans-serif",
-    numbers_font_size=10,
-    numbers_font_style="normal",
-    numbers_font_weight="normal",
-    numbers_font_colour="k",
-    render_axes=False,
-    axes_font_name="sans-serif",
-    axes_font_size=10,
-    axes_font_style="normal",
-    axes_font_weight="normal",
-    axes_x_limits=None,
-    axes_y_limits=None,
-    axes_x_ticks=None,
-    axes_y_ticks=None,
-    figure_size=(7, 7),
-):
+    patches: NDArray[Any] | list[Any],
+    patch_centers: PointCloud,
+    patches_indices: int | list[int] | None = None,
+    offset_index: int | None = None,
+    figure_id: object | None = None,
+    new_figure: bool = False,
+    background: str = "white",
+    render_patches: bool = True,
+    channels: Any = None,
+    interpolation: Any = "none",
+    cmap_name: Any = None,
+    alpha: float = 1.0,
+    render_patches_bboxes: bool = True,
+    bboxes_line_colour: Any = "r",
+    bboxes_line_style: str = "-",
+    bboxes_line_width: float = 1,
+    render_centers: bool = True,
+    render_lines: bool = True,
+    line_colour: Any = None,
+    line_style: str = "-",
+    line_width: float = 1,
+    render_markers: bool = True,
+    marker_style: Any = "o",
+    marker_size: int = 5,
+    marker_face_colour: Any = None,
+    marker_edge_colour: Any = None,
+    marker_edge_width: float = 1.0,
+    render_numbering: bool = False,
+    numbers_horizontal_align: str = "center",
+    numbers_vertical_align: str = "bottom",
+    numbers_font_name: Any = "sans-serif",
+    numbers_font_size: int = 10,
+    numbers_font_style: str = "normal",
+    numbers_font_weight: Any = "normal",
+    numbers_font_colour: Any = "k",
+    render_axes: bool = False,
+    axes_font_name: Any = "sans-serif",
+    axes_font_size: int = 10,
+    axes_font_style: str = "normal",
+    axes_font_weight: Any = "normal",
+    axes_x_limits: float | tuple[float, float] | None = None,
+    axes_y_limits: float | tuple[float, float] | None = None,
+    axes_x_ticks: list[Any] | tuple[Any, ...] | None = None,
+    axes_y_ticks: list[Any] | tuple[Any, ...] | None = None,
+    figure_size: tuple[float, float] | None = (7, 7),
+) -> Any:
     r"""
     Method that renders the provided `patches` on a canvas. The user can
     choose whether to render the patch centers (`render_centers`) as well as
@@ -1358,32 +1381,32 @@ def view_patches(
 
 
 def plot_gaussian_ellipses(
-    covariances,
-    means,
-    n_std=2,
-    render_colour_bar=True,
-    colour_bar_label="Normalized Standard Deviation",
-    colour_map="jet",
-    figure_id=None,
-    new_figure=False,
-    image_view=True,
-    line_colour="r",
-    line_style="-",
-    line_width=1.0,
-    render_markers=True,
-    marker_edge_colour="k",
-    marker_face_colour="k",
-    marker_edge_width=1.0,
-    marker_size=5,
-    marker_style="o",
-    render_axes=False,
-    axes_font_name="sans-serif",
-    axes_font_size=10,
-    axes_font_style="normal",
-    axes_font_weight="normal",
-    crop_proportion=0.1,
-    figure_size=(7, 7),
-):
+    covariances: list[NDArray[Any]],
+    means: list[NDArray[Any]],
+    n_std: float = 2,
+    render_colour_bar: bool = True,
+    colour_bar_label: str = "Normalized Standard Deviation",
+    colour_map: str = "jet",
+    figure_id: object | None = None,
+    new_figure: bool = False,
+    image_view: bool = True,
+    line_colour: Any = "r",
+    line_style: str = "-",
+    line_width: float = 1.0,
+    render_markers: bool = True,
+    marker_edge_colour: Any = "k",
+    marker_face_colour: Any = "k",
+    marker_edge_width: float = 1.0,
+    marker_size: int = 5,
+    marker_style: Any = "o",
+    render_axes: bool = False,
+    axes_font_name: Any = "sans-serif",
+    axes_font_size: int = 10,
+    axes_font_style: str = "normal",
+    axes_font_weight: Any = "normal",
+    crop_proportion: float = 0.1,
+    figure_size: tuple[float, float] | None = (7, 7),
+) -> Any:
     r"""
     Method that renders the Gaussian ellipses that correspond to a set of
     covariance matrices and mean vectors. Naturally, this only works for
@@ -1485,7 +1508,7 @@ def plot_gaussian_ellipses(
 
     from menpo.shape import PointCloud
 
-    def eigh_sorted(cov):
+    def eigh_sorted(cov: NDArray[Any]) -> tuple[NDArray[Any], NDArray[Any]]:
         vals, vecs = np.linalg.eigh(cov)
         order = vals.argsort()[::-1]
         return vals[order], vecs[:, order]
@@ -1591,7 +1614,7 @@ def plot_gaussian_ellipses(
                         linewidth=0,
                     )
             ellip = Ellipse(
-                xy=means[i][-1::-1],
+                xy=means[i][-1::-1],  # type: ignore[arg-type]  # an array works
                 width=height,
                 height=width,
                 angle=thetas[i],
@@ -1613,7 +1636,7 @@ def plot_gaussian_ellipses(
                         linewidth=0,
                     )
             ellip = Ellipse(
-                xy=means[i],
+                xy=means[i],  # type: ignore[arg-type]  # an array works
                 width=width,
                 height=height,
                 angle=thetas[i],
@@ -1635,7 +1658,7 @@ def plot_gaussian_ellipses(
         font = FontProperties(
             size=axes_font_size,
             weight=axes_font_weight,
-            style=axes_font_style,
+            style=axes_font_style,  # type: ignore[arg-type]  # a name matplotlib knows
             family=axes_font_name,
         )
         text.set_fontproperties(font)
