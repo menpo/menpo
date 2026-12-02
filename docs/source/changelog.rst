@@ -32,6 +32,12 @@ else leaves it alone.
 
 Other breaking changes:
 
+- ``BooleanImage`` and ``MaskedImage`` take the arguments of ``Image`` where they overrode a method with fewer (`#914`_):
+  ``BooleanImage.from_vector(vector, n_channels, copy)`` (the second positional argument was ``copy``; only ``1`` or ``None``
+  channels are accepted), ``BooleanImage.sample(points, order, mode, cval)`` (the order is ignored, and no longer swallowed in
+  ``**kwargs``), ``BooleanImage.warp_to_shape(..., warp_landmarks, order, mode, cval, ...)`` (``order`` moved before ``mode``,
+  as in ``Image``), ``MaskedImage.from_vector(vector, n_channels, copy)`` and ``MaskedImage.normalize_std(mode, limit_to_mask,
+  **kwargs)``. ``BooleanImage.warp_to_mask`` still refuses an ``order``.
 - **Python 3.11 or newer is required** (it was 3.10). Python 3.10 reached end of life in
   October 2026. Menpo 0.12 keeps working on Python 3.10 (`#908`_).
 - ``.gif`` is no longer an image type (`#899`_). It is a video: ``import_image``
@@ -148,6 +154,7 @@ Github Pull Requests
 - `#911`_ Annotate Menpo: every function has type annotations (@patricksnape)
 - `#912`_ Fix three argument slips the type checker found (@patricksnape)
 - `#913`_ Narrow the Any annotations outside the viewers (@patricksnape)
+- `#914`_ BooleanImage and MaskedImage take the arguments of Image (@patricksnape)
 
 .. _#886: https://github.com/menpo/menpo/pull/886
 .. _#887: https://github.com/menpo/menpo/pull/887
@@ -174,6 +181,7 @@ Github Pull Requests
 .. _#911: https://github.com/menpo/menpo/pull/911
 .. _#912: https://github.com/menpo/menpo/pull/912
 .. _#913: https://github.com/menpo/menpo/pull/913
+.. _#914: https://github.com/menpo/menpo/pull/914
 
 0.12.1 (2026/11/19)
 -------------------
