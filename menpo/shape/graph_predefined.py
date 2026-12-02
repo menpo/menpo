@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, TypeVar, overload
 
 import numpy as np
 import scipy.sparse as sparse
@@ -14,6 +14,12 @@ from . import (
     Tree,
     TriMesh,
     UndirectedGraph,
+)
+
+#: the graphs the predefined graphs can be made as
+G = TypeVar(
+    "G",
+    bound="UndirectedGraph | DirectedGraph | PointUndirectedGraph | PointDirectedGraph",
 )
 
 if TYPE_CHECKING:
@@ -286,7 +292,17 @@ def empty_graph(
         return UndirectedGraph.init_from_edges(edges, n_vertices, skip_checks=True)
 
 
-def star_graph(shape: PointCloud, root_vertex: int, graph_cls: Any = PointTree) -> Any:
+@overload
+def star_graph(shape: PointCloud, root_vertex: int, graph_cls: type[G]) -> G: ...
+
+
+@overload
+def star_graph(shape: PointCloud, root_vertex: int) -> PointTree: ...
+
+
+def star_graph(
+    shape: PointCloud, root_vertex: int, graph_cls: type[Any] = PointTree
+) -> Any:
     r"""
     Returns a star graph given the landmarks configuration of a shape instance.
 
@@ -348,7 +364,17 @@ def star_graph(shape: PointCloud, root_vertex: int, graph_cls: Any = PointTree) 
         )
 
 
-def complete_graph(shape: PointCloud, graph_cls: Any = PointUndirectedGraph) -> Any:
+@overload
+def complete_graph(shape: PointCloud, graph_cls: type[G]) -> G: ...
+
+
+@overload
+def complete_graph(shape: PointCloud) -> PointUndirectedGraph: ...
+
+
+def complete_graph(
+    shape: PointCloud, graph_cls: type[Any] = PointUndirectedGraph
+) -> Any:
     r"""
     Returns a complete graph given the landmarks configuration of a shape
     instance.
@@ -396,8 +422,16 @@ def complete_graph(shape: PointCloud, graph_cls: Any = PointUndirectedGraph) -> 
         )
 
 
+@overload
+def chain_graph(shape: PointCloud, graph_cls: type[G], closed: bool = False) -> G: ...
+
+
+@overload
+def chain_graph(shape: PointCloud, *, closed: bool = False) -> PointDirectedGraph: ...
+
+
 def chain_graph(
-    shape: PointCloud, graph_cls: Any = PointDirectedGraph, closed: bool = False
+    shape: PointCloud, graph_cls: type[Any] = PointDirectedGraph, closed: bool = False
 ) -> Any:
     r"""
     Returns a chain graph given the landmarks configuration of a shape instance.
