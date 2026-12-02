@@ -1,3 +1,7 @@
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any, Self
 from warnings import warn
 
 import numpy as np
@@ -8,6 +12,12 @@ from menpo.visualize.base import ImageViewer
 
 from .base import Image
 from .boolean import BooleanImage
+
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
+
+    from menpo.shape.pointcloud import PointCloud
+    from menpo.transform.base import Transform
 
 
 class OutOfMaskSampleError(ValueError):
@@ -24,7 +34,7 @@ class OutOfMaskSampleError(ValueError):
         The sampled values, no attempt at masking is made.
     """
 
-    def __init__(self, sampled_mask, sampled_values):
+    def __init__(self, sampled_mask: Any, sampled_values: NDArray[Any]) -> None:
         super(OutOfMaskSampleError, self).__init__()
         self.sampled_mask = sampled_mask
         self.sampled_values = sampled_values
@@ -57,7 +67,9 @@ class MaskedImage(Image):
         Mask is not the same shape as the image
     """
 
-    def __init__(self, image_data, mask=None, copy=True):
+    def __init__(
+        self, image_data: NDArray[Any], mask: Any = None, copy: bool = True
+    ) -> None:
         super(MaskedImage, self).__init__(image_data, copy=copy)
         if mask is not None:
             # Check if we need to create a BooleanImage or not
@@ -82,7 +94,14 @@ class MaskedImage(Image):
             self.mask = BooleanImage.init_blank(self.shape, fill=True)
 
     @classmethod
-    def init_blank(cls, shape, n_channels=1, fill=0, dtype=float, mask=None):
+    def init_blank(
+        cls,
+        shape: tuple[Any, ...] | list[Any],
+        n_channels: int = 1,
+        fill: int = 0,
+        dtype: Any = float,
+        mask: Any = None,
+    ) -> MaskedImage:
         r"""Generate a blank masked image
 
         Parameters
@@ -125,7 +144,9 @@ class MaskedImage(Image):
         return cls(pixels, copy=False, mask=mask)
 
     @classmethod
-    def init_from_channels_at_back(cls, pixels, mask=None):
+    def init_from_channels_at_back(
+        cls, pixels: NDArray[Any], mask: Any = None
+    ) -> Image:
         r"""
         Create an Image from a set of pixels where the channels axis is on
         the last axis (the back). This is common in other frameworks, and
@@ -157,14 +178,14 @@ class MaskedImage(Image):
     @classmethod
     def init_from_pointcloud(  # type: ignore[override]  # constructors take what their class needs
         cls,
-        pointcloud,
-        group=None,
-        boundary=0,
-        constrain_mask=True,
-        n_channels=1,
-        fill=0,
-        dtype=float,
-    ):
+        pointcloud: PointCloud,
+        group: str | None = None,
+        boundary: float = 0,
+        constrain_mask: bool = True,
+        n_channels: int = 1,
+        fill: int = 0,
+        dtype: Any = float,
+    ) -> MaskedImage:
         r"""
         Create an Image that is big enough to contain the given pointcloud.
         The pointcloud will be translated to the origin and then translated
@@ -225,7 +246,7 @@ class MaskedImage(Image):
             new_image.landmarks[group] = origin_pc
         return new_image
 
-    def as_unmasked(self, copy=True, fill=None):
+    def as_unmasked(self, copy: bool = True, fill: Any = None) -> Image:
         r"""
         Return a copy of this image without the masking behavior.
 
@@ -255,7 +276,7 @@ class MaskedImage(Image):
             img.pixels[..., ~self.mask.mask] = fill
         return copy_landmarks_and_path(self, img)
 
-    def n_true_pixels(self):
+    def n_true_pixels(self) -> Any:
         r"""
         The number of ``True`` values in the mask.
 
@@ -263,7 +284,7 @@ class MaskedImage(Image):
         """
         return self.mask.n_true()
 
-    def n_false_pixels(self):
+    def n_false_pixels(self) -> Any:
         r"""
         The number of ``False`` values in the mask.
 
@@ -271,7 +292,7 @@ class MaskedImage(Image):
         """
         return self.mask.n_false()
 
-    def n_true_elements(self):
+    def n_true_elements(self) -> Any:
         r"""
         The number of ``True`` elements of the image over all the channels.
 
@@ -279,7 +300,7 @@ class MaskedImage(Image):
         """
         return self.n_true_pixels() * self.n_channels
 
-    def n_false_elements(self):
+    def n_false_elements(self) -> Any:
         r"""
         The number of ``False`` elements of the image over all the channels.
 
@@ -287,7 +308,7 @@ class MaskedImage(Image):
         """
         return self.n_false_pixels() * self.n_channels
 
-    def indices(self):
+    def indices(self) -> Any:
         r"""
         Return the indices of all true pixels in this image.
 
@@ -295,7 +316,7 @@ class MaskedImage(Image):
         """
         return self.mask.true_indices()
 
-    def masked_pixels(self):
+    def masked_pixels(self) -> Any:
         r"""
         Get the pixels covered by the `True` values in the mask.
 
@@ -305,7 +326,7 @@ class MaskedImage(Image):
             return self.pixels
         return self.pixels[..., self.mask.mask]
 
-    def set_masked_pixels(self, pixels, copy=True):
+    def set_masked_pixels(self, pixels: Any, copy: Any = True) -> None:
         r"""
         Deprecated - please use the equivalent ``from_vector``
         """
@@ -318,7 +339,7 @@ class MaskedImage(Image):
         self._set_masked_pixels(pixels, copy=copy)
 
     # TODO: Replace _from_vector_inplace with this.
-    def _set_masked_pixels(self, pixels, copy=True):
+    def _set_masked_pixels(self, pixels: NDArray[Any], copy: bool = True) -> None:
         r"""
         Update the masked pixels only to new values.
 
@@ -361,7 +382,7 @@ class MaskedImage(Image):
                     "mask."
                 )
 
-    def __str__(self):
+    def __str__(self) -> str:
         return describe(
             self,
             {
@@ -371,7 +392,7 @@ class MaskedImage(Image):
             },
         )
 
-    def _as_vector(self, keep_channels=False):
+    def _as_vector(self, keep_channels: bool = False) -> Any:
         r"""
         Convert image to a vectorized form. Note that the only pixels
         returned here are from the masked region on the image.
@@ -397,7 +418,7 @@ class MaskedImage(Image):
         else:
             return self.masked_pixels().ravel()
 
-    def from_vector(self, vector, n_channels=None):  # type: ignore[override]  # differs from the base class on purpose
+    def from_vector(self, vector: Any, n_channels: int | None = None) -> Any:  # type: ignore[override]  # differs from the base class on purpose
         r"""
         Takes a flattened vector and returns a new image formed by reshaping
         the vector to the correct pixels and channels. Note that the only
@@ -439,7 +460,7 @@ class MaskedImage(Image):
         new_image = MaskedImage(image_data, mask=self.mask)
         return copy_landmarks_and_path(self, new_image)
 
-    def _from_vector_inplace(self, vector, copy=True):
+    def _from_vector_inplace(self, vector: Any, copy: bool = True) -> None:
         r"""
         Takes a flattened vector and updates this image by reshaping
         the vector to the correct pixels and channels. Note that the only
@@ -463,24 +484,24 @@ class MaskedImage(Image):
 
     def _view_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
         self,
-        figure_id=None,
-        new_figure=False,
-        channels=None,
-        masked=True,
-        interpolation="bilinear",
-        cmap_name=None,
-        alpha=1.0,
-        render_axes=False,
-        axes_font_name="sans-serif",
-        axes_font_size=10,
-        axes_font_style="normal",
-        axes_font_weight="normal",
-        axes_x_limits=None,
-        axes_y_limits=None,
-        axes_x_ticks=None,
-        axes_y_ticks=None,
-        figure_size=(7, 7),
-    ):
+        figure_id: Any = None,
+        new_figure: Any = False,
+        channels: Any = None,
+        masked: Any = True,
+        interpolation: Any = "bilinear",
+        cmap_name: Any = None,
+        alpha: Any = 1.0,
+        render_axes: Any = False,
+        axes_font_name: Any = "sans-serif",
+        axes_font_size: Any = 10,
+        axes_font_style: Any = "normal",
+        axes_font_weight: Any = "normal",
+        axes_x_limits: Any = None,
+        axes_y_limits: Any = None,
+        axes_x_ticks: Any = None,
+        axes_y_ticks: Any = None,
+        figure_size: Any = (7, 7),
+    ) -> object:
         r"""
         View the image using the default image viewer. This method will appear
         on the Image as ``view`` if the Image is 2D.
@@ -580,62 +601,62 @@ class MaskedImage(Image):
 
     def _view_landmarks_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
         self,
-        channels=None,
-        masked=True,
-        group=None,
-        with_labels=None,
-        without_labels=None,
-        figure_id=None,
-        new_figure=False,
-        interpolation="bilinear",
-        cmap_name=None,
-        alpha=1.0,
-        render_lines=True,
-        line_colour=None,
-        line_style="-",
-        line_width=1,
-        render_markers=True,
-        marker_style="o",
-        marker_size=5,
-        marker_face_colour=None,
-        marker_edge_colour=None,
-        marker_edge_width=1.0,
-        render_numbering=False,
-        numbers_horizontal_align="center",
-        numbers_vertical_align="bottom",
-        numbers_font_name="sans-serif",
-        numbers_font_size=10,
-        numbers_font_style="normal",
-        numbers_font_weight="normal",
-        numbers_font_colour="k",
-        render_legend=False,
-        legend_title="",
-        legend_font_name="sans-serif",
-        legend_font_style="normal",
-        legend_font_size=10,
-        legend_font_weight="normal",
-        legend_marker_scale=None,
-        legend_location=2,
-        legend_bbox_to_anchor=(1.05, 1.0),
-        legend_border_axes_pad=None,
-        legend_n_columns=1,
-        legend_horizontal_spacing=None,
-        legend_vertical_spacing=None,
-        legend_border=True,
-        legend_border_padding=None,
-        legend_shadow=False,
-        legend_rounded_corners=False,
-        render_axes=False,
-        axes_font_name="sans-serif",
-        axes_font_size=10,
-        axes_font_style="normal",
-        axes_font_weight="normal",
-        axes_x_limits=None,
-        axes_y_limits=None,
-        axes_x_ticks=None,
-        axes_y_ticks=None,
-        figure_size=(7, 7),
-    ):
+        channels: Any = None,
+        masked: bool = True,
+        group: Any = None,
+        with_labels: None | str | list[str] = None,
+        without_labels: None | str | list[str] = None,
+        figure_id: object | None = None,
+        new_figure: bool = False,
+        interpolation: Any = "bilinear",
+        cmap_name: Any = None,
+        alpha: float = 1.0,
+        render_lines: bool = True,
+        line_colour: Any = None,
+        line_style: str = "-",
+        line_width: float = 1,
+        render_markers: bool = True,
+        marker_style: Any = "o",
+        marker_size: int = 5,
+        marker_face_colour: Any = None,
+        marker_edge_colour: Any = None,
+        marker_edge_width: float = 1.0,
+        render_numbering: bool = False,
+        numbers_horizontal_align: str = "center",
+        numbers_vertical_align: str = "bottom",
+        numbers_font_name: Any = "sans-serif",
+        numbers_font_size: int = 10,
+        numbers_font_style: str = "normal",
+        numbers_font_weight: Any = "normal",
+        numbers_font_colour: Any = "k",
+        render_legend: bool = False,
+        legend_title: str = "",
+        legend_font_name: Any = "sans-serif",
+        legend_font_style: str = "normal",
+        legend_font_size: int = 10,
+        legend_font_weight: Any = "normal",
+        legend_marker_scale: float | None = None,
+        legend_location: int = 2,
+        legend_bbox_to_anchor: tuple[float, float] = (1.05, 1.0),
+        legend_border_axes_pad: float | None = None,
+        legend_n_columns: int = 1,
+        legend_horizontal_spacing: float | None = None,
+        legend_vertical_spacing: float | None = None,
+        legend_border: bool = True,
+        legend_border_padding: float | None = None,
+        legend_shadow: bool = False,
+        legend_rounded_corners: bool = False,
+        render_axes: bool = False,
+        axes_font_name: Any = "sans-serif",
+        axes_font_size: int = 10,
+        axes_font_style: str = "normal",
+        axes_font_weight: Any = "normal",
+        axes_x_limits: float | tuple[float, float] | None = None,
+        axes_y_limits: tuple[float, float] | None = None,
+        axes_x_ticks: list[Any] | tuple[Any, ...] | None = None,
+        axes_y_ticks: list[Any] | tuple[Any, ...] | None = None,
+        figure_size: tuple[float, float] | None = (7, 7),
+    ) -> Any:
         """
         Visualize the landmarks. This method will appear on the Image as
         ``view_landmarks`` if the Image is 2D.
@@ -908,8 +929,11 @@ class MaskedImage(Image):
         )
 
     def crop_to_true_mask(
-        self, boundary=0, constrain_to_boundary=True, return_transform=False
-    ):
+        self,
+        boundary: int = 0,
+        constrain_to_boundary: bool = True,
+        return_transform: bool = False,
+    ) -> Any:
         r"""
         Crop this image to be bounded just the `True` values of it's mask.
 
@@ -952,8 +976,13 @@ class MaskedImage(Image):
         )
 
     def sample(
-        self, points_to_sample, order=1, mode="constant", cval=0.0, verify_mask=False
-    ):
+        self,
+        points_to_sample: PointCloud | NDArray[Any],
+        order: int = 1,
+        mode: str = "constant",
+        cval: float = 0.0,
+        verify_mask: bool = False,
+    ) -> Any:
         r"""
         Sample this image at the given sub-pixel accurate points. The input
         PointCloud should have the same number of dimensions as the image e.g.
@@ -1016,15 +1045,15 @@ class MaskedImage(Image):
     # noinspection PyMethodOverriding
     def warp_to_mask(
         self,
-        template_mask,
-        transform,
-        warp_landmarks=False,
-        order=1,
-        mode="constant",
-        cval=0.0,
-        batch_size=None,
-        return_transform=False,
-    ):
+        template_mask: BooleanImage,
+        transform: Transform,
+        warp_landmarks: bool = False,
+        order: int = 1,
+        mode: str = "constant",
+        cval: float = 0.0,
+        batch_size: int | None = None,
+        return_transform: bool = False,
+    ) -> Any:
         r"""
         Warps this image into a different reference space.
 
@@ -1105,15 +1134,15 @@ class MaskedImage(Image):
     # noinspection PyMethodOverriding
     def warp_to_shape(
         self,
-        template_shape,
-        transform,
-        warp_landmarks=False,
-        order=1,
-        mode="constant",
-        cval=0.0,
-        batch_size=None,
-        return_transform=False,
-    ):
+        template_shape: tuple[Any, ...] | NDArray[Any],
+        transform: Transform,
+        warp_landmarks: bool = False,
+        order: int = 1,
+        mode: str = "constant",
+        cval: float = 0.0,
+        batch_size: int | None = None,
+        return_transform: bool = False,
+    ) -> Any:
         """
         Return a copy of this :map:`MaskedImage` warped into a different
         reference space.
@@ -1203,7 +1232,7 @@ class MaskedImage(Image):
         else:
             return masked_warped_image
 
-    def normalize_std(self, mode="all", limit_to_mask=True):  # type: ignore[override]  # differs from the base class on purpose
+    def normalize_std(self, mode: str = "all", limit_to_mask: bool = True) -> Self:  # type: ignore[override]  # differs from the base class on purpose
         r"""
         Returns a copy of this image normalized such that it's pixel values
         have zero mean and unit variance.
@@ -1234,7 +1263,9 @@ class MaskedImage(Image):
 
         return self._normalize(np.std, mode=mode, limit_to_mask=limit_to_mask)
 
-    def normalize_norm(self, mode="all", limit_to_mask=True, **kwargs):
+    def normalize_norm(
+        self, mode: str = "all", limit_to_mask: bool = True, **kwargs: Any
+    ) -> Self:
         r"""
         Returns a copy of this image normalized such that it's pixel values
         have zero mean and its norm equals 1.
@@ -1263,14 +1294,17 @@ class MaskedImage(Image):
             MenpoDeprecationWarning,
         )
 
-        def scale_func(pixels, axis=None):
+        def scale_func(pixels: NDArray[Any], axis: int | None = None) -> Any:
             return np.linalg.norm(pixels, axis=axis, **kwargs)
 
         return self._normalize(scale_func, mode=mode, limit_to_mask=limit_to_mask)
 
-    def _normalize(self, scale_func, mode="all", limit_to_mask=True):
+    def _normalize(
+        self, scale_func: Any, mode: Any = "all", limit_to_mask: Any = True
+    ) -> Any:
         from menpo.feature import normalize
 
+        pixels: Image
         if limit_to_mask:
             pixels = self
         else:
@@ -1284,8 +1318,11 @@ class MaskedImage(Image):
             return new_img.as_masked(copy=False, mask=self.mask.copy())
 
     def constrain_mask_to_landmarks(
-        self, group=None, batch_size=None, point_in_pointcloud="pwa"
-    ):
+        self,
+        group: str | None = None,
+        batch_size: int | None = None,
+        point_in_pointcloud: str | Callable[..., Any] = "pwa",
+    ) -> MaskedImage:
         r"""
         Returns a copy of this image whereby the mask is restricted to be equal
         to the convex hull around the chosen landmarks.
@@ -1339,7 +1376,7 @@ class MaskedImage(Image):
         )
         return copy
 
-    def build_mask_around_landmarks(self, patch_shape, group=None):
+    def build_mask_around_landmarks(self, patch_shape: Any, group: Any = None) -> Any:
         r"""
         Deprecated - please use the equivalent
         `constrain_mask_to_patches_around_landmarks` method.
@@ -1354,7 +1391,9 @@ class MaskedImage(Image):
             patch_shape=patch_shape, group=group
         )
 
-    def constrain_mask_to_patches_around_landmarks(self, patch_shape, group=None):
+    def constrain_mask_to_patches_around_landmarks(
+        self, patch_shape: tuple[Any, ...], group: str | None = None
+    ) -> MaskedImage:
         r"""
         Returns a copy of this image whereby the mask is restricted to be
         patches around each landmark in the chosen landmark group. The
@@ -1388,7 +1427,7 @@ class MaskedImage(Image):
         copy.mask = copy.mask.set_patches(patches, pc)
         return copy
 
-    def set_boundary_pixels(self, value=0.0, n_pixels=1):
+    def set_boundary_pixels(self, value: Any = 0.0, n_pixels: int = 1) -> MaskedImage:
         r"""
         Returns a copy of this :map:`MaskedImage` for which n pixels along
         the its mask boundary have been set to a particular value. This is
@@ -1420,7 +1459,7 @@ class MaskedImage(Image):
         copy.pixels[..., eroded_mask] = value
         return copy
 
-    def erode(self, n_pixels=1):
+    def erode(self, n_pixels: int = 1) -> MaskedImage:
         r"""
         Returns a copy of this :map:`MaskedImage` in which the mask has been
         shrunk by n pixels along its boundary.
@@ -1446,7 +1485,7 @@ class MaskedImage(Image):
         image.mask = BooleanImage(eroded_mask)
         return image
 
-    def dilate(self, n_pixels=1):
+    def dilate(self, n_pixels: int = 1) -> MaskedImage:
         r"""
         Returns a copy of this :map:`MaskedImage` in which its mask has
         been expanded by n pixels along its boundary.
@@ -1474,19 +1513,19 @@ class MaskedImage(Image):
 
     def rasterize_landmarks(
         self,
-        group=None,
-        render_lines=True,
-        line_style="-",
-        line_colour="b",
-        line_width=1,
-        render_markers=True,
-        marker_style="o",
-        marker_size=1,
-        marker_face_colour="b",
-        marker_edge_colour="b",
-        marker_edge_width=1,
-        backend="matplotlib",
-    ):
+        group: str | list[str] | None = None,
+        render_lines: bool = True,
+        line_style: str = "-",
+        line_colour: str | tuple[Any, ...] = "b",
+        line_width: int = 1,
+        render_markers: bool = True,
+        marker_style: str = "o",
+        marker_size: int = 1,
+        marker_face_colour: str = "b",
+        marker_edge_colour: str = "b",
+        marker_edge_width: int = 1,
+        backend: str = "matplotlib",
+    ) -> Image:
         r"""
         This method provides the ability to rasterize 2D landmarks onto the
         image. The returned image has the specified landmark groups rasterized

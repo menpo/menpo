@@ -1,14 +1,25 @@
-from typing import cast
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any, cast
 
 import numpy as np
 
 from menpo.transform import Homogeneous
 
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
+
 # Store out a transform that simply switches the x and y axis
 xy_yx = Homogeneous(np.array([[0.0, 1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]]))
 
 
-def scipy_interpolation(pixels, points_to_sample, mode="constant", order=1, cval=0.0):
+def scipy_interpolation(
+    pixels: NDArray[Any],
+    points_to_sample: NDArray[Any],
+    mode: str = "constant",
+    order: Any = 1,
+    cval: float = 0.0,
+) -> NDArray[Any]:
     r"""
     Interpolation utilizing scipy map_coordinates function.
 
@@ -59,7 +70,7 @@ def scipy_interpolation(pixels, points_to_sample, mode="constant", order=1, cval
 try:
     import cv2
 
-    def _mode_to_opencv(mode):
+    def _mode_to_opencv(mode: Any) -> Any:
         if mode == "nearest":
             return cv2.BORDER_REPLICATE
         elif mode == "constant":
@@ -69,7 +80,7 @@ try:
                 'Unknown mode "{}", must be one of (nearest, constant)'.format(mode)
             )
 
-    def _order_to_opencv(order):
+    def _order_to_opencv(order: Any) -> Any:
         if order == 0:
             return cv2.INTER_NEAREST
         elif order == 1:
@@ -80,8 +91,13 @@ try:
             )
 
     def cv2_perspective_interpolation(
-        pixels, template_shape, h_transform, mode="constant", order=1, cval=0.0
-    ):
+        pixels: NDArray[Any],
+        template_shape: tuple[int, ...] | NDArray[Any],
+        h_transform: Any,
+        mode: str = "constant",
+        order: int = 1,
+        cval: float = 0.0,
+    ) -> NDArray[Any]:
         r"""
         Interpolation utilizing OpenCV fast perspective warping. This method
         assumes that the warp takes the form of a homogeneous transform, and
