@@ -16,7 +16,13 @@ if TYPE_CHECKING:
     from numpy.typing import NDArray
     from scipy.sparse import csr_matrix
 
-    from menpo.visualize.types import Colours, MarkerStyle
+    from menpo.visualize.types import (
+        Colours,
+        FigureSize,
+        FontName,
+        FontWeight,
+        MarkerStyle,
+    )
 
 
 def indices_to_masks(
@@ -543,34 +549,34 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
         self,
         with_labels: None | str | list[str] = None,
         without_labels: None | str | list[str] = None,
-        group: Any = "group",
+        group: str | None = "group",
         figure_id: object | None = None,
         new_figure: bool = False,
         image_view: bool = True,
         render_lines: bool = True,
-        line_colour: Any = None,
+        line_colour: Colours | None = None,
         line_style: str = "-",
         line_width: float = 1,
         render_markers: bool = True,
-        marker_style: Any = "o",
+        marker_style: MarkerStyle = "o",
         marker_size: int = 5,
-        marker_face_colour: Any = None,
-        marker_edge_colour: Any = None,
+        marker_face_colour: Colours | None = None,
+        marker_edge_colour: Colours | None = None,
         marker_edge_width: float = 1.0,
         render_numbering: bool = False,
         numbers_horizontal_align: str = "center",
         numbers_vertical_align: str = "bottom",
-        numbers_font_name: Any = "sans-serif",
+        numbers_font_name: FontName = "sans-serif",
         numbers_font_size: int = 10,
         numbers_font_style: str = "normal",
-        numbers_font_weight: Any = "normal",
-        numbers_font_colour: Any = "k",
+        numbers_font_weight: FontWeight = "normal",
+        numbers_font_colour: Colours | None = "k",
         render_legend: bool = True,
         legend_title: str = "",
-        legend_font_name: Any = "sans-serif",
+        legend_font_name: FontName = "sans-serif",
         legend_font_style: str = "normal",
         legend_font_size: int = 10,
-        legend_font_weight: Any = "normal",
+        legend_font_weight: FontWeight = "normal",
         legend_marker_scale: float | None = None,
         legend_location: int = 2,
         legend_bbox_to_anchor: tuple[float, float] = (1.05, 1.0),
@@ -583,15 +589,15 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
         legend_shadow: bool = False,
         legend_rounded_corners: bool = False,
         render_axes: bool = True,
-        axes_font_name: Any = "sans-serif",
+        axes_font_name: FontName = "sans-serif",
         axes_font_size: int = 10,
         axes_font_style: str = "normal",
-        axes_font_weight: Any = "normal",
+        axes_font_weight: FontWeight = "normal",
         axes_x_limits: float | tuple[float, float] | None = None,
         axes_y_limits: tuple[float, float] | None = None,
         axes_x_ticks: list[Any] | tuple[Any, ...] | None = None,
         axes_y_ticks: list[Any] | tuple[Any, ...] | None = None,
-        figure_size: Any = (10, 8),
+        figure_size: FigureSize = (10, 8),
     ) -> Any:
         """
         Visualize the labelled point undirected graph.
