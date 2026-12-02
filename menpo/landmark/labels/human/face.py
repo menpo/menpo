@@ -1,4 +1,5 @@
 from collections import OrderedDict
+from typing import Any
 
 import numpy as np
 
@@ -1045,7 +1046,9 @@ def _build_upper_eyelid():
     middle_indices = np.arange(12, 17)
     upper_eyelid_indices = np.hstack((top_indices, middle_indices))
 
-    upper_eyelid_connectivity = list(zip(top_indices, top_indices[1:]))
+    upper_eyelid_connectivity: list[tuple[Any, Any]] = list(
+        zip(top_indices, top_indices[1:])
+    )
     upper_eyelid_connectivity += [(0, 12)]
     upper_eyelid_connectivity += list(zip(middle_indices, middle_indices[1:]))
     upper_eyelid_connectivity += [(16, 6)]
@@ -1085,12 +1088,14 @@ def eye_ibug_open_38_to_eye_ibug_open_38(pcloud):
     iris_connectivity = connectivity_from_range(iris_range, close_loop=True)
     pupil_connectivity = connectivity_from_range(pupil_range, close_loop=True)
 
-    sclera_connectivity = list(zip(sclera_top, sclera_top[1:]))
+    sclera_connectivity: list[tuple[Any, Any]] = list(zip(sclera_top, sclera_top[1:]))
     sclera_connectivity += [(0, 21)]
     sclera_connectivity += list(zip(sclera_bottom, sclera_bottom[1:]))
     sclera_connectivity += [(6, 17)]
 
-    lower_el_connectivity = list(zip(lower_el_top, lower_el_top[1:]))
+    lower_el_connectivity: list[tuple[Any, Any]] = list(
+        zip(lower_el_top, lower_el_top[1:])
+    )
     lower_el_connectivity += [(6, 7)]
     lower_el_connectivity += list(zip(lower_el_bottom, lower_el_bottom[1:]))
     lower_el_connectivity += [(11, 0)]
@@ -1137,7 +1142,9 @@ def eye_ibug_close_17_to_eye_ibug_close_17(pcloud):
     middle_indices = np.arange(12, 17)
     bottom_indices = np.arange(6, 12)
     lower_indices = np.hstack((bottom_indices, 0, middle_indices))
-    lower_connectivity = list(zip(bottom_indices, bottom_indices[1:]))
+    lower_connectivity: list[tuple[Any, Any]] = list(
+        zip(bottom_indices, bottom_indices[1:])
+    )
     lower_connectivity += [(0, 12)]
     lower_connectivity += list(zip(middle_indices, middle_indices[1:]))
     lower_connectivity += [(11, 0)]
