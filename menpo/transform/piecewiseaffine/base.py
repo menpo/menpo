@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from copy import deepcopy
 from itertools import chain
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any, Self, cast
 
 import numpy as np
 from scipy.spatial import cKDTree
@@ -449,7 +449,7 @@ class AbstractPWA(Alignment, Transform, Invertible):
         """
         return True
 
-    def pseudoinverse(self) -> Any:
+    def pseudoinverse(self) -> Self:
         r"""
         The pseudoinverse of the transform - that is, the transform that
         results from swapping `source` and `target`, or more formally, negating

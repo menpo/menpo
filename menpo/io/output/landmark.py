@@ -7,13 +7,14 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
     from typing import IO
 
     from menpo.shape.pointcloud import PointCloud
 
 
 class _UTF8Encoder(json.JSONEncoder):
-    def iterencode(self, obj: dict[str, Any], **kwargs: Any) -> Any:  # type: ignore[override]  # yields bytes, for a binary file
+    def iterencode(self, obj: dict[str, Any], **kwargs: Any) -> Iterator[bytes]:  # type: ignore[override]  # yields bytes, for a binary file
         for chunk in json.JSONEncoder.iterencode(self, obj, **kwargs):
             yield chunk.encode("utf8")
 

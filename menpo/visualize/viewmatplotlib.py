@@ -9,6 +9,7 @@ from menpo.visualize.base import Renderer
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from matplotlib.colors import Colormap
     from matplotlib.figure import Figure
 
     from menpo.shape import PointCloud
@@ -241,7 +242,9 @@ class MatplotlibSubplots(object):
         return True
 
 
-def _parse_cmap(cmap_name: str | None = None, image_shape_len: Any = 3) -> Any:
+def _parse_cmap(
+    cmap_name: str | None = None, image_shape_len: Any = 3
+) -> Colormap | None:
     import matplotlib.cm as cm
     import matplotlib.pyplot as plt
 

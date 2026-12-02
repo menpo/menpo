@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import TYPE_CHECKING, Any, Literal, Self, overload
+from typing import TYPE_CHECKING, Any, Literal, Self, cast, overload
 from warnings import warn
 
 import numpy as np
@@ -1424,7 +1424,7 @@ class MaskedImage(Image):
 
     def _normalize(
         self, scale_func: Any, mode: str = "all", limit_to_mask: bool = True
-    ) -> Any:
+    ) -> Self:
         from menpo.feature import normalize
 
         pixels: Image
@@ -1436,9 +1436,9 @@ class MaskedImage(Image):
         new_img = normalize(pixels, scale_func=scale_func, mode=mode)
 
         if limit_to_mask:
-            return new_img
+            return cast("Self", new_img)
         else:
-            return new_img.as_masked(copy=False, mask=self.mask.copy())
+            return cast("Self", new_img.as_masked(copy=False, mask=self.mask.copy()))
 
     def constrain_mask_to_landmarks(
         self,

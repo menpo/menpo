@@ -388,7 +388,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         return cls(pixels, copy=False)
 
     @classmethod
-    def init_from_rolled_channels(cls, pixels: NDArray[Any]) -> Any:
+    def init_from_rolled_channels(cls, pixels: NDArray[Any]) -> Image:
         r"""
         Deprecated - please use the equivalent ``init_from_channels_at_back`` method.
         """
@@ -3837,10 +3837,10 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
 
         return self._normalize(scale_func, mode=mode)
 
-    def _normalize(self, scale_func: Any, mode: str = "all") -> Any:
+    def _normalize(self, scale_func: Any, mode: str = "all") -> Self:
         from menpo.feature import normalize
 
-        return normalize(self, scale_func=scale_func, mode=mode)
+        return cast("Self", normalize(self, scale_func=scale_func, mode=mode))
 
     def rescale_pixels(
         self, minimum: float, maximum: float, per_channel: bool = True
