@@ -19,7 +19,8 @@ class Landmarkable(Copyable):
     def __init__(self):
         self._landmarks = None
 
-    def n_dims(self):
+    @property
+    def n_dims(self) -> int:
         """
         The total number of dimensions.
 
@@ -106,18 +107,15 @@ class LandmarkManager(MutableMapping, Transformable):
         self._landmark_groups = OrderedDict()
 
     @property
-    def n_dims(self):
+    def n_dims(self) -> int | None:
         """
-        The total number of dimensions.
+        The total number of dimensions, ``None`` when there are no groups.
 
-        :type: `int`
+        :type: `int` or ``None``
         """
-        if self.n_groups != 0:
-            # Python version independent way of getting the first value
-            for v in self._landmark_groups.values():
-                return v.n_dims
-        else:
+        if self.n_groups == 0:
             return None
+        return next(iter(self._landmark_groups.values())).n_dims
 
     def copy(self):
         r"""
