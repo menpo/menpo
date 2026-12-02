@@ -911,5 +911,6 @@ def test_the_interpolation_order_follows_the_dtype_of_the_pixels():
     # the other dtypes keep order 1 as their default, and their dtype
     grey = Image((rs.rand(1, 12, 12) * 255).astype(np.uint8))
     assert grey.rescale(0.5).pixels.dtype == np.uint8
+    # (OpenCV, if it is installed, interpolates 8 bit pixels in fixed point: a few levels from the float result)
     as_float = Image(grey.pixels.astype(float))
-    assert_allclose(grey.rescale(0.5).pixels, as_float.rescale(0.5).pixels, atol=1)
+    assert_allclose(grey.rescale(0.5).pixels, as_float.rescale(0.5).pixels, atol=4)
