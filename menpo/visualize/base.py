@@ -215,6 +215,7 @@ if TYPE_CHECKING:
     from matplotlib.axes import Axes
     from numpy.typing import NDArray
 
+    from menpo.image.base import Image
     from menpo.shape.pointcloud import PointCloud
     from menpo.visualize.types import (
         Colours,
@@ -411,7 +412,7 @@ class ImageViewer(object):
 
 
 def view_image_landmarks(
-    image: Any,
+    image: Image,
     channels: int | Sequence[int] | str | None,
     masked: bool,
     group: str | None,

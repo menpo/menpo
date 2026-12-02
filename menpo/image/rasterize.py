@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 
 
 def check_param(
-    n: int, types: type | tuple[type, ...], param_name: str, param: Any
+    n: int, types: type | tuple[type, ...], param_name: str, param: object
 ) -> list[Any]:
     r"""
     Utility method for validating a given parameter. Since parameters may be
