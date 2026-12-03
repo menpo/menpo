@@ -216,7 +216,7 @@ def test_clip_pixels_keeps_the_type_the_landmarks_and_the_mask():
     clipped = image.clip_pixels()
     assert type(clipped) is MaskedImage
     assert clipped.pixels.min() >= 0 and clipped.pixels.max() <= 1
-    assert_equal(clipped.mask.mask, image.mask.mask)
+    assert_equal(clipped.mask.pixels, image.mask.pixels)
     assert_equal(clipped.landmarks["points"].points, image.landmarks["points"].points)
     assert image.pixels.min() < 0  # the image it was called on is untouched
 

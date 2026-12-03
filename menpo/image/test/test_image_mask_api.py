@@ -100,3 +100,25 @@ def test_warping_a_mask_into_a_mask_gives_a_mask():
     assert not isinstance(warped, MaskedImage)
     assert warped.pixels.dtype == bool
     assert_array_equal(warped.pixels[0], MASK)
+
+
+def test_an_image_warped_into_a_mask_is_masked():
+    image = Image(np.arange(20, dtype=float).reshape(4, 5))
+    warped = image.warp_to_mask(_mask(), Translation([0.0, 0.0]))
+    assert isinstance(warped, MaskedImage)
+    assert_array_equal(warped.mask.pixels[0], MASK)
+    assert_array_equal(warped.pixels[0][MASK], image.pixels[0][MASK])
+
+
+def test_a_masked_image_takes_an_image_as_its_mask():
+    mask = _mask()
+    mask.landmarks["corner"] = PointCloud(np.array([[0.0, 0.0]]))
+    masked = MaskedImage(np.ones((3, 4, 5)), mask=mask)
+    assert masked.mask.pixels.dtype == bool
+    assert_array_equal(masked.mask.pixels[0], MASK)
+    assert "corner" in masked.mask.landmarks
+    # any image of one channel is coerced to bool, as an array is
+    masked = MaskedImage(np.ones((3, 4, 5)), mask=Image(MASK.astype(np.uint8)))
+    assert_array_equal(masked.mask.pixels[0], MASK)
+    with pytest.raises(ValueError, match="one channel"):
+        MaskedImage(np.ones((3, 4, 5)), mask=Image(np.ones((2, 4, 5), dtype=bool)))

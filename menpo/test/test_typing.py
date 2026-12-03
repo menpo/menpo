@@ -148,7 +148,7 @@ def test_an_image_is_typed_by_its_pixel_dtype() -> None:
     assert_type(grey.as_masked().normalize_norm(), MaskedImage[np.floating[Any]])
     assert_type(grey.rasterize_landmarks(), Image[np.uint8])
     # a mask is an Image of bools
-    assert_type(MaskedImage(np.zeros((1, 8, 8))).mask, BooleanImage)
+    assert_type(MaskedImage(np.zeros((1, 8, 8))).mask, Image[np.bool_])
     _takes_mask(mask)
     # covariant: a narrower dtype is accepted where a wider one is expected
     _takes_floating(Image(np.zeros((1, 8, 8))))

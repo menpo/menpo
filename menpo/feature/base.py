@@ -92,7 +92,7 @@ def rebuild_feature_image_with_centres(
     image: Image, f_pixels: NDArray[Any], centres: NDArray[Any]
 ) -> Image:
     if isinstance(image, MaskedImage):
-        mask = sample_mask_for_centres(image.mask.mask, centres)
+        mask = sample_mask_for_centres(image.mask.pixels[0], centres)
         new_image: Image = MaskedImage(f_pixels, mask=mask, copy=False)
     else:
         new_image = Image(f_pixels, copy=False)
