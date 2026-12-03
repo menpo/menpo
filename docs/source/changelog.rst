@@ -172,9 +172,11 @@ annotation means ``Image[Any]``, so existing annotations keep working. ``Boolean
 ``int``, as annotated, not a numpy integer.
 
 **Masks are Images: BooleanImage is deprecated** (`#923`_). A mask is an ``Image`` of one channel of ``bool``
-pixels, and ``Image`` has the mask methods: ``n_true``, ``n_false``, ``all_true``, ``proportion_true``,
-``proportion_false``, ``true_indices``, ``false_indices``, ``invert``, ``bounds_true`` and ``bounds_false``. Type
-checkers accept them on an ``Image[np.bool_]`` only, and at run time they raise a ``TypeError`` on other pixels.
+pixels, and ``Image`` has the mask methods. ``n_true``, ``n_false``, ``all_true``, ``proportion_true``,
+``proportion_false``, ``true_indices``, ``false_indices``, ``bounds_true`` and ``bounds_false`` take any image of one
+channel, a non-zero pixel being ``True`` (NaN included, as for numpy), so a 0/255 mask read from a file works as it
+is; more channels raise a ``ValueError``. ``invert`` takes a mask only: type checkers accept it on an
+``Image[np.bool_]``, and at run time it raises a ``TypeError`` on other pixels.
 ``constrain_to_landmarks`` and ``constrain_to_pointcloud`` work on any image: they set every pixel outside the
 pointcloud to zero (``False`` in a mask) and keep the ones inside. Before, they set the whole mask to the hull, also
 making ``True`` what was ``False`` inside it: to build the mask of a hull, constrain an all-``True`` mask
