@@ -16,17 +16,19 @@ from menpo.transform.base import Transform
 
 def test_return_transform_decides_the_type_of_the_result() -> None:
     image = Image(np.zeros((1, 8, 8)))
-    assert_type(image.rescale(0.5), Image)
-    assert_type(image.rescale(0.5, return_transform=False), Image)
-    assert_type(image.rescale(0.5, return_transform=True), tuple[Image, Homogeneous])
+    assert_type(image.rescale(0.5), Image[np.float64])
+    assert_type(image.rescale(0.5, return_transform=False), Image[np.float64])
+    assert_type(
+        image.rescale(0.5, return_transform=True), tuple[Image[np.float64], Homogeneous]
+    )
     flag = bool(np.random.rand() > 2)
     assert_type(
         image.rescale(0.5, return_transform=flag),
-        Image | tuple[Image, Homogeneous],
+        Image[np.float64] | tuple[Image[np.float64], Homogeneous],
     )
     masked = MaskedImage(np.zeros((1, 8, 8)))
-    assert_type(masked.rescale(0.5), MaskedImage)
-    assert_type(masked.crop_to_true_mask(), MaskedImage)
+    assert_type(masked.rescale(0.5), MaskedImage[np.float64])
+    assert_type(masked.crop_to_true_mask(), MaskedImage[np.float64])
 
 
 def test_copy_and_from_vector_keep_the_class() -> None:
@@ -119,3 +121,40 @@ def test_doc_inherit_keeps_the_signature_of_the_method() -> None:
         model.project_vector(np.zeros(8)), np.ndarray[tuple[Any, ...], np.dtype[Any]]
     )
     assert model.project_vector.__doc__ is not None
+
+
+def _takes_floating(image: Image[np.floating[Any]]) -> None:
+    pass
+
+
+def _takes_mask(image: Image[np.bool_]) -> None:
+    pass
+
+
+def test_an_image_is_typed_by_its_pixel_dtype() -> None:
+    from menpo.image import BooleanImage
+    from menpo.transform import Translation
+
+    grey = Image(np.arange(64, dtype=np.uint8).reshape(8, 8))
+    grey.landmarks["pts"] = PointCloud(np.array([[1.0, 1.0], [5.0, 5.0]]))
+    assert_type(grey, Image[np.uint8])
+    # the dtype-keeping methods keep it, the class too
+    assert_type(grey.resize((4, 4)), Image[np.uint8])
+    assert_type(grey.as_masked(), MaskedImage[np.uint8])
+    mask = BooleanImage.init_blank((8, 8))
+    assert_type(grey.warp_to_mask(mask, Translation([0.0, 0.0])), MaskedImage[np.uint8])
+    # the two that change it say so
+    assert_type(grey.normalize_std(), Image[np.floating[Any]])
+    assert_type(grey.as_masked().normalize_norm(), MaskedImage[np.floating[Any]])
+    assert_type(grey.rasterize_landmarks(), Image[np.uint8])
+    # a mask is an Image of bools
+    assert_type(MaskedImage(np.zeros((1, 8, 8))).mask, BooleanImage)
+    _takes_mask(mask)
+    # covariant: a narrower dtype is accepted where a wider one is expected
+    _takes_floating(Image(np.zeros((1, 8, 8))))
+    _takes_floating(Image(np.zeros((1, 8, 8), dtype=np.float32)))
+    # ... and a different dtype is not
+    _takes_mask(Image(np.zeros((1, 8, 8))))  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
+    _takes_floating(grey)  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
+    # an image whose dtype the checker can't see is Image[Any], and accepted anywhere
+    _takes_mask(Image(np.asarray(np.zeros((1, 8, 8)), dtype=bool)))

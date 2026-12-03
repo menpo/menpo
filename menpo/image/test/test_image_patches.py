@@ -316,3 +316,13 @@ def test_create_patches_image():
     assert patches_image.n_channels == patches.shape[2]
     assert patches_image.landmarks.n_groups == 1
     assert patches_image.landmarks["patch_centers"].n_points == 17
+
+
+def test_create_patches_image_from_one_index():
+    image = mio.import_builtin_asset.takeo_ppm()
+    patches = image.extract_patches_around_landmarks(
+        patch_shape=(7, 14), as_single_array=True
+    )
+    pc = image.landmarks["PTS"]
+    patches_image = _create_patches_image(patches, pc, patches_indices=3)
+    assert patches_image.landmarks["patch_centers"].n_points == 1

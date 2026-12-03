@@ -164,6 +164,13 @@ test matrix, against that job's Python and its numpy and scipy (their type stubs
 - the ljson exporter encodes the JSON itself (the same bytes) instead of a ``JSONEncoder`` that yields bytes;
 - two tests that could not fail now test something (``assert ~np.allclose(...)`` and an assert of a tuple).
 
+``Image`` is generic over the dtype of its pixels: ``Image(np.zeros((8, 8), dtype=np.uint8))`` is an
+``Image[np.uint8]``, the methods that keep the dtype keep it, ``normalize_std``/``normalize_norm`` give
+``Image[np.floating]``, ``rasterize_landmarks`` an ``Image[np.uint8]``, ``as_masked``/``warp_to_mask`` a
+``MaskedImage`` of the same dtype, and ``BooleanImage`` is an ``Image[np.bool_]``. A bare ``Image`` in an
+annotation means ``Image[Any]``, so existing annotations keep working. ``BooleanImage.n_true()`` returns a Python
+``int``, as annotated, not a numpy integer.
+
 Github Pull Requests
 ....................
 - `#920`_ Check with ty in CI, and type check on every tested Python (@patricksnape)

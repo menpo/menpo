@@ -145,3 +145,14 @@ def test_constrain_landmarks_to_bounds():
         im.constrain_landmarks_to_bounds()
     assert not im.has_landmarks_outside_bounds()
     assert_allclose(im.landmarks["test"].bounds(), im.bounds())
+
+
+def test_as_histogram_gives_lists_per_channel_and_arrays_otherwise():
+    rgb = Image(np.arange(48, dtype=float).reshape(3, 4, 4))
+    hist, edges = rgb.as_histogram(keep_channels=True, bins=4)
+    assert isinstance(hist, list) and len(hist) == 3
+    assert isinstance(edges, list) and len(edges) == 3
+    hist, edges = rgb.as_histogram(keep_channels=False, bins=4)
+    assert isinstance(hist, np.ndarray) and hist.sum() == 48
+    grey_hist, _ = Image(np.arange(16, dtype=float).reshape(4, 4)).as_histogram(bins=4)
+    assert isinstance(grey_hist, np.ndarray)
