@@ -3891,7 +3891,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable, Generic[
         return np.squeeze(p)
 
     # The mask API: on an image of one channel of bool pixels (a mask). Anything else raises a TypeError
-    # (another dtype) or a ValueError (more channels).
+    # (another dtype) or a ValueError (more channels). constrain_to_* (last) works on any image.
 
     def n_true(self: Image[np.bool_]) -> int:
         r"""
@@ -4041,14 +4041,17 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable, Generic[
         )
 
     def constrain_to_landmarks(
-        self: MaskT, group: str | None = None, batch_size: int | None = None
-    ) -> MaskT:
+        self, group: str | None = None, batch_size: int | None = None
+    ) -> Self:
         r"""
-        A copy of this mask whose ``True`` values are restricted to the convex
-        hull around the landmarks chosen. This is not a per-pixel convex hull,
-        but a triangulated approximation. If the landmarks are a
-        :map:`TriMesh`, its triangulation is used; if they are a
-        :map:`PointCloud`, a Delaunay triangulation of them.
+        A copy of this image with every pixel outside the convex hull of the
+        landmarks set to zero (``False`` for a mask); the pixels inside keep
+        their values. The hull is not a per-pixel convex hull but a
+        triangulated approximation: the triangulation of the landmarks if they
+        are a :map:`TriMesh`, else a Delaunay triangulation of them.
+
+        To build the mask of the hull, constrain a mask that is all ``True``:
+        ``Image.init_blank(shape, fill=True, dtype=bool).constrain_to_landmarks(group)``.
 
         Parameters
         ----------
@@ -4064,23 +4067,23 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable, Generic[
 
         Returns
         -------
-        constrained : :map:`Image`
-            The new mask, constrained by the given landmark group.
+        constrained : ``type(self)``
+            A copy of this image, zero outside the landmarks.
         """
         return self.constrain_to_pointcloud(
             self.landmarks[group], batch_size=batch_size
         )
 
     def constrain_to_pointcloud(
-        self: MaskT,
+        self,
         pointcloud: PointCloud | TriMesh,
         batch_size: int | None = None,
         point_in_pointcloud: str | PointInPointcloud = "pwa",
-    ) -> MaskT:
+    ) -> Self:
         r"""
-        A copy of this mask whose ``True`` values are restricted to the convex
-        hull around a pointcloud. Whether a pixel is inside or outside of the
-        pointcloud is decided by ``point_in_pointcloud``. By default a
+        A copy of this image with every pixel outside a pointcloud set to zero
+        (``False`` for a mask); the pixels inside keep their values. Whether a
+        pixel is inside is decided by ``point_in_pointcloud``. By default a
         Piecewise Affine transform is used to test for containment, which is
         useful when aligning images by their landmarks. The triangulation is
         Delaunay's: to choose it, pass a :map:`TriMesh` as ``pointcloud``, and
@@ -4090,6 +4093,9 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable, Generic[
         ('convex_hull'). Here, there is no specialization for :map:`TriMesh`
         instances. Alternatively, a callable can be provided to override the
         test. The provided implementations are only valid for 2D images.
+
+        To build the mask of the pointcloud, constrain a mask that is all
+        ``True``: ``Image.init_blank(shape, fill=True, dtype=bool).constrain_to_pointcloud(pc)``.
 
         Parameters
         ----------
@@ -4119,8 +4125,8 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable, Generic[
 
         Returns
         -------
-        constrained : :map:`Image`
-            The new mask, constrained by the given pointcloud.
+        constrained : ``type(self)``
+            A copy of this image, zero outside the pointcloud.
 
         Raises
         ------
@@ -4131,8 +4137,6 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable, Generic[
         """
         from .boolean import convex_hull_point_in_pointcloud, pwa_point_in_pointcloud
 
-        _check_is_mask(self, "constrain_to_pointcloud")
-        copy = self.copy()
         if point_in_pointcloud in {"pwa", "convex_hull"} and self.n_dims != 2:
             raise ValueError(
                 "Can only constrain mask on 2D images with the "
@@ -4157,32 +4161,26 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable, Generic[
                 "to test. {} is an unknown option.".format(point_in_pointcloud)
             )
 
-        # Only consider indices inside the bounding box of the PointCloud
-        bounds = pointcloud.bounds()
-        # Convert to integer to try and reduce boundary fp rounding errors.
-        int_bounds = [b.astype(int) for b in bounds]
-        indices = copy.indices()
-
+        # Only test the indices inside the bounding box of the PointCloud
+        # (integer bounds reduce fp rounding errors at the boundary)
+        int_bounds = [b.astype(int) for b in pointcloud.bounds()]
+        indices = self.indices()
         # This loop is to ensure the code is multi-dimensional
         for k in range(self.n_dims):
             indices = indices[indices[:, k] >= int_bounds[0][k], :]
             indices = indices[indices[:, k] <= int_bounds[1][k], :]
-        # Due to only testing bounding box indices, make sure the mask starts
-        # off as all False
-        copy.pixels[:] = False
-
-        # slice(0, 1) because we know we only have 1 channel
-        # Slice all the channels, only inside the bounding box (for setting
-        # the new mask values).
-        all_channels = [slice(0, 1)]
-        slices = tuple(
-            all_channels
-            + [
-                slice(int_bounds[0][k], int_bounds[1][k] + 1)
-                for k in range(self.n_dims)
-            ]
+        box = tuple(
+            slice(int_bounds[0][k], int_bounds[1][k] + 1) for k in range(self.n_dims)
         )
-        copy.pixels[slices].flat = point_in_pointcloud(pointcloud, indices)
+        # inside: True where the pixel is inside the pointcloud (everything
+        # outside the bounding box is outside)
+        inside = np.zeros(self.shape, dtype=bool)
+        inside[box] = np.asarray(
+            point_in_pointcloud(pointcloud, indices), dtype=bool
+        ).reshape(inside[box].shape)  # the indices are in the box's C order
+
+        copy = self.copy()
+        copy.pixels[:, ~inside] = 0
         return copy
 
     def __str__(self) -> str:

@@ -173,9 +173,14 @@ annotation means ``Image[Any]``, so existing annotations keep working. ``Boolean
 
 **Masks are Images: BooleanImage is deprecated** (`#923`_). A mask is an ``Image`` of one channel of ``bool``
 pixels, and ``Image`` has the mask methods: ``n_true``, ``n_false``, ``all_true``, ``proportion_true``,
-``proportion_false``, ``true_indices``, ``false_indices``, ``invert``, ``bounds_true``, ``bounds_false``,
-``constrain_to_landmarks`` and ``constrain_to_pointcloud``. Type checkers accept them on an ``Image[np.bool_]`` only, and
-at run time they raise a ``TypeError`` on other pixels. ``MaskedImage.mask``, the masks of the features, a mask
+``proportion_false``, ``true_indices``, ``false_indices``, ``invert``, ``bounds_true`` and ``bounds_false``. Type
+checkers accept them on an ``Image[np.bool_]`` only, and at run time they raise a ``TypeError`` on other pixels.
+``constrain_to_landmarks`` and ``constrain_to_pointcloud`` work on any image: they set every pixel outside the
+pointcloud to zero (``False`` in a mask) and keep the ones inside. Before, they set the whole mask to the hull, also
+making ``True`` what was ``False`` inside it: to build the mask of a hull, constrain an all-``True`` mask
+(``Image.init_blank(shape, fill=True, dtype=bool).constrain_to_pointcloud(pc)``). So
+``MaskedImage.constrain_mask_to_landmarks``/``constrain_mask_to_pointcloud`` keep the holes the mask already had inside
+the landmarks; from the usual all-``True`` mask, nothing changes. ``MaskedImage.mask``, the masks of the features, a mask
 warped into a mask and a 1-bit image read from a file are all ``Image``\ s, and a ``MaskedImage`` takes any image of
 one channel as its mask (an array, as before, too). Old code keeps working, with a ``MenpoDeprecationWarning``:
 
