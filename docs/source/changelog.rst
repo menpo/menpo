@@ -171,11 +171,40 @@ test matrix, against that job's Python and its numpy and scipy (their type stubs
 annotation means ``Image[Any]``, so existing annotations keep working. ``BooleanImage.n_true()`` returns a Python
 ``int``, as annotated, not a numpy integer.
 
+**Masks are Images: BooleanImage is deprecated** (`#923`_). A mask is an ``Image`` of one channel of ``bool``
+pixels, and ``Image`` has the mask methods: ``n_true``, ``n_false``, ``all_true``, ``proportion_true``,
+``proportion_false``, ``true_indices``, ``false_indices``, ``invert``, ``bounds_true``, ``bounds_false``,
+``constrain_to_landmarks`` and ``constrain_to_pointcloud``. Type checkers accept them on an ``Image[np.bool_]`` only, and
+at run time they raise a ``TypeError`` on other pixels. ``MaskedImage.mask``, the masks of the features, a mask
+warped into a mask and a 1-bit image read from a file are all ``Image``\ s, and a ``MaskedImage`` takes any image of
+one channel as its mask (an array, as before, too). Old code keeps working, with a ``MenpoDeprecationWarning``:
+
+=============================================================  ======================================================
+Before                                                         Now
+=============================================================  ======================================================
+``BooleanImage(mask_2d)``                                      ``Image(mask_2d)``
+``BooleanImage(mask_nd)`` (no channel axis)                    ``mask_from_array(mask_nd)`` (``menpo.image.boolean``)
+``BooleanImage.init_blank(shape, fill=True)``                  ``Image.init_blank(shape, fill=True, dtype=bool)``
+``BooleanImage.init_from_pointcloud(pc, group=g)``             ``Image.init_from_pointcloud(pc, group=g, fill=True,
+                                                               dtype=bool).constrain_to_landmarks(g)``
+``mask.mask`` (the values without the channel axis)            ``mask.pixels[0]``
+``isinstance(x, BooleanImage)``                                still works: ``True`` for any such mask
+=============================================================  ======================================================
+
+A ``BooleanImage`` pickled by an older menpo loads as an ``Image``. What cannot carry over: ``type(x) is BooleanImage``
+and ``issubclass`` are ``False`` and subclasses of ``BooleanImage`` get an ``Image``; ``isinstance(x, BooleanImage)`` is
+``True`` for every image of one channel of bools that is not a ``MaskedImage``, whatever made it; ``hasattr(x, "mask")``
+is ``True`` for those too (the deprecated ``.mask``), so it does not tell a ``MaskedImage`` apart; ``str()`` of a mask
+says ``Image``; ``as_masked()`` of a mask works (it raised); normalizing a mask (``normalize_std``, ``normalize_norm``,
+``normalize_var``, ``normalize``) raises a ``TypeError`` (a ``BooleanImage`` gave bool pixels back); and a mask pickled
+by this menpo loads in an older one as a plain ``Image``, without the mask methods.
+
 Github Pull Requests
 ....................
 - `#920`_ Check with ty in CI, and type check on every tested Python (@patricksnape)
 - `#921`_ Make Image generic over its pixel dtype (@patricksnape)
 - `#922`_ CI: test on Python 3.15 (@patricksnape)
+- `#923`_ Masks are Images: deprecate BooleanImage (@patricksnape)
 - `#919`_ Ship ``py.typed``, so that type checkers use the annotations (@patricksnape)
 - `#886`_ Changelog: add the missing 0.12.1 entry and require an entry for every release (@patricksnape)
 - `#887`_ Add impute to the linear and PCA models (@patricksnape)
@@ -240,6 +269,7 @@ Github Pull Requests
 .. _#920: https://github.com/menpo/menpo/pull/920
 .. _#921: https://github.com/menpo/menpo/pull/921
 .. _#922: https://github.com/menpo/menpo/pull/922
+.. _#923: https://github.com/menpo/menpo/pull/923
 
 0.12.1 (2026/11/19)
 -------------------
