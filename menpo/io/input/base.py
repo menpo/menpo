@@ -31,7 +31,6 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from menpo.image.base import Image
-    from menpo.image.boolean import BooleanImage
     from menpo.image.masked import MaskedImage
     from menpo.io.types import (
         ImageLandmarkResolver,
@@ -357,7 +356,7 @@ def import_image(
     landmark_resolver: ImageLandmarkResolver | None = same_name,
     normalize: bool | None = None,
     normalise: bool | None = None,
-) -> BooleanImage | MaskedImage | Image:
+) -> Image:
     r"""Single image (and associated landmarks) importer.
 
     If an image file is found at `filepath`, returns an :map:`Image` or

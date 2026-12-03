@@ -7,7 +7,7 @@ from pytest import raises
 
 import menpo
 import menpo.io as mio
-from menpo.image import BooleanImage, Image, MaskedImage, OutOfMaskSampleError
+from menpo.image import Image, MaskedImage, OutOfMaskSampleError
 
 try:
     from menpo.image.interpolation import cv2_perspective_interpolation
@@ -60,7 +60,7 @@ def gray_image():
 @pytest.fixture()
 def gray_template(gray_image):
     gray_template = gray_image.crop(*CROP_COORDS)
-    mask = BooleanImage.init_blank(gray_template.shape)
+    mask = Image.init_blank(gray_template.shape, fill=True, dtype=bool)
     return gray_template, mask
 
 
@@ -88,7 +88,7 @@ def test_warp_gray_batch(gray_image, gray_template, target_transform):
 
 def test_warp_multi(rgb_image, target_transform):
     rgb_template = rgb_image.crop(*CROP_COORDS)
-    mask = BooleanImage.init_blank(rgb_template.shape)
+    mask = Image.init_blank(rgb_template.shape, fill=True, dtype=bool)
     warped_im = rgb_image.warp_to_mask(mask, target_transform)
 
     assert warped_im.shape == rgb_template.shape
@@ -96,13 +96,13 @@ def test_warp_multi(rgb_image, target_transform):
 
 
 def test_warp_to_mask_boolean():
-    b = BooleanImage.init_blank((10, 10))
+    b = Image.init_blank((10, 10), fill=True, dtype=bool)
     b.pixels[:, :5] = False
-    template_mask = BooleanImage.init_blank((10, 10))
+    template_mask = Image.init_blank((10, 10), fill=True, dtype=bool)
     template_mask.pixels[:5, :] = False
     t = Affine.init_identity(2)
     warped_mask = b.warp_to_mask(template_mask, t)
-    assert type(warped_mask) == BooleanImage
+    assert type(warped_mask) is Image and warped_mask.pixels.dtype == bool
     result = template_mask.pixels.copy()
     result[:, :5] = False
     assert np.all(result == warped_mask.pixels)
@@ -111,7 +111,7 @@ def test_warp_to_mask_boolean():
 def test_warp_to_mask_image():
     img = Image.init_blank((10, 10), n_channels=2)
     img.pixels[:, :, :5] = 0.5
-    template_mask = BooleanImage.init_blank((10, 10))
+    template_mask = Image.init_blank((10, 10), fill=True, dtype=bool)
     template_mask.pixels[:, 5:, :] = False
     t = Affine.init_identity(2)
     warped_img = img.warp_to_mask(template_mask, t)
@@ -122,11 +122,11 @@ def test_warp_to_mask_image():
 
 
 def test_warp_to_mask_masked_image():
-    mask = BooleanImage.init_blank((15, 15))
+    mask = Image.init_blank((15, 15), fill=True, dtype=bool)
     # make a truncated mask on the original image
     mask.pixels[0, -1, -1] = False
     img = MaskedImage.init_blank((15, 15), n_channels=2, mask=mask, fill=2.5)
-    template_mask = BooleanImage.init_blank((10, 10), fill=False)
+    template_mask = Image.init_blank((10, 10), fill=False, dtype=bool)
     template_mask.pixels[:, :5, :5] = True
     t = Affine.init_identity(2)
     warped_img = img.warp_to_mask(template_mask, t)
@@ -134,7 +134,7 @@ def test_warp_to_mask_masked_image():
 
     result = Image.init_blank((10, 10), n_channels=2).pixels
     result[:, :5, :5] = 2.5
-    result_mask = BooleanImage.init_blank((10, 10), fill=False).pixels
+    result_mask = Image.init_blank((10, 10), fill=False, dtype=bool).pixels
     result_mask[:, :5, :5] = True
     assert warped_img.n_true_pixels() == 25
     assert_allclose(result, warped_img.pixels)
@@ -144,7 +144,7 @@ def test_warp_to_mask_masked_image():
 def test_warp_to_mask_masked_image_all_true():
     img = MaskedImage.init_blank((10, 10), fill=2.5)
 
-    template_mask = BooleanImage.init_blank((10, 10), fill=False)
+    template_mask = Image.init_blank((10, 10), fill=False, dtype=bool)
     template_mask.pixels[:, :5, :5] = True
     t = Affine.init_identity(2)
     warped_img = img.warp_to_mask(template_mask, t)
@@ -155,7 +155,7 @@ def test_warp_to_shape_equal_warp_to_mask():
     r = menpo.transform.UniformScale(2.0, n_dims=2)
     b = mio.import_builtin_asset("breakingbad.jpg")
     m_shape = b.warp_to_shape((540, 960), r)
-    m_mask = b.warp_to_mask(menpo.image.BooleanImage.init_blank((540, 960)), r)
+    m_mask = b.warp_to_mask(Image.init_blank((540, 960), fill=True, dtype=bool), r)
     assert_allclose(m_shape.pixels, m_mask.pixels)
 
 
@@ -167,7 +167,7 @@ def test_warp_to_shape_batch():
 
 
 def test_rescale_boolean():
-    mask = BooleanImage.init_blank((100, 100))
+    mask = Image.init_blank((100, 100), fill=True, dtype=bool)
     mask.resize((10, 10))
 
 
@@ -222,7 +222,7 @@ def test_sample_maskedimage_error_values():
 
 
 def test_sample_booleanimage():
-    im = BooleanImage.init_blank((100, 100))
+    im = Image.init_blank((100, 100), fill=True, dtype=bool)
     im.pixels[0, 1, 0] = False
     p = PointCloud(np.array([[0, 0], [1, 0]]))
 
@@ -259,7 +259,7 @@ def test_zoom_image():
 
 
 def test_zoom_booleanimage():
-    im = BooleanImage.init_blank((100, 100))
+    im = Image.init_blank((100, 100), fill=True, dtype=bool)
     im.pixels[0, 0, :] = False
     im.pixels[0, -1, :] = False
     im.pixels[0, :, 0] = False

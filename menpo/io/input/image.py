@@ -7,8 +7,9 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 
 from menpo.base import LazyList
-from menpo.image import BooleanImage, Image, MaskedImage
+from menpo.image import Image, MaskedImage
 from menpo.image.base import channels_to_front, normalize_pixels_range
+from menpo.image.boolean import mask_from_array
 
 if TYPE_CHECKING:
     from imageio.core.format import Format
@@ -44,7 +45,7 @@ def pillow_importer(
         Imported as :map:`MaskedImage` if normalize is ``True`` else imported
         as a 4 channel `uint8` image.
     1:
-        Imported as a :map:`BooleanImage`. Normalisation is ignored.
+        Imported as a mask: an :map:`Image` of one channel of `bool` pixels. Normalisation is ignored.
     F:
         Imported as a floating point image. Normalisation is ignored.
 
@@ -91,7 +92,7 @@ def pillow_importer(
     elif mode == "1":
         # Convert to 'L' type (http://stackoverflow.com/a/4114122/1716869).
         # Can't normalize a binary image
-        image = BooleanImage(_pil_to_numpy(pil_image, False, convert="L"), copy=True)
+        image = mask_from_array(_pil_to_numpy(pil_image, False, convert="L"), copy=True)
     elif mode == "P":
         # Convert pallete images to RGB
         image = Image.init_from_channels_at_back(

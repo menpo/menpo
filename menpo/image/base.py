@@ -393,6 +393,26 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable, Generic[
             )
         self.pixels = image_data
 
+    if not TYPE_CHECKING:
+        # Hidden from type checkers, so that they keep rejecting unknown attributes of an Image.
+
+        def __getattr__(self, name: str) -> Any:
+            # Only called for an attribute that is not found: a MaskedImage's mask is an instance attribute
+            # and never gets here. BooleanImage.mask, the mask's values without the channel axis, lives on
+            # for masks, deprecated.
+            if name == "mask":
+                pixels = self.__dict__.get("pixels")
+                if pixels is not None and pixels.dtype == bool and pixels.shape[0] == 1:
+                    warn(
+                        "mask.mask (BooleanImage.mask) is deprecated: use mask.pixels[0].",
+                        MenpoDeprecationWarning,
+                        stacklevel=2,
+                    )
+                    return pixels[0]
+            raise AttributeError(
+                "'{}' object has no attribute '{}'".format(type(self).__name__, name)
+            )
+
     @classmethod
     def init_blank(
         cls,
@@ -805,6 +825,8 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable, Generic[
         image_data = vector.reshape((n_channels,) + self.shape)
         new_image = Image(image_data, copy=copy)
         new_image.landmarks = self.landmarks
+        if hasattr(self, "path"):
+            new_image.path = self.path
         return new_image
 
     def _from_vector_inplace(self, vector: NDArray[Any], copy: bool = True) -> None:
@@ -815,7 +837,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable, Generic[
         Parameters
         ----------
         vector : ``(n_pixels,)`` `bool ndarray`
-            A vector vector of all the pixels of a :map:`BooleanImage`.
+            A vector of all the pixels of this image.
         copy: `bool`, optional
             If ``False``, the vector will be set as the pixels. If ``True``, a
             copy of the vector is taken.
@@ -827,10 +849,10 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable, Generic[
 
         Note
         ----
-        For :map:`BooleanImage` this is rebuilding a boolean image **itself**
-        from boolean values. The mask is in no way interpreted in performing
-        the operation, in contrast to :map:`MaskedImage`, where only the masked
-        region is used in :meth:`from_vector_inplace` and :meth:`as_vector`.
+        For a mask this is rebuilding the mask **itself** from boolean values.
+        The mask is in no way interpreted in performing the operation, in
+        contrast to :map:`MaskedImage`, where only the masked region is used in
+        :meth:`from_vector_inplace` and :meth:`as_vector`.
         """
         image_data = vector.reshape(self.pixels.shape)
         if not copy:

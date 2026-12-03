@@ -102,6 +102,11 @@ ignore_errors = true
 include = ["menpo"]
 exclude = ["menpo/_version.py"]
 
+[[tool.ty.overrides]]
+# the tests of the deprecated BooleanImage use it on purpose
+include = ["menpo/image/test/test_boolean_shim.py"]
+rules = { deprecated = "ignore" }
+
 [tool.ty.analysis]
 # optional dependencies, as in mypy's ignore_missing_imports above
 allowed-unresolved-imports = ["cv2", "cv2.**", "cyvlfeat.**", "menpo3d.**", "menpowidgets.**"]

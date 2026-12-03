@@ -1,6 +1,6 @@
 import numpy as np
 
-from menpo.image import BooleanImage, Image, MaskedImage
+from menpo.image import Image, MaskedImage
 from menpo.shape import PointCloud
 from menpo.testing import is_same_array
 
@@ -18,10 +18,10 @@ def test_image_copy():
     )
 
 
-def test_booleanimage_copy():
+def test_mask_copy():
     pixels = np.ones([10, 10], dtype=bool)
     landmarks = PointCloud(np.ones([3, 2]), copy=False)
-    im = BooleanImage(pixels, copy=False)
+    im = Image(pixels, copy=False)
     im.landmarks["test"] = landmarks
     im_copy = im.copy()
 

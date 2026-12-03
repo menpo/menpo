@@ -79,7 +79,8 @@ def _load(protocol):
 @pytest.mark.parametrize("protocol", sorted(PICKLES))
 def test_a_pickled_mask_loads_as_a_mask(protocol):
     mask = _load(protocol)["mask"]
-    assert isinstance(mask, Image)
+    # BooleanImage is a deprecated name now: the mask loads as an Image
+    assert type(mask) is Image
     assert mask.pixels.dtype == bool and mask.pixels.shape == (1, 6, 7)
     assert_array_equal(mask.pixels[0], MASK)
     assert mask.n_true() == MASK.sum()
@@ -92,7 +93,7 @@ def test_a_pickled_masked_image_keeps_its_mask(protocol):
     masked = _load(protocol)["masked"]
     assert isinstance(masked, MaskedImage)
     assert_array_equal(masked.pixels, np.arange(126).reshape(3, 6, 7) / 10.0)
-    assert masked.mask.pixels.dtype == bool
+    assert type(masked.mask) is Image and masked.mask.pixels.dtype == bool
     assert_array_equal(masked.mask.pixels[0], MASK)
     assert masked.n_true_pixels() == MASK.sum()
     assert_array_equal(masked.as_vector(), masked.pixels[:, MASK].ravel())
