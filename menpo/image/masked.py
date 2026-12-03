@@ -10,7 +10,7 @@ from menpo.transform import Translation
 from menpo.visualize.base import ImageViewer
 
 from .base import DT, Image, round_image_shape
-from .boolean import BooleanImage
+from .boolean import _mask_from_pointcloud, mask_from_array
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -61,13 +61,13 @@ class OutOfMaskSampleError(ValueError):
 def _as_mask(mask: Image[Any] | NDArray[Any], copy: bool = True) -> Image[np.bool_]:
     r"""The mask of a :map:`MaskedImage`, from an array (without a channel axis) or an image of one channel.
     Either is coerced to `bool`; a mask image keeps its landmarks and path."""
-    if isinstance(mask, BooleanImage):
-        return mask.copy() if copy else mask
     if isinstance(mask, Image):
         if mask.n_channels != 1:
             raise ValueError("A mask has one channel, not {}".format(mask.n_channels))
-        return copy_landmarks_and_path(mask, BooleanImage(mask.pixels[0], copy=copy))
-    return BooleanImage(mask, copy=copy)
+        if mask.pixels.dtype == bool and not isinstance(mask, MaskedImage):
+            return mask.copy() if copy else mask
+        return copy_landmarks_and_path(mask, mask_from_array(mask.pixels[0], copy=copy))
+    return mask_from_array(mask, copy=copy)
 
 
 class MaskedImage(Image[DT]):
@@ -261,7 +261,7 @@ class MaskedImage(Image[DT]):
         origin_pc = Translation(-minimum).apply(pointcloud)
         image_shape = origin_pc.range(boundary=boundary)
         if constrain_mask:
-            new_mask = BooleanImage.init_from_pointcloud(
+            new_mask = _mask_from_pointcloud(
                 origin_pc, group=None, boundary=boundary, constrain=True, fill=False
             )
         else:

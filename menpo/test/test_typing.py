@@ -132,7 +132,6 @@ def _takes_mask(image: Image[np.bool_]) -> None:
 
 
 def test_an_image_is_typed_by_its_pixel_dtype() -> None:
-    from menpo.image import BooleanImage
     from menpo.transform import Translation
 
     grey = Image(np.arange(64, dtype=np.uint8).reshape(8, 8))
@@ -141,7 +140,7 @@ def test_an_image_is_typed_by_its_pixel_dtype() -> None:
     # the dtype-keeping methods keep it, the class too
     assert_type(grey.resize((4, 4)), Image[np.uint8])
     assert_type(grey.as_masked(), MaskedImage[np.uint8])
-    mask = BooleanImage.init_blank((8, 8))
+    mask = Image.init_blank((8, 8), fill=True, dtype=bool)
     assert_type(grey.warp_to_mask(mask, Translation([0.0, 0.0])), MaskedImage[np.uint8])
     # the two that change it say so
     assert_type(grey.normalize_std(), Image[np.floating[Any]])

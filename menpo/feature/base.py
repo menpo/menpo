@@ -6,7 +6,8 @@ from typing import TYPE_CHECKING, Any, Concatenate, ParamSpec, TypeVar, cast
 
 import numpy as np
 
-from menpo.image import BooleanImage, Image, MaskedImage
+from menpo.image import Image, MaskedImage
+from menpo.image.boolean import mask_from_array
 from menpo.transform import NonUniformScale, Translation
 
 if TYPE_CHECKING:
@@ -46,7 +47,9 @@ def lm_centres_correction(centres: NDArray[Any]) -> ComposableTransform:
     return t.compose_before(s)
 
 
-def sample_mask_for_centres(mask: NDArray[Any], centres: NDArray[Any]) -> BooleanImage:
+def sample_mask_for_centres(
+    mask: NDArray[Any], centres: NDArray[Any]
+) -> Image[np.bool_]:
     r"""
     Sample a mask at the centres
 
@@ -60,7 +63,7 @@ def sample_mask_for_centres(mask: NDArray[Any], centres: NDArray[Any]) -> Boolea
         appropriately. If None, no scaling is applied.
 
     """
-    return BooleanImage(mask[centres[..., 0], centres[..., 1]], copy=False)
+    return mask_from_array(mask[centres[..., 0], centres[..., 1]], copy=False)
 
 
 def rebuild_feature_image(image: Image, f_pixels: NDArray[Any]) -> Image:

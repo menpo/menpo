@@ -5,7 +5,7 @@ import numpy as np
 from numpy.testing import assert_allclose, assert_equal
 from pytest import raises
 
-from menpo.image import BooleanImage, Image, MaskedImage
+from menpo.image import Image, MaskedImage
 from menpo.testing import is_same_array
 
 
@@ -229,58 +229,53 @@ def test_clip_pixels_of_a_dtype_it_does_not_know_needs_a_maximum():
     assert image.clip_pixels(maximum=5).pixels.max() == 5
 
 
-def test_boolean_image_wrong_round():
-    with raises(ValueError):
-        BooleanImage.init_blank((12, 12), round="ads")
-
-
 def test_boolean_image_proportion_true():
-    image = BooleanImage.init_blank((10, 10))
+    image = Image.init_blank((10, 10), fill=True, dtype=bool)
     image.pixels[0, :7] = False
     assert image.proportion_true() == 0.3
 
 
 def test_boolean_image_proportion_false():
-    image = BooleanImage.init_blank((10, 10))
+    image = Image.init_blank((10, 10), fill=True, dtype=bool)
     image.pixels[0, :7] = False
     assert image.proportion_false() == 0.7
 
 
 def test_boolean_image_proportion_sums():
-    image = BooleanImage.init_blank((10, 10))
+    image = Image.init_blank((10, 10), fill=True, dtype=bool)
     image.pixels[0, :7] = False
     assert image.proportion_true() + image.proportion_false() == 1
 
 
 def test_boolean_image_false_indices():
-    image = BooleanImage.init_blank((2, 3))
+    image = Image.init_blank((2, 3), fill=True, dtype=bool)
     image.pixels[0, 0, 1] = False
     image.pixels[0, 1, 2] = False
     assert np.all(image.false_indices() == np.array([[0, 1], [1, 2]]))
 
 
 def test_boolean_image_str():
-    image = BooleanImage.init_blank((2, 3))
-    assert image.__str__() == "BooleanImage: shape: (2, 3), proportion_true: 100.0%"
+    image = Image.init_blank((2, 3), fill=True, dtype=bool)
+    assert image.__str__() == "Image: shape: (2, 3), proportion_true: 100.0%"
 
 
 def test_boolean_image_from_vector():
     vector = np.zeros(16, dtype=bool)
-    image = BooleanImage.init_blank((4, 4))
+    image = Image.init_blank((4, 4), fill=True, dtype=bool)
     image2 = image.from_vector(vector)
     assert np.all(image2.as_vector() == vector)
 
 
 def test_boolean_image_from_vector_no_copy():
     vector = np.zeros(16, dtype=bool)
-    image = BooleanImage.init_blank((4, 4))
+    image = Image.init_blank((4, 4), fill=True, dtype=bool)
     image2 = image.from_vector(vector, copy=False)
     assert is_same_array(image2.pixels.ravel(), vector)
 
 
 def test_boolean_image_from_vector_no_copy_raises():
     vector = np.zeros(16, dtype=bool)
-    image = BooleanImage.init_blank((4, 4))
+    image = Image.init_blank((4, 4), fill=True, dtype=bool)
     with warnings.catch_warnings(record=True) as w:
         warnings.simplefilter("always")
         image.from_vector(vector[::-1], copy=False)
@@ -288,19 +283,19 @@ def test_boolean_image_from_vector_no_copy_raises():
 
 
 def test_boolean_image_invert_double_noop():
-    image = BooleanImage.init_blank((4, 4))
+    image = Image.init_blank((4, 4), fill=True, dtype=bool)
     assert np.all(image.invert().invert().pixels)
 
 
 def test_boolean_image_invert():
-    image = BooleanImage.init_blank((4, 4))
+    image = Image.init_blank((4, 4), fill=True, dtype=bool)
     image2 = image.invert()
     assert np.all(image.pixels)
     assert np.all(~image2.pixels)
 
 
 def test_boolean_bounds_false():
-    mask = BooleanImage.init_blank((8, 8), fill=True)
+    mask = Image.init_blank((8, 8), fill=True, dtype=bool)
     mask.pixels[0, 1, 2] = False
     mask.pixels[0, 5, 4] = False
     mask.pixels[0, 3:2, 3] = False
@@ -310,7 +305,7 @@ def test_boolean_bounds_false():
 
 
 def test_boolean_prevent_order_kwarg():
-    mask = BooleanImage.init_blank((8, 8), fill=True)
+    mask = Image.init_blank((8, 8), fill=True, dtype=bool)
     with raises(ValueError, match="has to be 0"):
         mask.warp_to_mask(mask, None, order=4)  # ty: ignore[no-matching-overload]  # deliberately wrong: the order check comes first
 
@@ -335,92 +330,48 @@ def test_create_image_copy_false_not_c_contiguous():
         assert len(w) == 1
 
 
-def test_mask_creation_basics():
-    mask_shape = (3, 120, 121)
-    mask_region = np.ones(mask_shape)
-    mask = BooleanImage(mask_region)
-    assert_equal(mask.n_channels, 1)
-    assert_equal(mask.n_dims, 3)
-    assert_equal(mask.shape, mask_shape)
-
-
 def test_mask_blank():
-    mask = BooleanImage.init_blank((3, 56, 12))
+    mask = Image.init_blank((3, 56, 12), fill=True, dtype=bool)
     assert np.all(mask.pixels)
 
 
-def test_boolean_copy_false_boolean():
-    mask = np.zeros((10, 10), dtype=bool)
-    boolean_image = BooleanImage(mask, copy=False)
-    assert is_same_array(boolean_image.pixels, mask)
-
-
-def test_boolean_copy_true():
-    mask = np.zeros((10, 10), dtype=bool)
-    boolean_image = BooleanImage(mask)
-    assert not is_same_array(boolean_image.pixels, mask)
-
-
-def test_boolean_copy_false_non_boolean():
-    mask = np.zeros((10, 10))
-    with warnings.catch_warnings(record=True) as w:
-        warnings.simplefilter("always")
-        BooleanImage(mask, copy=False)
-        assert len(w) == 1
-
-
-def test_mask_blank_rounding_floor():
-    mask = BooleanImage.init_blank((56.1, 12.1), round="floor")
-    assert_allclose(mask.shape, (56, 12))
-
-
-def test_mask_blank_rounding_ceil():
-    mask = BooleanImage.init_blank((56.1, 12.1), round="ceil")
-    assert_allclose(mask.shape, (57, 13))
-
-
-def test_mask_blank_rounding_round():
-    mask = BooleanImage.init_blank((56.1, 12.6), round="round")
-    assert_allclose(mask.shape, (56, 13))
-
-
 def test_mask_blank_false_fill():
-    mask = BooleanImage.init_blank((3, 56, 12), fill=False)
+    mask = Image.init_blank((3, 56, 12), fill=False, dtype=bool)
     assert np.all(~mask.pixels)
 
 
 def test_mask_n_true_n_false():
-    mask = BooleanImage.init_blank((64, 14), fill=False)
+    mask = Image.init_blank((64, 14), fill=False, dtype=bool)
     assert_equal(mask.n_true(), 0)
     assert_equal(mask.n_false(), 64 * 14)
-    mask.mask[0, 0] = True
-    mask.mask[9, 13] = True
+    mask.pixels[0][0, 0] = True
+    mask.pixels[0][9, 13] = True
     assert_equal(mask.n_true(), 2)
     assert_equal(mask.n_false(), 64 * 14 - 2)
 
 
 def test_mask_true_indices():
-    mask = BooleanImage.init_blank((64, 14, 51), fill=False)
-    mask.mask[0, 2, 5] = True
-    mask.mask[5, 13, 4] = True
+    mask = Image.init_blank((64, 14, 51), fill=False, dtype=bool)
+    mask.pixels[0][0, 2, 5] = True
+    mask.pixels[0][5, 13, 4] = True
     true_indices = mask.true_indices()
     true_indices_test = np.array([[0, 2, 5], [5, 13, 4]])
     assert_equal(true_indices, true_indices_test)
 
 
 def test_mask_false_indices():
-    mask = BooleanImage.init_blank((64, 14, 51), fill=True)
-    mask.mask[0, 2, 5] = False
-    mask.mask[5, 13, 4] = False
+    mask = Image.init_blank((64, 14, 51), fill=True, dtype=bool)
+    mask.pixels[0][0, 2, 5] = False
+    mask.pixels[0][5, 13, 4] = False
     false_indices = mask.false_indices()
     false_indices_test = np.array([[0, 2, 5], [5, 13, 4]])
     assert_equal(false_indices, false_indices_test)
 
 
 def test_mask_true_bounding_extent():
-    mask = BooleanImage.init_blank((64, 14, 51), fill=False)
-    mask.mask[0, 13, 5] = True
-    mask.mask[5, 2, 4] = True
+    mask = Image.init_blank((64, 14, 51), fill=False, dtype=bool)
+    mask.pixels[0][0, 13, 5] = True
+    mask.pixels[0][5, 2, 4] = True
     tbe = mask.bounds_true()
     true_extends_mins = np.array([0, 2, 4])
     true_extends_maxs = np.array([5, 13, 5])
@@ -446,10 +397,10 @@ def test_create_MaskedImage_copy_false_mask_array():
     assert is_same_array(image.mask.pixels, mask)
 
 
-def test_create_MaskedImage_copy_false_mask_BooleanImage():
+def test_create_MaskedImage_copy_false_mask_image():
     pixels = np.ones((1, 100, 100))
     mask = np.ones((100, 100), dtype=bool)
-    mask_image = BooleanImage(mask, copy=False)
+    mask_image = Image(mask, copy=False)
     image = MaskedImage(pixels, mask=mask_image, copy=False)
     assert is_same_array(image.pixels, pixels)
     assert is_same_array(image.mask.pixels, mask)
@@ -463,10 +414,10 @@ def test_create_MaskedImage_copy_true_mask_array():
     assert not is_same_array(image.mask.pixels, mask)
 
 
-def test_create_MaskedImage_copy_true_mask_BooleanImage():
+def test_create_MaskedImage_copy_true_mask_image():
     pixels = np.ones((1, 100, 100))
     mask = np.ones((100, 100), dtype=bool)
-    mask_image = BooleanImage(mask, copy=False)
+    mask_image = Image(mask, copy=False)
     image = MaskedImage(pixels, mask=mask_image, copy=True)
     assert not is_same_array(image.pixels, pixels)
     assert not is_same_array(image.mask.pixels, mask)
@@ -790,7 +741,7 @@ def test_as_pil_image_float32_uint16_out():
 
 
 def test_as_pil_image_bool():
-    im = BooleanImage(np.ones((120, 120), dtype=bool), copy=False)
+    im = Image(np.ones((120, 120), dtype=bool), copy=False)
     new_im = im.as_PILImage()
     assert 1
     assert_allclose(
@@ -865,11 +816,10 @@ def test_rescale_to_diagonal():
 def test_boolean_image_has_the_api_of_image_for_from_vector_sample_and_warps():
     from pytest import raises
 
-    from menpo.image import BooleanImage
     from menpo.shape import PointCloud
     from menpo.transform import Translation
 
-    mask = BooleanImage(np.ones((4, 5), dtype=bool))
+    mask = Image(np.ones((4, 5), dtype=bool))
     # from_vector(vector, n_channels, copy) like Image: one channel only
     vector = mask.as_vector()
     assert mask.from_vector(vector, 1).shape == (4, 5)
@@ -888,7 +838,7 @@ def test_boolean_image_has_the_api_of_image_for_from_vector_sample_and_warps():
         mask.warp_to_shape((4, 5), shift, True, 3)
     with raises(ValueError, match="has to be 0"):
         mask.warp_to_mask(mask, shift, True, 3)
-    # the methods of Image that take an order give a BooleanImage the right one by themselves
+    # the methods of Image that take an order give a mask the right one by themselves
     assert mask.rescale(0.5).shape == (2, 3)
     assert mask.zoom(1.5).shape == (4, 5)
     with raises(ValueError, match="has to be 0"):

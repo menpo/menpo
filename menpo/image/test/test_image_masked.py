@@ -2,7 +2,7 @@ import numpy as np
 from numpy.testing import assert_allclose
 from pytest import raises
 
-from menpo.image import BooleanImage, MaskedImage
+from menpo.image import Image, MaskedImage
 from menpo.shape import PointCloud
 
 
@@ -27,7 +27,7 @@ def test_constrain_mask_to_landmarks_pwa():
     )
     new_img = img.constrain_mask_to_landmarks(group="box")
 
-    example_mask = BooleanImage.init_blank((10, 10), fill=False)
+    example_mask = Image.init_blank((10, 10), fill=False, dtype=bool)
     example_mask.pixels[0, :6, :6] = True
     assert new_img.mask.n_true() == 36
     assert_allclose(new_img.mask.pixels, example_mask.pixels)
@@ -40,7 +40,7 @@ def test_constrain_mask_to_landmarks_pwa_batched():
     )
     new_img = img.constrain_mask_to_landmarks(group="box", batch_size=2)
 
-    example_mask = BooleanImage.init_blank((10, 10), fill=False)
+    example_mask = Image.init_blank((10, 10), fill=False, dtype=bool)
     example_mask.pixels[0, :6, :6] = True
     assert new_img.mask.n_true() == 36
     assert_allclose(new_img.mask.pixels, example_mask.pixels)
@@ -54,7 +54,7 @@ def test_constrain_mask_to_landmarks_convex_hull():
     new_img = img.constrain_mask_to_landmarks(
         group="box", point_in_pointcloud="convex_hull"
     )
-    example_mask = BooleanImage.init_blank((10, 10), fill=False)
+    example_mask = Image.init_blank((10, 10), fill=False, dtype=bool)
     example_mask.pixels[0, :6, 1:6] = True
     assert new_img.mask.n_true() == 30
     assert_allclose(new_img.mask.pixels, example_mask.pixels)
@@ -71,7 +71,7 @@ def test_constrain_mask_to_landmarks_callable():
     new_img = img.constrain_mask_to_landmarks(
         group="box", point_in_pointcloud=bounding_box
     )
-    example_mask = BooleanImage.init_blank((10, 10), fill=False)
+    example_mask = Image.init_blank((10, 10), fill=False, dtype=bool)
     example_mask.pixels[0, :6, :6] = True
     assert new_img.mask.n_true() == 36
     assert_allclose(new_img.mask.pixels, example_mask.pixels)
@@ -157,7 +157,7 @@ def test_init_from_rolled_channels():
 
 def test_init_from_rolled_channels_masked():
     p = np.empty([50, 60, 3])
-    example_mask = BooleanImage.init_blank((50, 60), fill=False)
+    example_mask = Image.init_blank((50, 60), fill=False, dtype=bool)
     example_mask.pixels[0, :6, :6] = True
 
     im = MaskedImage.init_from_channels_at_back(p, mask=example_mask)

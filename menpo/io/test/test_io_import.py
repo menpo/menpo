@@ -327,7 +327,6 @@ def test_importing_PIL_I_no_normalize(is_file, mock_image):
 @patch("PIL.Image.open")
 @patch("menpo.io.input.base.Path.is_file")
 def test_importing_PIL_1_normalize(is_file, mock_image):
-    from menpo.image import BooleanImage
 
     mock_image.return_value = PILImage.new("1", (10, 15))
     is_file.return_value = True
@@ -336,13 +335,12 @@ def test_importing_PIL_1_normalize(is_file, mock_image):
     assert im.shape == (15, 10)
     assert im.n_channels == 1
     assert im.pixels.dtype == bool
-    assert type(im) == BooleanImage
+    assert type(im) is Image and im.pixels.dtype == bool
 
 
 @patch("PIL.Image.open")
 @patch("menpo.io.input.base.Path.is_file")
 def test_importing_PIL_1_no_normalize(is_file, mock_image):
-    from menpo.image import BooleanImage
 
     mock_image.return_value = PILImage.new("1", (10, 15))
     is_file.return_value = True
@@ -351,13 +349,12 @@ def test_importing_PIL_1_no_normalize(is_file, mock_image):
     assert im.shape == (15, 10)
     assert im.n_channels == 1
     assert im.pixels.dtype == bool
-    assert type(im) == BooleanImage
+    assert type(im) is Image and im.pixels.dtype == bool
 
 
 @patch("PIL.Image.open")
 @patch("menpo.io.input.base.Path.is_file")
 def test_importing_PIL_1_proper_conversion(is_file, mock_image):
-    from menpo.image import BooleanImage
 
     arr = np.zeros((10, 10), dtype=np.uint8)
     arr[4, 4] = 255
@@ -368,7 +365,7 @@ def test_importing_PIL_1_proper_conversion(is_file, mock_image):
     assert im.shape == (10, 10)
     assert im.n_channels == 1
     assert im.pixels.dtype == bool
-    assert type(im) == BooleanImage
+    assert type(im) is Image and im.pixels.dtype == bool
     assert np.all(im.pixels == arr.astype(bool))
 
 

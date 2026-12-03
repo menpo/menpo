@@ -12,7 +12,7 @@ import pytest
 from scipy.sparse import csr_matrix
 
 from menpo.base import Copyable, LazyList, describe
-from menpo.image import BooleanImage, Image, MaskedImage
+from menpo.image import Image, MaskedImage
 from menpo.landmark import LandmarkManager
 from menpo.model import LinearVectorModel, PCAModel, PCAVectorModel
 from menpo.shape import (
@@ -61,7 +61,7 @@ def _objects():
         "Image": Image(rng.rand(3, 6, 7)),
         "Image3D": Image(rng.rand(1, 4, 5, 6)),
         "MaskedImage": MaskedImage(rng.rand(2, 6, 7)),
-        "BooleanImage": BooleanImage.init_blank((6, 7)),
+        "mask": Image.init_blank((6, 7), fill=True, dtype=bool),
         "PointCloud": pc,
         "TriMesh": TriMesh(mesh_points, tri),
         "ColouredTriMesh": ColouredTriMesh(mesh_points, tri, colours=rng.rand(4, 3)),
