@@ -220,7 +220,7 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
         )
 
     @classmethod
-    def init_from_edges(  # type: ignore[override]  # constructors take what their class needs
+    def init_from_edges(  # type: ignore[override]  # constructors take what their class needs  # ty: ignore[incompatible-method-override]
         cls,
         points: NDArray[Any],
         edges: NDArray[Any] | list[Any] | None,
@@ -321,7 +321,7 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
         return new
 
     def add_label(
-        self, label: str, indices: NDArray[Any]
+        self, label: str, indices: Sequence[int] | NDArray[Any]
     ) -> LabelledPointUndirectedGraph:
         """
         Add a new label by creating a new mask over the points. A new
@@ -547,7 +547,7 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
         lms_dict["labels"] = labels
         return lms_dict
 
-    def _view_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
+    def _view_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer  # ty: ignore[incompatible-method-override]
         self,
         with_labels: None | str | list[str] = None,
         without_labels: None | str | list[str] = None,
@@ -861,7 +861,7 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
             figure_size=figure_size,
         )
 
-    def _view_3d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
+    def _view_3d(  # type: ignore[override]  # view hooks take the parameters of their own viewer  # ty: ignore[incompatible-method-override]
         self,
         with_labels: str | list[str] | None = None,
         without_labels: str | list[str] | None = None,

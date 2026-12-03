@@ -10,6 +10,7 @@ from menpo.base import LazyList
 from menpo.image import Image, MaskedImage
 from menpo.io.types import LandmarkGroups
 from menpo.shape import PointCloud
+from menpo.transform import Homogeneous
 from menpo.transform.base import Transform
 
 
@@ -17,11 +18,11 @@ def test_return_transform_decides_the_type_of_the_result() -> None:
     image = Image(np.zeros((1, 8, 8)))
     assert_type(image.rescale(0.5), Image)
     assert_type(image.rescale(0.5, return_transform=False), Image)
-    assert_type(image.rescale(0.5, return_transform=True), tuple[Image, Transform])
+    assert_type(image.rescale(0.5, return_transform=True), tuple[Image, Homogeneous])
     flag = bool(np.random.rand() > 2)
     assert_type(
         image.rescale(0.5, return_transform=flag),
-        Image | tuple[Image, Transform],
+        Image | tuple[Image, Homogeneous],
     )
     masked = MaskedImage(np.zeros((1, 8, 8)))
     assert_type(masked.rescale(0.5), MaskedImage)

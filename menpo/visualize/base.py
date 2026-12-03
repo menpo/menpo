@@ -135,7 +135,7 @@ class viewwrapper(object):
     """
 
     def __init__(self, wrapped_func: Callable[..., Any]) -> None:
-        fname = wrapped_func.__name__
+        fname = getattr(wrapped_func, "__name__")
         self._2d_fname = "_{}_2d".format(fname)
         self._3d_fname = "_{}_3d".format(fname)
 
@@ -1633,7 +1633,7 @@ def plot_gaussian_ellipses(
                         linewidth=0,
                     )
             ellip = Ellipse(
-                xy=means[i][-1::-1],  # type: ignore[arg-type]  # an array works
+                xy=means[i][-1::-1],  # type: ignore[arg-type]  # an array works  # ty: ignore[invalid-argument-type]
                 width=height,
                 height=width,
                 angle=thetas[i],
@@ -1655,7 +1655,7 @@ def plot_gaussian_ellipses(
                         linewidth=0,
                     )
             ellip = Ellipse(
-                xy=means[i],  # type: ignore[arg-type]  # an array works
+                xy=means[i],  # type: ignore[arg-type]  # an array works  # ty: ignore[invalid-argument-type]
                 width=width,
                 height=height,
                 angle=thetas[i],
@@ -1677,7 +1677,7 @@ def plot_gaussian_ellipses(
         font = FontProperties(
             size=axes_font_size,
             weight=axes_font_weight,
-            style=axes_font_style,  # type: ignore[arg-type]  # a name matplotlib knows
+            style=axes_font_style,  # type: ignore[arg-type]  # a name matplotlib knows  # ty: ignore[invalid-argument-type]
             family=axes_font_name,
         )
         text.set_fontproperties(font)

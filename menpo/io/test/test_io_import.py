@@ -9,6 +9,8 @@ from PIL import Image as PILImage
 from pytest import raises
 
 import menpo.io as mio
+import menpo.io.input.extensions
+from menpo.image import Image
 from menpo.shape import PointCloud, PointUndirectedGraph
 
 
@@ -71,7 +73,7 @@ def test_resolve_from_paths_single_group():
         mio.data_path_to("einstein.jpg"), landmark_resolver=resolver
     )
     assert image.landmarks.n_groups == 1
-    assert image.landmarks["test"].path == mio.data_path_to("takeo.pts")
+    assert image.landmarks["test"].path == mio.data_path_to("takeo.pts")  # ty: ignore[missing-attribute]  # the importer attaches it
 
 
 def test_resolve_from_paths_multi_group():
@@ -410,8 +412,8 @@ def test_importing_ffmpeg_GIF_normalize(is_file, video_infos_ffprobe, pipe):
     is_file.return_value = True
 
     ll = mio.import_video("fake_image_being_mocked.gif", normalize=True)
-    assert ll.path.name == "fake_image_being_mocked.gif"
-    assert ll.fps == 5
+    assert ll.path.name == "fake_image_being_mocked.gif"  # ty: ignore[missing-attribute]  # the importer attaches it
+    assert ll.fps == 5  # ty: ignore[missing-attribute]  # the importer attaches it
     assert len(ll) == 10
 
     im = ll[0]
@@ -436,8 +438,8 @@ def test_importing_ffmpeg_GIF_no_normalize(is_file, video_infos_ffprobe, pipe):
     is_file.return_value = True
 
     ll = mio.import_video("fake_image_being_mocked.gif", normalize=False)
-    assert ll.path.name == "fake_image_being_mocked.gif"
-    assert ll.fps == 5
+    assert ll.path.name == "fake_image_being_mocked.gif"  # ty: ignore[missing-attribute]  # the importer attaches it
+    assert ll.fps == 5  # ty: ignore[missing-attribute]  # the importer attaches it
     assert len(ll) == 10
 
     im = ll[0]
@@ -684,8 +686,8 @@ def test_importing_ffmpeg_avi_no_normalize(is_file, video_infos_ffprobe, pipe):
     empty_frame = np.zeros(150 * 100 * 3, dtype=np.uint8).tobytes()
     pipe.return_value.stdout.read.return_value = empty_frame
     ll = mio.import_video("fake_image_being_mocked.avi", normalize=False)
-    assert ll.path.name == "fake_image_being_mocked.avi"
-    assert ll.fps == 5
+    assert ll.path.name == "fake_image_being_mocked.avi"  # ty: ignore[missing-attribute]  # the importer attaches it
+    assert ll.fps == 5  # ty: ignore[missing-attribute]  # the importer attaches it
     assert len(ll) == 5 * 2
     image = ll[0]
     assert image.shape == ((150, 100))
@@ -708,8 +710,8 @@ def test_importing_ffmpeg_avi_normalize(is_file, video_infos_ffprobe, pipe):
     empty_frame = np.zeros(150 * 100 * 3, dtype=np.uint8).tobytes()
     pipe.return_value.stdout.read.return_value = empty_frame
     ll = mio.import_video("fake_image_being_mocked.avi", normalize=True)
-    assert ll.path.name == "fake_image_being_mocked.avi"
-    assert ll.fps == 5
+    assert ll.path.name == "fake_image_being_mocked.avi"  # ty: ignore[missing-attribute]  # the importer attaches it
+    assert ll.fps == 5  # ty: ignore[missing-attribute]  # the importer attaches it
     assert len(ll) == 5 * 2
     image = ll[0]
     assert image.shape == (150, 100)
@@ -749,8 +751,8 @@ def test_importing_ffmpeg_no_exact_frame_count_no_ffprobe(
     ll = mio.import_video(
         "fake_image_being_mocked.avi", normalize=True, exact_frame_count=False
     )
-    assert ll.path.name == "fake_image_being_mocked.avi"
-    assert ll.fps == 5
+    assert ll.path.name == "fake_image_being_mocked.avi"  # ty: ignore[missing-attribute]  # the importer attaches it
+    assert ll.fps == 5  # ty: ignore[missing-attribute]  # the importer attaches it
     assert len(ll) == 5 * 2
     image = ll[0]
     assert image.shape == (150, 100)
@@ -775,6 +777,7 @@ def test_import_image_deprecated_normalise_kwarg():
     with warnings.catch_warnings(record=True) as w:
         img = mio.import_builtin_asset("breakingbad.jpg", normalise=False)
         assert len(w) == 1
+    assert isinstance(img, Image)
     assert img.pixels.dtype == np.uint8
 
 
@@ -890,6 +893,7 @@ def test_import_tem_points_edges_and_axes(tmp_path):
 
 def test_import_tem_without_lines_is_a_graph_with_no_edges(tmp_path):
     graph = mio.import_landmark_file(_write_tem(tmp_path, "2\n1 2\n3 4\n0\n"))["TEM"]
+    assert isinstance(graph, PointUndirectedGraph)
     assert graph.n_points == 2 and graph.n_edges == 0
 
 

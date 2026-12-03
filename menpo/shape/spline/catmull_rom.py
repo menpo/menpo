@@ -103,9 +103,9 @@ class CatmullRom(Spline):
             # the times: the distance between points to the power alpha (the
             # floor keeps coincident points from dividing by zero)
             t0 = 0.0
-            t1 = t0 + max(np.linalg.norm(p1 - p0), 1e-6) ** alpha
-            t2 = t1 + max(np.linalg.norm(p2 - p1), 1e-6) ** alpha
-            t3 = t2 + max(np.linalg.norm(p3 - p2), 1e-6) ** alpha
+            t1 = t0 + max(float(np.linalg.norm(p1 - p0)), 1e-6) ** alpha
+            t2 = t1 + max(float(np.linalg.norm(p2 - p1)), 1e-6) ** alpha
+            t3 = t2 + max(float(np.linalg.norm(p3 - p2)), 1e-6) ** alpha
             # the times to sample, from p1 (t1) up to but not including p2 (t2),
             # which is the first sample of the next segment
             t = np.linspace(t1, t2, resolution, endpoint=False)[:, None]

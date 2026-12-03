@@ -88,6 +88,7 @@ def test_as_matrix_return_template():
     )
     # Two rows of the mask are True (10 * 2 = 20)
     assert_equal(data.shape, (1, 20))
+    assert isinstance(t, MaskedImage)
     assert_equal(t.shape, image_shape)
 
 

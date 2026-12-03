@@ -225,9 +225,9 @@ def labeller_func(
             else name_of_callable(labelling_method)
         )
         # Duck type group label onto method itself
-        labelling_method.group_label = gl  # type: ignore[attr-defined]  # duck typed
+        labelling_method.group_label = gl  # type: ignore[attr-defined]  # duck typed  # ty: ignore[missing-attribute]
         # Set up the global docs
-        labelling_method.__doc__ += _labeller_docs  # type: ignore[operator]  # they all have docs
+        labelling_method.__doc__ += _labeller_docs  # type: ignore[operator]  # they all have docs  # ty: ignore[unsupported-operator]
 
         @wraps(labelling_method)
         def wrapper(x: Any, return_mapping: bool = False) -> Any:

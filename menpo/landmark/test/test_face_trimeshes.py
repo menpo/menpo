@@ -1,7 +1,7 @@
 import numpy as np
 
 from menpo.landmark.labels.human import face
-from menpo.shape import PointCloud
+from menpo.shape import PointCloud, TriMesh
 
 
 def _cloud():
@@ -13,6 +13,7 @@ def test_the_49_point_trimesh_is_the_66_point_one_without_the_jaw():
     pc = _cloud()
     mesh66, _ = face.face_ibug_68_to_face_ibug_66_trimesh(pc, return_mapping=True)
     mesh49, _ = face.face_ibug_68_to_face_ibug_49_trimesh(pc, return_mapping=True)
+    assert isinstance(mesh66, TriMesh) and isinstance(mesh49, TriMesh)
     assert mesh49.n_points == 49 and mesh66.n_points == 66
     assert mesh49.trilist.max() == 48
     # the 49 points are the last 49 of the 66 (the first 17 are the jaw)
@@ -27,4 +28,5 @@ def test_the_49_point_trimesh_is_the_66_point_one_without_the_jaw():
 
 def test_the_51_point_trimesh_has_no_degenerate_triangles():
     mesh, _ = face.face_ibug_68_to_face_ibug_51_trimesh(_cloud(), return_mapping=True)
+    assert isinstance(mesh, TriMesh)
     assert mesh.n_points == 51 and (mesh.tri_areas() > 0).all()

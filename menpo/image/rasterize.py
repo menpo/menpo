@@ -139,7 +139,7 @@ def _parse_colour(x: str | Sequence[float]) -> tuple[int, ...]:
         # Assume we have a floating point rgb
         if any(a <= 1.0 for a in x):
             x = [int(a * 255) for a in x]
-    return tuple(x)
+    return tuple(int(a) for a in x)
 
 
 def _rasterize_pillow(
@@ -190,13 +190,13 @@ def _rasterize_pillow(
             pclouds[k] = p.as_pointgraph()
 
         points = p.points
+        edges = getattr(p, "edges", None)  # a graph or a mesh
         if (
             render_lines[k]
             and line_width[k] > 0
-            and hasattr(p, "edges")
-            and p.edges.size > 0
+            and edges is not None
+            and edges.size > 0
         ):
-            edges = p.edges
             lines = zip(points[edges[:, 0], :], points[edges[:, 1], :])
 
             for l1, l2 in lines:

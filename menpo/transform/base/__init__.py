@@ -200,10 +200,12 @@ class Transform(Copyable):
             """
             return self._apply_batched(x_, batch_size, **kwargs)
 
-        try:
-            return x._transform(transform)  # type: ignore[union-attr]  # an array has none: AttributeError
-        except AttributeError:
+        # a Transformable transforms itself; an array (it has no _transform) is
+        # transformed here
+        transform_self = getattr(x, "_transform", None)
+        if transform_self is None:
             return self._apply_batched(cast("NDArray[Any]", x), batch_size, **kwargs)
+        return transform_self(transform)
 
     def _apply_batched(
         self, x: NDArray[Any], batch_size: int | None, **kwargs: Any

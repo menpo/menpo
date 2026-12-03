@@ -22,6 +22,7 @@ class MockedVInvertable(VInvertible, Vectorizable):
         m.vector = -self.vector
         return m
 
+    @property
     def has_true_inverse(self):
         return True
 

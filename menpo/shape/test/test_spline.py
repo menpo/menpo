@@ -224,11 +224,11 @@ class Polyline(Spline):
 
 def test_spline_is_an_interface_that_cannot_be_instantiated():
     with pytest.raises(TypeError):
-        Spline(np.zeros((3, 2)))
+        Spline(np.zeros((3, 2)))  # ty: ignore[abstract-class-instantiation]  # deliberately wrong
 
 
 def test_a_new_kind_of_spline_gets_the_arc_length_machinery():
-    line = Polyline([[0.0, 0.0], [1.0, 0.0], [10.0, 0.0]])
+    line = Polyline(np.array([[0.0, 0.0], [1.0, 0.0], [10.0, 0.0]]))
     assert line.length == pytest.approx(10.0)
     assert_allclose(line.arc_positions, [0.0, 1.0, 10.0], atol=1e-9)
     assert_allclose(line.resample(), [[0, 0], [5, 0], [10, 0]], atol=1e-9)
@@ -236,7 +236,7 @@ def test_a_new_kind_of_spline_gets_the_arc_length_machinery():
 
 def test_resample_curves_takes_the_kind_of_spline():
     points = np.array([[0.0, 0.0], [1.0, 0.0], [10.0, 0.0]])
-    moved = resample_curves(points, [[0, 1], [1, 2]], spline_cls=Polyline)
+    moved = resample_curves(points, np.array([[0, 1], [1, 2]]), spline_cls=Polyline)
     assert_allclose(moved, [[0, 0], [5, 0], [10, 0]], atol=1e-9)
-    default = resample_curves(points, [[0, 1], [1, 2]])
+    default = resample_curves(points, np.array([[0, 1], [1, 2]]))
     assert_allclose(default[:, 1], 0, atol=1e-9)

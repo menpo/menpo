@@ -138,7 +138,7 @@ class LandmarkManager(MutableMapping, Transformable):
             A copy of this object
         """
         # The dict will be shallow copied - rectify that here
-        new = Copyable.copy(self)
+        new = super().copy()
         for k, v in new._landmark_groups.items():
             new._landmark_groups[k] = v.copy()
         return new

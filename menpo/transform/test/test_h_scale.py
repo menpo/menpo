@@ -35,7 +35,7 @@ def test_uniformscale2d_update_from_vector():
     new_scale = 2
     homo = np.array([[new_scale, 0, 0], [0, new_scale, 0], [0, 0, 1]])
 
-    uniform_scale._from_vector_inplace(new_scale)
+    uniform_scale._from_vector_inplace(np.array([new_scale]))
     assert_almost_equal(uniform_scale.h_matrix, homo)
 
 
@@ -84,7 +84,7 @@ def test_uniformscale3d_from_vector():
     )
 
     uniform_scale = UniformScale(1, 3)
-    tr = uniform_scale.from_vector(scale)
+    tr = uniform_scale.from_vector(np.array([scale]))
     assert_almost_equal(tr.h_matrix, homo)
 
 

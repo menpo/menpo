@@ -12,6 +12,8 @@ from menpo.transform import Translation
 from .base import Image
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from numpy.typing import NDArray
 
     from menpo.shape.mesh.base import TriMesh
@@ -23,7 +25,9 @@ class PointInPointcloud(Protocol):
     """The ``point_in_pointcloud`` of :meth:`BooleanImage.init_from_pointcloud` and friends: given the
     boundary and the ``(n, n_dims)`` indices of the pixels to test, say which of them are inside."""
 
-    def __call__(self, pcloud: PointCloud, indices: NDArray[Any]) -> NDArray[Any]: ...
+    def __call__(
+        self, pcloud: PointCloud, indices: NDArray[Any], /
+    ) -> NDArray[Any]: ...
 
 
 def pwa_point_in_pointcloud(
@@ -140,9 +144,9 @@ class BooleanImage(Image):
         super(BooleanImage, self).__init__(mask_data, copy=copy)
 
     @classmethod
-    def init_blank(
+    def init_blank(  # ty: ignore[incompatible-method-override]  # BooleanImage's constructors and warps differ on purpose
         cls,
-        shape: tuple[int, ...] | list[int] | NDArray[Any],
+        shape: Sequence[float] | NDArray[Any],
         fill: bool = True,  # type: ignore[override]  # differs from the base class on purpose
         round: str = "ceil",  # type: ignore[override]  # differs from the base class on purpose
         **kwargs: Any,
@@ -194,7 +198,7 @@ class BooleanImage(Image):
         return cls(pixels)
 
     @classmethod
-    def init_from_pointcloud(  # type: ignore[override]  # constructors take what their class needs
+    def init_from_pointcloud(  # type: ignore[override]  # constructors take what their class needs  # ty: ignore[incompatible-method-override]
         cls,
         pointcloud: PointCloud,
         group: str | None = None,
@@ -543,7 +547,7 @@ class BooleanImage(Image):
         batch_size: int | None = None,
         return_transform: bool = False,
     ) -> Self | tuple[Self, Transform]: ...
-    def warp_to_mask(
+    def warp_to_mask(  # ty: ignore[incompatible-method-override]  # BooleanImage's constructors and warps differ on purpose
         self,
         template_mask: BooleanImage,
         transform: Transform,
@@ -732,7 +736,7 @@ class BooleanImage(Image):
         else:
             return boolean_image
 
-    def _build_warp_to_mask(  # type: ignore[override]  # a warped boolean image is still boolean
+    def _build_warp_to_mask(  # type: ignore[override]  # a warped boolean image is still boolean  # ty: ignore[incompatible-method-override]
         self,
         template_mask: BooleanImage,
         sampled_pixel_values: NDArray[Any],

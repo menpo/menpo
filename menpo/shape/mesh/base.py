@@ -255,7 +255,7 @@ class TriMesh(PointCloud):
 
     @classmethod
     def init_2d_grid(
-        cls, shape: tuple[int, ...], spacing: int | tuple[int, ...] | None = None
+        cls, shape: Sequence[int], spacing: float | Sequence[float] | None = None
     ) -> TriMesh:
         r"""
         Create a TriMesh that exists on a regular 2D grid. The first
@@ -289,7 +289,7 @@ class TriMesh(PointCloud):
         points = pc.points
         return cls(
             points,
-            trilist=subsampled_grid_triangulation(shape, subsampling=1),
+            trilist=subsampled_grid_triangulation(tuple(shape), subsampling=1),
             copy=False,
         )
 
@@ -714,7 +714,7 @@ class TriMesh(PointCloud):
         """
         return np.mean(self.unique_edge_lengths() if unique else self.edge_lengths())
 
-    def _view_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
+    def _view_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer  # ty: ignore[incompatible-method-override]
         self,
         figure_id: FigureId = None,
         new_figure: bool = False,
@@ -913,7 +913,7 @@ class TriMesh(PointCloud):
             label=label,
         )
 
-    def _view_landmarks_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
+    def _view_landmarks_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer  # ty: ignore[incompatible-method-override]
         self,
         group: str | None = None,
         with_labels: None | str | list[str] = None,
@@ -1289,7 +1289,7 @@ class TriMesh(PointCloud):
 
         return landmark_view
 
-    def _view_3d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
+    def _view_3d(  # type: ignore[override]  # view hooks take the parameters of their own viewer  # ty: ignore[incompatible-method-override]
         self,
         figure_id: FigureId = None,
         new_figure: bool = True,

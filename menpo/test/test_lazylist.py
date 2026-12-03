@@ -29,12 +29,12 @@ def test_lazylist_copy_duck_typed():
     mock_func = Mock()
     mock_func.return_value = 1
     ll = LazyList([mock_func] * 10)
-    ll.fps = 50
+    ll.fps = 50  # ty: ignore[missing-attribute]  # an attribute of our own, which copy keeps
     copied_ll = ll.copy()
     assert len(copied_ll) == 10
     assert id(ll._callables) != id(copied_ll._callables)
     mock_func.assert_not_called()
-    assert copied_ll.fps == 50
+    assert copied_ll.fps == 50  # ty: ignore[missing-attribute]  # an attribute of our own, which copy keeps
 
 
 def test_lazylist_multiple_calls():
@@ -137,7 +137,7 @@ def test_lazylist_init_from_index_callable():
 def test_lazylist_immutable():
     ll = LazyList([])
     with raises(TypeError):
-        ll[0] = 1
+        ll[0] = 1  # ty: ignore[invalid-assignment]  # deliberately wrong
 
 
 def test_lazylist_add_lazylist():
@@ -165,7 +165,7 @@ def test_lazylist_add_list():
 
 def test_lazylist_add_non_iterable_non_lazy_list_rases_value_error():
     with raises(ValueError):
-        LazyList([1]) + None
+        LazyList([1]) + None  # ty: ignore[unsupported-operator, invalid-argument-type]  # deliberately wrong
 
 
 def test_lazylist_slice_with_ndarray():

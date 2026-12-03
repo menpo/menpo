@@ -23,9 +23,9 @@ def test_pca_model_init_from_data_matrix_is_the_same_model_as_from_samples():
     assert_allclose(model.mean().as_vector(), expected.mean().as_vector())
     assert_allclose(model.eigenvalues, expected.eigenvalues)
     assert_allclose(np.abs(model.components), np.abs(expected.components), atol=1e-8)
-    assert (
-        isinstance(model.mean(), PointCloud) and model.template_instance.n_points == 5
-    )
+    assert isinstance(model.mean(), PointCloud)
+    assert isinstance(model.template_instance, PointCloud)
+    assert model.template_instance.n_points == 5
 
 
 def test_pca_model_init_from_data_matrix_options():
@@ -47,7 +47,7 @@ def test_pca_model_init_from_data_matrix_checks_its_arguments():
     shapes = _shapes()
     data, template = as_matrix(shapes, return_template=True)
     with raises(TypeError):
-        PCAModel.init_from_data_matrix(data, template.as_vector())  # an ndarray
+        PCAModel.init_from_data_matrix(data, template.as_vector())  # an ndarray  # ty: ignore[invalid-argument-type]
     with raises(ValueError):
         PCAModel.init_from_data_matrix(data[:, :-1], template)  # wrong n_features
     with raises(ValueError):

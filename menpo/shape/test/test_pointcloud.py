@@ -70,7 +70,7 @@ def test_pointcloud_init_2d_grid_3d_spacing_raises():
 
 def test_pointcloud_init_2d_grid_incorrect_type_spacing_raises():
     with raises(ValueError):
-        PointCloud.init_2d_grid([10, 10], spacing={})
+        PointCloud.init_2d_grid([10, 10], spacing={})  # ty: ignore[invalid-argument-type]  # deliberately wrong
 
 
 def test_pointcloud_has_nan_values():

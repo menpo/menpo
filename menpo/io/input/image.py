@@ -73,6 +73,7 @@ def pillow_importer(
         filepath = str(filepath)
     pil_image = PILImage.open(filepath)
     mode = pil_image.mode
+    image: Image
     if mode == "RGBA":
         # If normalize is False, then we return the alpha as an extra
         # channel, which can be useful if the alpha channel has semantic

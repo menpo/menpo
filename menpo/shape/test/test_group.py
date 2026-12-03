@@ -133,7 +133,7 @@ def test_LabelledPointUndirectedGraph_create_no_mask():
     mask_dict = None
 
     with raises(ValueError):
-        LabelledPointUndirectedGraph(points, adjacency_matrix, mask_dict)
+        LabelledPointUndirectedGraph(points, adjacency_matrix, mask_dict)  # ty: ignore[invalid-argument-type]  # deliberately wrong
 
 
 def test_LabelledPointUndirectedGraph_create_incorrect_shape():

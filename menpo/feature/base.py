@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from functools import wraps
-from typing import TYPE_CHECKING, Any, Concatenate, ParamSpec, TypeVar
+from typing import TYPE_CHECKING, Any, Concatenate, ParamSpec, TypeVar, cast
 
 import numpy as np
 
@@ -65,7 +65,7 @@ def sample_mask_for_centres(mask: NDArray[Any], centres: NDArray[Any]) -> Boolea
 
 def rebuild_feature_image(image: Image, f_pixels: NDArray[Any]) -> Image:
     shape_changed = f_pixels.shape[1:] != image.shape
-    if hasattr(image, "mask"):
+    if isinstance(image, MaskedImage):
         # original image had a mask. Did the feature generate an image of the
         # same size?
         if shape_changed:
@@ -91,7 +91,7 @@ def rebuild_feature_image(image: Image, f_pixels: NDArray[Any]) -> Image:
 def rebuild_feature_image_with_centres(
     image: Image, f_pixels: NDArray[Any], centres: NDArray[Any]
 ) -> Image:
-    if hasattr(image, "mask"):
+    if isinstance(image, MaskedImage):
         mask = sample_mask_for_centres(image.mask.mask, centres)
         new_image: Image = MaskedImage(f_pixels, mask=mask, copy=False)
     else:
@@ -110,9 +110,10 @@ def imgfeature(
         if isinstance(image, np.ndarray):
             # ndarray supplied to Image feature - build a
             # temp image for it and just return the pixels
-            return wrapped(Image(image, copy=False), *args, **kwargs).pixels
+            pixels = wrapped(Image(image, copy=False), *args, **kwargs).pixels
+            return cast("ImageOrArray", pixels)
         else:
-            return wrapped(image, *args, **kwargs)
+            return cast("ImageOrArray", wrapped(image, *args, **kwargs))
 
     return wrapper
 
@@ -126,9 +127,9 @@ def ndfeature(
             # Image supplied to ndarray feature -
             # extract pixels and go
             feature = wrapped(image.pixels, *args, **kwargs)
-            return rebuild_feature_image(image, feature)
+            return cast("ImageOrArray", rebuild_feature_image(image, feature))
         else:
-            return wrapped(image, *args, **kwargs)
+            return cast("ImageOrArray", wrapped(image, *args, **kwargs))
 
     return wrapper
 
@@ -142,9 +143,12 @@ def winitfeature(
             # Image supplied to ndarray feature -
             # extract pixels and go
             feature, centres = wrapped(image.pixels, *args, **kwargs)
-            return rebuild_feature_image_with_centres(image, feature, centres)
+            return cast(
+                "ImageOrArray",
+                rebuild_feature_image_with_centres(image, feature, centres),
+            )
         else:
             # user just supplied ndarray - give them ndarray back
-            return wrapped(image, *args, **kwargs)[0]
+            return cast("ImageOrArray", wrapped(image, *args, **kwargs)[0])
 
     return wrapper

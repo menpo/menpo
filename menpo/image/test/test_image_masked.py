@@ -130,7 +130,7 @@ def test_set_boundary_pixels():
     img = MaskedImage.init_blank((10, 10), mask=mask, fill=0.0, n_channels=1)
     new_img = img.set_boundary_pixels(value=2.0)
     assert new_img.mask.n_true() == 100
-    assert ~np.allclose(img.pixels, new_img.pixels)
+    assert not np.allclose(img.pixels, new_img.pixels)
     assert_allclose(new_img.pixels[0, 1:-1, 1:-1], 0.0)
     assert_allclose(new_img.pixels[0, :, 0], 2.0)
     assert_allclose(new_img.pixels[0, 0, :], 2.0)

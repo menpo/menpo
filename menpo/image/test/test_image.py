@@ -312,7 +312,7 @@ def test_boolean_bounds_false():
 def test_boolean_prevent_order_kwarg():
     mask = BooleanImage.init_blank((8, 8), fill=True)
     with raises(ValueError, match="has to be 0"):
-        mask.warp_to_mask(mask, None, order=4)
+        mask.warp_to_mask(mask, None, order=4)  # ty: ignore[no-matching-overload]  # deliberately wrong: the order check comes first
 
 
 def test_create_image_copy_false():

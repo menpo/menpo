@@ -9,13 +9,15 @@ from .base import HomogFamilyAlignment
 from .similarity import Similarity
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from numpy.typing import ArrayLike, NDArray
 
     from menpo.shape.pointcloud import PointCloud
 
 
 def Scale(
-    scale_factor: float | NDArray[Any], n_dims: int | None = None
+    scale_factor: float | Sequence[float] | NDArray[Any], n_dims: int | None = None
 ) -> UniformScale | NonUniformScale:
     r"""
     Factory function for producing Scale transforms. Zero scale factors are not
@@ -273,17 +275,17 @@ class UniformScale(DiscreteAffine, Similarity):
         """
         return np.asarray(self.scale)
 
-    def _from_vector_inplace(self, p: NDArray[Any]) -> None:
+    def _from_vector_inplace(self, vector: NDArray[Any]) -> None:
         r"""
         Returns an instance of the transform from the given parameters,
         expected to be in Fortran ordering.
 
         Parameters
         ----------
-        p : `float`
+        vector : `float`
             The parameter
         """
-        np.fill_diagonal(self.h_matrix, p)
+        np.fill_diagonal(self.h_matrix, vector)
         self.h_matrix[-1, -1] = 1
 
     @property
@@ -320,17 +322,17 @@ class AlignmentUniformScale(HomogFamilyAlignment, UniformScale):
         HomogFamilyAlignment.__init__(self, source, target)
         UniformScale.__init__(self, target.norm() / source.norm(), source.n_dims)
 
-    def _from_vector_inplace(self, p: NDArray[Any]) -> None:
+    def _from_vector_inplace(self, vector: NDArray[Any]) -> None:
         r"""
         Returns an instance of the transform from the given parameters,
         expected to be in Fortran ordering.
 
         Parameters
         ----------
-        p : `float`
+        vector : `float`
             The parameter
         """
-        UniformScale._from_vector_inplace(self, p)
+        UniformScale._from_vector_inplace(self, vector)
         self._sync_target_from_state()
 
     def _sync_state_from_target(self) -> None:

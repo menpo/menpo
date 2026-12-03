@@ -1,5 +1,6 @@
 import numpy as np
 from numpy.testing import assert_almost_equal, assert_array_almost_equal
+from scipy.sparse import bsr_matrix
 
 from menpo.math import as_matrix
 from menpo.shape import DirectedGraph, PointCloud, UndirectedGraph
@@ -184,6 +185,8 @@ def test_increment():
 
                         # Compare
                         if sparse:
+                            assert isinstance(gmrf1.precision, bsr_matrix)
+                            assert isinstance(gmrf2.precision, bsr_matrix)
                             assert_array_almost_equal(
                                 gmrf1.precision.todense(), gmrf2.precision.todense()
                             )

@@ -73,9 +73,9 @@ class ThinPlateSplines(Alignment, Transform, Invertible):
         top_l = np.concatenate([self.k, self.p], axis=1)
         bot_l = np.concatenate([self.p.T, o], axis=1)
         self.l = np.concatenate([top_l, bot_l], axis=0)
-        self.v: np.ndarray = None  # type: ignore[assignment]  # set right after, before anything reads it
-        self.y: np.ndarray = None  # type: ignore[assignment]  # set right after, before anything reads it
-        self.coefficients: np.ndarray = None  # type: ignore[assignment]  # set right after, before anything reads it
+        self.v: np.ndarray  # set right after, before anything reads it
+        self.y: np.ndarray  # set right after, before anything reads it
+        self.coefficients: np.ndarray  # set right after, before anything reads it
         self._build_coefficients()
 
     def _build_coefficients(self) -> None:

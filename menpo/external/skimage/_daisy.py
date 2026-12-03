@@ -10,8 +10,9 @@ def _daisy(
     histograms=8,
     orientations=8,
     normalization="l1",
-    sigmas=None,
-    ring_radii=None,
+    *,
+    sigmas,
+    ring_radii,
 ):
     r"""Extract DAISY feature descriptors densely for the given image.
 

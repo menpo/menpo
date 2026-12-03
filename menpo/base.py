@@ -42,7 +42,9 @@ def _pairs(
 ) -> list[tuple[str, Any]]:
     if x is None:
         return []
-    return list(x.items() if isinstance(x, Mapping) else x)
+    if isinstance(x, Mapping):
+        return list(cast("Mapping[str, Any]", x).items())
+    return list(x)
 
 
 def describe(
@@ -590,12 +592,15 @@ class doc_inherit(object):
     def __init__(self, name: str | None = None) -> None:
         self.name = name
 
-    def __call__(self, mthd: Callable[Concatenate[Any, P], R]) -> _InheritedDoc[P, R]:
+    def __call__(self, mthd: F) -> F:
         # Implementing the call method on a decorator allows the decorator
         # to recieve arguments in the constructor (__init__). Therefore,
         # the argument to the call method is always the method being wrapped.
         # If name is None then default to the name of the method being wrapped.
-        return _InheritedDoc(mthd, self.name or mthd.__name__)
+        # Type checkers see the method itself (the descriptor calls it with the
+        # same arguments), so overrides are checked like those of any method.
+        name = self.name or getattr(mthd, "__name__")
+        return cast("F", _InheritedDoc(mthd, name))
 
 
 class _InheritedDoc(Generic[P, R]):
@@ -624,7 +629,7 @@ class _InheritedDoc(Generic[P, R]):
 
     def _get_with_instance(self, obj: object, cls: type) -> Callable[P, R]:
         # An instance was passed, so lookup the name on the super chain
-        overridden = getattr(super(cls, obj), self.name, None)
+        overridden = getattr(super(cls, obj), self.name, None)  # ty: ignore[invalid-super-argument]  # ty can't check a class held in a variable
 
         # Return the wrapped method, passing through the arguments and the
         # object instance.
@@ -638,6 +643,7 @@ class _InheritedDoc(Generic[P, R]):
         # This case is more complicated (than when an instance is passed). Here
         # we use reflection to try and lookup the method. When found, we drop
         # out the loop.
+        overridden = None
         for parent in cls.__mro__[1:]:
             overridden = getattr(parent, self.name, None)
             if overridden:
@@ -677,8 +683,11 @@ class LazyList(collections_abc.Sequence[T], Copyable):
         A list of `callable` objects that will be invoked if directly indexed.
     """
 
-    def __init__(self, callables: list[Callable[[], T]]) -> None:
-        self._callables = callables
+    def __init__(self, callables: Sequence[Callable[[], T]]) -> None:
+        # a list is kept as it is (no copy); any other sequence becomes one
+        self._callables: list[Callable[[], T]] = (
+            callables if isinstance(callables, list) else list(callables)
+        )
 
     @overload
     def __getitem__(self, slice_: SupportsIndex) -> T: ...
@@ -692,12 +701,11 @@ class LazyList(collections_abc.Sequence[T], Copyable):
         if isinstance(slice_, collections_abc.Iterable):
             # An iterable object is passed - return a new LazyList
             return LazyList([self._callables[s] for s in slice_])
-        elif isinstance(slice_, int) or hasattr(slice_, "__index__"):
-            # PEP 357 and single integer index access - returns element
-            return self._callables[slice_]()
-        else:
-            # A slice or unknown type is passed - let List handle it
+        elif isinstance(slice_, slice):
             return LazyList(self._callables[slice_])
+        else:
+            # PEP 357 and single integer index access - returns element
+            return self._callables[slice_.__index__()]()
 
     def __len__(self) -> int:
         return len(self._callables)
@@ -726,12 +734,11 @@ class LazyList(collections_abc.Sequence[T], Copyable):
             A LazyList where each element returns each item of the provided
             iterable, optionally with `f` applied to it.
         """
-        if f is None:
-            # The identity function
-            def f(i: Any) -> Any:
-                return i
 
-        return cls([partial(f, x) for x in iterable])
+        def identity(i: Any) -> Any:
+            return i
+
+        return cls([partial(identity if f is None else f, x) for x in iterable])
 
     @classmethod
     def init_from_index_callable(
@@ -798,7 +805,7 @@ class LazyList(collections_abc.Sequence[T], Copyable):
                 "is an iterable object or a callable."
             )
 
-        new: LazyList[Any] = self.copy()
+        new = cast("LazyList[Any]", self.copy())
         if isinstance(f, collections_abc.Iterable):
             f = list(f)
             if len(f) != len(new):
@@ -851,7 +858,7 @@ class LazyList(collections_abc.Sequence[T], Copyable):
         ``type(self)``
             A copy of this LazyList.
         """
-        new = Copyable.copy(self)
+        new = super().copy()
         new._callables = list(self._callables)
         return new
 

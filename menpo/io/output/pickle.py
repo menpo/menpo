@@ -6,7 +6,7 @@ from pathlib import Path, PurePath
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Generator
     from typing import IO
 
 
@@ -39,14 +39,14 @@ def _pure_path_reduce(self: Path) -> tuple[Any, ...]:
 
 
 @contextmanager
-def pickle_paths_as_pure() -> Iterator[None]:
+def pickle_paths_as_pure() -> Generator[None, None, None]:
     r"""
     Pickle pathlib.Path subclasses as their corresponding pathlib.PurePath
     """
     # save out the original method
     default_reduce = Path.__reduce__
     # switch out to our PurePath varient
-    Path.__reduce__ = _pure_path_reduce  # type: ignore[method-assign,assignment]
+    Path.__reduce__ = _pure_path_reduce  # type: ignore[method-assign,assignment]  # ty: ignore[invalid-assignment]
     try:
         yield
     finally:

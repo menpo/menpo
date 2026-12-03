@@ -20,7 +20,9 @@ def test_LandmarkManager_set_LabelledPointUndirectedGraph():
     man = LandmarkManager()
     man["test_set"] = lgroup
     assert not is_same_array(man["test_set"].points, lgroup.points)
-    assert man["test_set"]._labels_to_masks is not lgroup._labels_to_masks
+    copied = man["test_set"]
+    assert isinstance(copied, LabelledPointUndirectedGraph)
+    assert copied._labels_to_masks is not lgroup._labels_to_masks
 
 
 def test_LandmarkManager_set_None_key():

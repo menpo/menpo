@@ -46,6 +46,7 @@ def test_basic_2d_rotation_axis_angle():
     rotation_matrix = np.array([[0, 1], [-1, 0]])
     rotation = Rotation(rotation_matrix)
     axis, angle = rotation.axis_and_angle_of_rotation()
+    assert axis is not None and angle is not None
     assert_allclose(axis, np.array([0, 0, 1]))
     assert_allclose((90 * np.pi) / 180, angle)
 
@@ -68,6 +69,7 @@ def test_basic_3d_rotation_axis_angle():
     rotation_matrix = np.array([[1, 0, 0], [0, a, b], [0, -b, a]])
     rotation = Rotation(rotation_matrix)
     axis, angle = rotation.axis_and_angle_of_rotation()
+    assert axis is not None and angle is not None
     assert_allclose(axis, np.array([1, 0, 0]))
     assert_allclose((-30 * np.pi) / 180, angle)
 
@@ -79,6 +81,7 @@ def test_3d_rotation_inverse_eye():
     rotation_matrix = np.array([[1, 0, 0], [0, a, b], [0, -b, a]])
     rotation = Rotation(rotation_matrix)
     transformed = rotation.compose_before(rotation.pseudoinverse())
+    assert isinstance(transformed, Homogeneous)
     assert_allclose(np.eye(4), transformed.h_matrix, atol=1e-15)
 
 
@@ -219,7 +222,7 @@ def test_uniformscale2d_update_from_vector():
     new_scale = 2
     homo = np.array([[new_scale, 0, 0], [0, new_scale, 0], [0, 0, 1]])
 
-    uniform_scale._from_vector_inplace(new_scale)
+    uniform_scale._from_vector_inplace(np.array([new_scale]))
     assert_equal(uniform_scale.h_matrix, homo)
 
 
@@ -259,7 +262,7 @@ def test_uniformscale3d_from_vector():
     )
 
     uniform_scale = UniformScale(1, 3)
-    tr = uniform_scale.from_vector(scale)
+    tr = uniform_scale.from_vector(np.array([scale]))
     assert_equal(tr.h_matrix, homo)
 
 

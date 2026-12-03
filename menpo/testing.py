@@ -164,7 +164,7 @@ class surrogate(object):
         if self.base_module:
             # change base_module's `__all__` attribute
             # to include the first module of the sequence
-            self.base_module.__all__ = self.base_all + [self.elements[0]]
+            self.base_module.__all__ = self.base_all + [self.elements[0]]  # ty: ignore[invalid-assignment]  # a module's __all__
             setattr(self.base_module, self.elements[0], self.modules[0])
 
     def _add_module_stubs(self):
@@ -182,7 +182,7 @@ class surrogate(object):
     def _restore_base_module(self):
         """Restore the state of the last existing module"""
         if self.base_module:
-            self.base_module.__all__ = self.base_all
+            self.base_module.__all__ = self.base_all  # ty: ignore[invalid-assignment]  # a module's __all__
             if not self.base_all:
                 del self.base_module.__all__
             if hasattr(self.base_module, self.elements[0]):

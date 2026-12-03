@@ -138,8 +138,35 @@ uses it.
 
 CI tests on Python 3.11 and 3.15, the oldest and newest supported (`#922`_).
 
+``ty`` checks the package and its tests in CI, next to ``mypy`` (`#920`_), and both type checkers now run in every job of the
+test matrix, against that job's Python and its numpy and scipy (their type stubs differ: numpy 2.5 needs Python
+3.12, so 3.11 gets numpy 2.4). Fixing what they found:
+
+- annotations that were narrower than the documentation say what is accepted: ``init_blank`` takes a float
+  ``fill`` and any sequence of sizes, ``init_2d_grid`` a sequence ``shape`` and a float ``spacing``, ``crop`` and
+  ``resize`` sequences, ``Scale`` a list, ``as_unmasked`` a per-channel ``fill``, ``mean_pointcloud`` any
+  sequence, ``add_label`` a list of indices, ``Spline.points_at`` anything array-like, and
+  ``compose_before_inplace``/``compose_after_inplace`` any ``Transform`` (they check at run time, as before);
+- and the other way: the ``return_transform`` methods that only ever return a homogeneous transform
+  (``crop*``, ``rescale*``, ``resize``, ``mirror``, ``rotate_ccw_about_centre``, ``zoom``) say ``Homogeneous``,
+  so ``pseudoinverse()`` type-checks; ``init_from_pointcloud`` returns a ``Translation``;
+  ``init_from_channels_at_back`` and ``rescale_pixels`` return the class they are called on;
+  ``extract_patches*`` say an array or a list according to ``as_single_array``; ``as_histogram`` says a list per
+  channel for ``keep_channels=True``; ``daisy``'s ``radius`` and ``ring_radii`` are ``int`` (as documented: a
+  float never worked), and ``Image.extract_channels`` takes an ``int`` or a ``list`` of them;
+- ``doc_inherit`` gives type checkers the method itself, so overrides are checked as usual;
+- parameter names now match the method they override: ``TexturedTriMesh.from_vector(vector)`` (was
+  ``flattened``), and the ``_from_vector_inplace``/``_compose_*`` hooks of the transforms;
+- ``Transform.apply`` no longer turns an ``AttributeError`` raised inside an object's own ``_transform`` into
+  an attempt to transform it as an array;
+- ``Alignment.alignment_error`` and the Catmull-Rom spline times are Python floats, and an empty graph adjacency is
+  built in a way both scipy-stubs versions accept;
+- the ljson exporter encodes the JSON itself (the same bytes) instead of a ``JSONEncoder`` that yields bytes;
+- two tests that could not fail now test something (``assert ~np.allclose(...)`` and an assert of a tuple).
+
 Github Pull Requests
 ....................
+- `#920`_ Check with ty in CI, and type check on every tested Python (@patricksnape)
 - `#922`_ CI: test on Python 3.15 (@patricksnape)
 - `#919`_ Ship ``py.typed``, so that type checkers use the annotations (@patricksnape)
 - `#886`_ Changelog: add the missing 0.12.1 entry and require an entry for every release (@patricksnape)
@@ -202,6 +229,7 @@ Github Pull Requests
 .. _#917: https://github.com/menpo/menpo/pull/917
 .. _#918: https://github.com/menpo/menpo/pull/918
 .. _#919: https://github.com/menpo/menpo/pull/919
+.. _#920: https://github.com/menpo/menpo/pull/920
 .. _#922: https://github.com/menpo/menpo/pull/922
 
 0.12.1 (2026/11/19)

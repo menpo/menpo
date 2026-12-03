@@ -477,7 +477,7 @@ class Rotation(DiscreteAffine, Similarity):
                 "Only 2D and 3D Rotations are vectorizable, not {}D".format(self.n_dims)
             )
 
-    def _from_vector_inplace(self, p: NDArray[Any]) -> None:
+    def _from_vector_inplace(self, vector: NDArray[Any]) -> None:
         r"""
         Sets the transform from the given parameters: the counter-clockwise
         angle, in radians, for a 2D rotation, and a quaternion for a 3D one.
@@ -485,7 +485,7 @@ class Rotation(DiscreteAffine, Similarity):
 
         Parameters
         ----------
-        p : ``(1,)`` or ``(4,)`` `ndarray`
+        vector : ``(1,)`` or ``(4,)`` `ndarray`
             The angle of a 2D rotation, or the array of quaternion parameters
             of a 3D rotation.
 
@@ -497,36 +497,38 @@ class Rotation(DiscreteAffine, Similarity):
             Expected 1 angle parameter (2D) or 4 quaternion parameters (3D).
         """
         if self.n_dims == 2:
-            p = np.asarray(p)
-            if p.shape != (1,):
+            vector = np.asarray(vector)
+            if vector.shape != (1,):
                 raise ValueError(
                     "Expected 1 angle parameter; got an array of shape {} "
-                    "instead.".format(p.shape)
+                    "instead.".format(vector.shape)
                 )
-            cos, sin = np.cos(p[0]), np.sin(p[0])
+            cos, sin = np.cos(vector[0]), np.sin(vector[0])
             self.set_rotation_matrix(
                 np.array([[cos, -sin], [sin, cos]]), skip_checks=True
             )
         elif self.n_dims == 3:
-            if len(p) == 4:
-                n = np.dot(p, p)
+            if len(vector) == 4:
+                n = np.dot(vector, vector)
                 # epsilon for testing whether a number is close to zero
                 if n < np.finfo(float).eps * 4.0:
                     self.set_rotation_matrix(np.identity(3), skip_checks=True)
                     return
-                p = p * np.sqrt(2.0 / n)
-                p = np.outer(p, p)
+                q = vector * np.sqrt(2.0 / n)
+                q = np.outer(q, q)
                 rotation = np.array(
                     [
-                        [1.0 - p[2, 2] - p[3, 3], p[1, 2] - p[3, 0], p[1, 3] + p[2, 0]],
-                        [p[1, 2] + p[3, 0], 1.0 - p[1, 1] - p[3, 3], p[2, 3] - p[1, 0]],
-                        [p[1, 3] - p[2, 0], p[2, 3] + p[1, 0], 1.0 - p[1, 1] - p[2, 2]],
+                        [1.0 - q[2, 2] - q[3, 3], q[1, 2] - q[3, 0], q[1, 3] + q[2, 0]],
+                        [q[1, 2] + q[3, 0], 1.0 - q[1, 1] - q[3, 3], q[2, 3] - q[1, 0]],
+                        [q[1, 3] - q[2, 0], q[2, 3] + q[1, 0], 1.0 - q[1, 1] - q[2, 2]],
                     ]
                 )
                 self.set_rotation_matrix(rotation, skip_checks=True)
             else:
                 raise ValueError(
-                    "Expected 4 quaternion parameters; got {} instead.".format(len(p))
+                    "Expected 4 quaternion parameters; got {} instead.".format(
+                        len(vector)
+                    )
                 )
         else:
             raise NotImplementedError(
