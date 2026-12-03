@@ -1,7 +1,18 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Iterable, Literal, Optional, Self, cast, overload
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    Generic,
+    Iterable,
+    Literal,
+    Optional,
+    Self,
+    TypeVar,
+    cast,
+    overload,
+)
 from warnings import warn
 
 import numpy as np
@@ -39,6 +50,11 @@ from .patches import (
     extract_patches_with_slice,
     set_patches,
 )
+
+#: The pixel dtype of an :map:`Image` (a numpy scalar type such as ``np.float64``, ``np.uint8`` or ``np.bool_``).
+#: Covariant, so an ``Image[np.float64]`` is accepted where an ``Image[np.floating[Any]]`` is expected. A bare
+#: ``Image`` means ``Image[Any]``.
+DT = TypeVar("DT", bound=np.generic, covariant=True)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Sequence
@@ -293,7 +309,7 @@ def channels_to_front(pixels: NDArray[Any]) -> NDArray[Any]:
     return np.require(np.rollaxis(pixels, -1), dtype=pixels.dtype, requirements=["C"])
 
 
-class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
+class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable, Generic[DT]):
     r"""
     An n-dimensional image.
 
@@ -326,9 +342,9 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
 
     #: where the image was imported from: set by the importers, not by the constructor
     path: Path
-    pixels: NDArray[Any]
+    pixels: NDArray[DT]
 
-    def __init__(self, image_data: NDArray[Any], copy: bool = True) -> None:
+    def __init__(self, image_data: NDArray[DT], copy: bool = True) -> None:
         super(Image, self).__init__()
         if not copy:
             if not image_data.flags.c_contiguous:
@@ -551,7 +567,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
 
     def as_masked(
         self, mask: NDArray[Any] | BooleanImage | None = None, copy: bool = True
-    ) -> MaskedImage:
+    ) -> MaskedImage[DT]:
         r"""
         Return a copy of this image with an attached mask behavior.
 
@@ -2137,7 +2153,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         cval: float = 0.0,
         batch_size: int | None = None,
         return_transform: Literal[False] = False,
-    ) -> MaskedImage: ...
+    ) -> MaskedImage[DT]: ...
     @overload
     def warp_to_mask(
         self,
@@ -2150,7 +2166,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         batch_size: int | None = None,
         *,
         return_transform: Literal[True],
-    ) -> tuple[MaskedImage, Transform]: ...
+    ) -> tuple[MaskedImage[DT], Transform]: ...
     @overload
     def warp_to_mask(
         self,
@@ -2162,7 +2178,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         cval: float = 0.0,
         batch_size: int | None = None,
         return_transform: bool = False,
-    ) -> MaskedImage | tuple[MaskedImage, Transform]: ...
+    ) -> MaskedImage[DT] | tuple[MaskedImage[DT], Transform]: ...
     def warp_to_mask(
         self,
         template_mask: BooleanImage,
@@ -2263,7 +2279,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
 
     def _build_warp_to_mask(
         self, template_mask: BooleanImage, sampled_pixel_values: NDArray[Any]
-    ) -> MaskedImage:
+    ) -> MaskedImage[DT]:
         r"""
         Builds the warped image from the template mask and sampled pixel values.
         Overridden for :map:`BooleanImage` as we can't use the usual
@@ -3656,7 +3672,9 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             # Reshape image back to original shape (with 1 channel)
             pixels = pixels.reshape(greyscale.shape)
         elif mode == "average":
-            pixels = np.mean(greyscale.pixels, axis=0)
+            # numpy's mean only takes numeric arrays, which an unsolved pixel dtype might not be
+            rgb: NDArray[Any] = greyscale.pixels
+            pixels = np.mean(rgb, axis=0)
         elif mode == "channel":
             if channel is None:
                 raise ValueError(
@@ -3776,7 +3794,9 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         min_max : ``(dtype, dtype)``
             The minimum and maximum value of the pixels array.
         """
-        return self.pixels.min(), self.pixels.max()
+        # numpy's min/max overloads don't accept an unsolved scalar type
+        pixels: NDArray[Any] = self.pixels
+        return pixels.min(), pixels.max()
 
     def rolled_channels(self) -> NDArray[Any]:
         r"""
@@ -3858,7 +3878,9 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
                 l.points[:, k] = tmp
             self.landmarks[l_group] = l
 
-    def normalize_std(self, mode: str = "all", **kwargs: Any) -> Self:
+    def normalize_std(
+        self, mode: str = "all", **kwargs: Any
+    ) -> Image[np.floating[Any]]:
         r"""
         Returns a copy of this image normalized such that its
         pixel values have zero mean and unit variance.
@@ -3883,7 +3905,9 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         )
         return self._normalize(np.std, mode=mode)
 
-    def normalize_norm(self, mode: str = "all", **kwargs: Any) -> Self:
+    def normalize_norm(
+        self, mode: str = "all", **kwargs: Any
+    ) -> Image[np.floating[Any]]:
         r"""
         Returns a copy of this image normalized such that its pixel values
         have zero mean and its norm equals 1.
@@ -3914,10 +3938,14 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
 
         return self._normalize(scale_func, mode=mode)
 
-    def _normalize(self, scale_func: ScaleFunc, mode: str = "all") -> Self:
+    def _normalize(
+        self, scale_func: ScaleFunc, mode: str = "all"
+    ) -> Image[np.floating[Any]]:
         from menpo.feature import normalize
 
-        return cast("Self", normalize(self, scale_func=scale_func, mode=mode))
+        return cast(
+            "Image[np.floating[Any]]", normalize(self, scale_func=scale_func, mode=mode)
+        )
 
     def rescale_pixels(
         self, minimum: float, maximum: float, per_channel: bool = True
@@ -4023,7 +4051,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         marker_edge_colour: str = "b",
         marker_edge_width: int = 1,
         backend: str = "matplotlib",
-    ) -> Image:
+    ) -> Image[np.uint8]:
         r"""
         This method provides the ability to rasterize 2D landmarks onto the
         image. The returned image has the specified landmark groups rasterized
@@ -4209,10 +4237,13 @@ def _create_patches_image(
     # Parse inputs
     if offset_index is None:
         offset_index = 0
+    indices: Sequence[int] | NDArray[Any]
     if patches_indices is None:
-        patches_indices = np.arange(patches.shape[0])
-    elif not isinstance(patches_indices, Iterable):
-        patches_indices = [patches_indices]
+        indices = np.arange(patches.shape[0])
+    elif isinstance(patches_indices, (int, np.integer)):
+        indices = [int(patches_indices)]
+    else:
+        indices = patches_indices
 
     # Compute patches image's shape
     n_channels = patches.shape[2]
@@ -4236,14 +4267,14 @@ def _create_patches_image(
         patches_image = Image.init_blank(
             (height, width),
             n_channels,
-            fill=np.min(patches[patches_indices]),
+            fill=np.min(patches[indices]),
             dtype=patches.dtype,
         )
     elif background == "white":
         patches_image = Image.init_blank(
             (height, width),
             n_channels,
-            fill=np.max(patches[patches_indices]),
+            fill=np.max(patches[indices]),
             dtype=patches.dtype,
         )
     else:
@@ -4251,13 +4282,13 @@ def _create_patches_image(
 
     # If there was no slicing on the patches, then attach the original patch
     # centers. Otherwise, attach the sliced ones.
-    if set(patches_indices) == set(range(patches.shape[0])):
+    if set(indices) == set(range(patches.shape[0])):
         patches_image.landmarks["patch_centers"] = new_patch_centers
     else:
-        tmp_centers = PointCloud(new_patch_centers.points[patches_indices])
+        tmp_centers = PointCloud(new_patch_centers.points[indices])
         patches_image.landmarks["patch_centers"] = tmp_centers
 
     # Set the patches
     return patches_image.set_patches_around_landmarks(
-        patches[patches_indices], group="patch_centers", offset_index=offset_index
+        patches[indices], group="patch_centers", offset_index=offset_index
     )

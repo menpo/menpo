@@ -9,7 +9,7 @@ from menpo.base import MenpoDeprecationWarning, copy_landmarks_and_path, describ
 from menpo.transform import Translation
 from menpo.visualize.base import ImageViewer
 
-from .base import Image, round_image_shape
+from .base import DT, Image, round_image_shape
 from .boolean import BooleanImage
 
 if TYPE_CHECKING:
@@ -58,7 +58,7 @@ class OutOfMaskSampleError(ValueError):
         self.sampled_values = sampled_values
 
 
-class MaskedImage(Image):
+class MaskedImage(Image[DT]):
     r"""
     Represents an `n`-dimensional `k`-channel image, which has a mask.
     Images can be masked in order to identify a region of interest. All
@@ -85,9 +85,12 @@ class MaskedImage(Image):
         Mask is not the same shape as the image
     """
 
+    #: the mask: ``True`` where the image is defined
+    mask: BooleanImage
+
     def __init__(
         self,
-        image_data: NDArray[Any],
+        image_data: NDArray[DT],
         mask: BooleanImage | NDArray[Any] | None = None,
         copy: bool = True,
     ) -> None:
@@ -191,7 +194,7 @@ class MaskedImage(Image):
             A new image from the given pixels, with the FIRST axis as the
             channels.
         """
-        im = Image.init_from_channels_at_back(pixels)
+        im: Image[Any] = Image.init_from_channels_at_back(pixels)
         if mask is not None:
             mask = mask.copy()
         return MaskedImage(im.pixels, mask=mask, copy=False)
@@ -1364,7 +1367,7 @@ class MaskedImage(Image):
 
     def normalize_std(
         self, mode: str = "all", limit_to_mask: bool = True, **kwargs: Any
-    ) -> Self:
+    ) -> MaskedImage[np.floating[Any]]:
         r"""
         Returns a copy of this image normalized such that it's pixel values
         have zero mean and unit variance.
@@ -1397,7 +1400,7 @@ class MaskedImage(Image):
 
     def normalize_norm(
         self, mode: str = "all", limit_to_mask: bool = True, **kwargs: Any
-    ) -> Self:
+    ) -> MaskedImage[np.floating[Any]]:
         r"""
         Returns a copy of this image normalized such that it's pixel values
         have zero mean and its norm equals 1.
@@ -1435,7 +1438,7 @@ class MaskedImage(Image):
 
     def _normalize(
         self, scale_func: ScaleFunc, mode: str = "all", limit_to_mask: bool = True
-    ) -> Self:
+    ) -> MaskedImage[np.floating[Any]]:
         from menpo.feature import normalize
 
         pixels: Image
@@ -1447,9 +1450,12 @@ class MaskedImage(Image):
         new_img = normalize(pixels, scale_func=scale_func, mode=mode)
 
         if limit_to_mask:
-            return cast("Self", new_img)
+            return cast("MaskedImage[np.floating[Any]]", new_img)
         else:
-            return cast("Self", new_img.as_masked(copy=False, mask=self.mask.copy()))
+            return cast(
+                "MaskedImage[np.floating[Any]]",
+                new_img.as_masked(copy=False, mask=self.mask.copy()),
+            )
 
     def constrain_mask_to_landmarks(
         self,

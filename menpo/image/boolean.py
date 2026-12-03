@@ -109,7 +109,7 @@ def convex_hull_point_in_pointcloud(
     return Path(polygon).contains_points(indices)
 
 
-class BooleanImage(Image):
+class BooleanImage(Image[np.bool_]):
     r"""
     A mask image made from binary pixels. The region of the image that is
     left exposed by the mask is referred to as the 'masked region'. The
@@ -280,7 +280,7 @@ class BooleanImage(Image):
 
         :type: `int`
         """
-        return np.sum(self.pixels)
+        return int(np.sum(self.pixels))
 
     def n_false(self) -> int:
         r"""

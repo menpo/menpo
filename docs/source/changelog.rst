@@ -164,9 +164,17 @@ test matrix, against that job's Python and its numpy and scipy (their type stubs
 - the ljson exporter encodes the JSON itself (the same bytes) instead of a ``JSONEncoder`` that yields bytes;
 - two tests that could not fail now test something (``assert ~np.allclose(...)`` and an assert of a tuple).
 
+``Image`` is generic over the dtype of its pixels (`#921`_): ``Image(np.zeros((8, 8), dtype=np.uint8))`` is an
+``Image[np.uint8]``, the methods that keep the dtype keep it, ``normalize_std``/``normalize_norm`` give
+``Image[np.floating]``, ``rasterize_landmarks`` an ``Image[np.uint8]``, ``as_masked``/``warp_to_mask`` a
+``MaskedImage`` of the same dtype, and ``BooleanImage`` is an ``Image[np.bool_]``. A bare ``Image`` in an
+annotation means ``Image[Any]``, so existing annotations keep working. ``BooleanImage.n_true()`` returns a Python
+``int``, as annotated, not a numpy integer.
+
 Github Pull Requests
 ....................
 - `#920`_ Check with ty in CI, and type check on every tested Python (@patricksnape)
+- `#921`_ Make Image generic over its pixel dtype (@patricksnape)
 - `#922`_ CI: test on Python 3.15 (@patricksnape)
 - `#919`_ Ship ``py.typed``, so that type checkers use the annotations (@patricksnape)
 - `#886`_ Changelog: add the missing 0.12.1 entry and require an entry for every release (@patricksnape)
@@ -230,6 +238,7 @@ Github Pull Requests
 .. _#918: https://github.com/menpo/menpo/pull/918
 .. _#919: https://github.com/menpo/menpo/pull/919
 .. _#920: https://github.com/menpo/menpo/pull/920
+.. _#921: https://github.com/menpo/menpo/pull/921
 .. _#922: https://github.com/menpo/menpo/pull/922
 
 0.12.1 (2026/11/19)
