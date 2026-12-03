@@ -1,6 +1,7 @@
 """MenpoMissingDependencyError says what really went wrong, and only tells you to install a package that is missing."""
 
 import importlib
+import importlib.util
 import subprocess
 import sys
 

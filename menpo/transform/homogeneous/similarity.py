@@ -145,7 +145,7 @@ class Similarity(Affine):
                 "Only 2D and 3D Similarity transforms are currently supported."
             )
 
-    def _from_vector_inplace(self, p: NDArray[Any]) -> None:
+    def _from_vector_inplace(self, vector: NDArray[Any]) -> None:
         r"""
         Returns an instance of the transform from the given parameters,
         expected to be in Fortran ordering.
@@ -158,7 +158,7 @@ class Similarity(Affine):
 
         Parameters
         ----------
-        p : ``(P,)`` `ndarray`
+        vector : ``(P,)`` `ndarray`
             The array of parameters.
 
         Raises
@@ -166,15 +166,15 @@ class Similarity(Affine):
         DimensionalityError, NotImplementedError
             Only 2D transforms are supported.
         """
-        if p.shape[0] == 4:
+        if vector.shape[0] == 4:
             homog = np.eye(3)
-            homog[0, 0] += p[0]
-            homog[1, 1] += p[0]
-            homog[0, 1] = -p[1]
-            homog[1, 0] = p[1]
-            homog[:2, 2] = p[2:]
+            homog[0, 0] += vector[0]
+            homog[1, 1] += vector[0]
+            homog[0, 1] = -vector[1]
+            homog[1, 0] = vector[1]
+            homog[:2, 2] = vector[2:]
             self._set_h_matrix(homog, skip_checks=True, copy=False)
-        elif p.shape[0] == 7:
+        elif vector.shape[0] == 7:
             raise NotImplementedError(
                 "3D similarity transforms cannot be vectorized yet."
             )
@@ -236,7 +236,7 @@ class AlignmentSimilarity(HomogFamilyAlignment, Similarity):
         """
         return Similarity(self.h_matrix, skip_checks=True)
 
-    def _from_vector_inplace(self, p: NDArray[Any]) -> None:
+    def _from_vector_inplace(self, vector: NDArray[Any]) -> None:
         r"""
         Returns an instance of the transform from the given parameters,
         expected to be in Fortran ordering.
@@ -249,7 +249,7 @@ class AlignmentSimilarity(HomogFamilyAlignment, Similarity):
 
         Parameters
         ----------
-        p : ``(P,)`` `ndarray`
+        vector : ``(P,)`` `ndarray`
             The array of parameters.
 
         Raises
@@ -257,7 +257,7 @@ class AlignmentSimilarity(HomogFamilyAlignment, Similarity):
         DimensionalityError, NotImplementedError
             Only 2D transforms are supported.
         """
-        Similarity._from_vector_inplace(self, p)
+        Similarity._from_vector_inplace(self, vector)
         self._sync_target_from_state()
 
 

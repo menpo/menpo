@@ -515,7 +515,7 @@ class Graph(object):
         paths = []
         for v in list(self.adjacency_matrix[start, :].nonzero()[1]):
             if v not in path:
-                newpaths = self.find_all_paths(v, end, path)
+                newpaths = self.find_all_paths(int(v), end, path)
                 for newpath in newpaths:
                     paths.append(newpath)
         return paths
@@ -578,7 +578,7 @@ class Graph(object):
             ``predecessors[i, j] = -9999``.
         """
         # find costs and predecessors of all shortest paths
-        return csgraph.shortest_path(  # type: ignore[call-overload]  # an algorithm name that scipy knows
+        return csgraph.shortest_path(  # type: ignore[call-overload]  # an algorithm name that scipy knows  # ty: ignore[no-matching-overload]
             self.adjacency_matrix,
             directed=self._directed,
             method=algorithm,
@@ -967,7 +967,7 @@ class UndirectedGraph(Graph):
         mst_adjacency = csgraph.depth_first_tree(
             mst_adjacency, root_vertex, directed=False
         )
-        return Tree(mst_adjacency, root_vertex, skip_checks=True)  # type: ignore[arg-type]  # scipy-stubs: the spanning tree of a csr_matrix is a csr_matrix
+        return Tree(mst_adjacency, root_vertex, skip_checks=True)  # type: ignore[arg-type]  # scipy-stubs: the spanning tree of a csr_matrix is a csr_matrix  # ty: ignore[invalid-argument-type]
 
     def __str__(self) -> str:
         return describe(self, self._graph_fields("n_vertices"))
@@ -1293,7 +1293,7 @@ class Tree(DirectedGraph):
         self.predecessors_list = self._get_predecessors_list()
 
     @classmethod
-    def init_from_edges(  # type: ignore[override]  # constructors take what their class needs
+    def init_from_edges(  # type: ignore[override]  # constructors take what their class needs  # ty: ignore[incompatible-method-override]
         cls,
         edges: NDArray[Any],
         n_vertices: int,
@@ -1686,7 +1686,7 @@ class PointGraph(Graph, PointCloud):
         PointCloud.__init__(self, points, copy=copy)
 
     @classmethod
-    def init_from_edges(  # type: ignore[override]  # constructors take what their class needs
+    def init_from_edges(  # type: ignore[override]  # constructors take what their class needs  # ty: ignore[incompatible-method-override]
         cls,
         points: NDArray[Any],
         edges: NDArray[Any] | list[Any] | None,
@@ -1788,8 +1788,8 @@ class PointGraph(Graph, PointCloud):
     @classmethod
     def init_2d_grid(
         cls,
-        shape: tuple[int, ...],
-        spacing: int | tuple[int, ...] | None = None,
+        shape: Sequence[int],
+        spacing: float | Sequence[float] | None = None,
         adjacency_matrix: NDArray[Any] | csr_matrix[Any] | None = None,
         skip_checks: bool = False,
     ) -> Self:
@@ -1923,7 +1923,7 @@ class PointGraph(Graph, PointCloud):
         json_dict["landmarks"]["connectivity"] = self.edges.tolist()
         return json_dict
 
-    def _view_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
+    def _view_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer  # ty: ignore[incompatible-method-override]
         self,
         figure_id: FigureId = None,
         new_figure: bool = False,
@@ -2122,7 +2122,7 @@ class PointGraph(Graph, PointCloud):
         )
         return renderer
 
-    def _view_landmarks_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
+    def _view_landmarks_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer  # ty: ignore[incompatible-method-override]
         self,
         group: str | None = None,
         with_labels: None | str | list[str] = None,
@@ -2498,7 +2498,7 @@ class PointGraph(Graph, PointCloud):
 
         return landmark_view
 
-    def _view_3d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
+    def _view_3d(  # type: ignore[override]  # view hooks take the parameters of their own viewer  # ty: ignore[incompatible-method-override]
         self,
         figure_id: FigureId = None,
         new_figure: bool = True,
@@ -2742,7 +2742,7 @@ class PointUndirectedGraph(PointGraph, UndirectedGraph):
         )
 
     @classmethod
-    def init_from_edges(  # type: ignore[override]  # constructors take what their class needs
+    def init_from_edges(  # type: ignore[override]  # constructors take what their class needs  # ty: ignore[incompatible-method-override]
         cls,
         points: NDArray[Any],
         edges: NDArray[Any] | list[Any] | None,
@@ -2942,7 +2942,7 @@ class PointUndirectedGraph(PointGraph, UndirectedGraph):
         # remove isolated vertices from the points
         return PointTree(
             self.points,
-            mst_adjacency,  # type: ignore[arg-type]  # scipy-stubs: the spanning tree of a csr_matrix is a csr_matrix
+            mst_adjacency,  # type: ignore[arg-type]  # scipy-stubs: the spanning tree of a csr_matrix is a csr_matrix  # ty: ignore[invalid-argument-type]
             root_vertex,
             copy=True,
             skip_checks=True,
@@ -3273,7 +3273,7 @@ class PointTree(PointDirectedGraph, Tree):
         )
 
     @classmethod
-    def init_from_edges(  # type: ignore[override]  # constructors take what their class needs
+    def init_from_edges(  # type: ignore[override]  # constructors take what their class needs  # ty: ignore[incompatible-method-override]
         cls,
         points: NDArray[Any],
         edges: NDArray[Any],
@@ -3330,10 +3330,10 @@ class PointTree(PointDirectedGraph, Tree):
         )
 
     @classmethod
-    def init_2d_grid(  # type: ignore[override]  # constructors take what their class needs
+    def init_2d_grid(  # type: ignore[override]  # constructors take what their class needs  # ty: ignore[incompatible-method-override]
         cls,
-        shape: tuple[int, ...],
-        spacing: int | tuple[int, ...] | None = None,
+        shape: Sequence[int],
+        spacing: float | Sequence[float] | None = None,
         adjacency_matrix: NDArray[Any] | None = None,
         root_vertex: int | None = None,
         skip_checks: bool = False,
@@ -3380,7 +3380,7 @@ class PointTree(PointDirectedGraph, Tree):
         """
         if root_vertex is None:
             # Centre of the grid
-            root_vertex = np.ravel_multi_index(np.array(shape) // 2, shape)
+            root_vertex = int(np.ravel_multi_index(np.array(shape) // 2, shape))
         if adjacency_matrix is None:
             # Default tree is a spanning tree. Create a triangular mesh
             # because it has a low average degree and is a connected graph.
@@ -3400,7 +3400,7 @@ class PointTree(PointDirectedGraph, Tree):
             )
 
     @classmethod
-    def init_from_depth_image(  # type: ignore[override]  # constructors take what their class needs
+    def init_from_depth_image(  # type: ignore[override]  # constructors take what their class needs  # ty: ignore[incompatible-method-override]
         cls,
         depth_image: Image,
         spacing: int | tuple[int, ...] | None = None,
@@ -3460,8 +3460,10 @@ class PointTree(PointDirectedGraph, Tree):
             )
         elif root_vertex is None:
             # Otherwise the default root is the centre of the image
-            root_vertex = np.ravel_multi_index(
-                np.array(depth_image.shape) // 2, depth_image.shape
+            root_vertex = int(
+                np.ravel_multi_index(
+                    np.array(depth_image.shape) // 2, depth_image.shape
+                )
             )
 
         if adjacency_matrix is None:
@@ -3588,7 +3590,8 @@ def _is_symmetric(array: NDArray[Any] | csr_matrix) -> bool:
         ``True`` if the array is symmetric.
     """
     if issparse(array):
-        return (array != array.T).nnz == 0
+        sparse_array: Any = array  # a sparse matrix compares to a sparse matrix
+        return (sparse_array != sparse_array.T).nnz == 0
     else:
         return np.count_nonzero(array != array.T) == 0
 
@@ -3703,6 +3706,12 @@ def _mask_adjacency_matrix_and_points(
     return adjacency_matrix, points
 
 
+def _empty_adjacency(n_vertices: int) -> csr_matrix[Any]:
+    # an n_vertices x n_vertices integer adjacency with no edges
+    empty = np.zeros(0, dtype=int)
+    return csr_matrix((empty, (empty, empty)), shape=(n_vertices, n_vertices))
+
+
 def _isolated_vertices(adjacency_matrix: NDArray[Any] | csr_matrix[Any]) -> list[Any]:
     all_vertices = set(range(adjacency_matrix.shape[0]))
     # find the set difference between {0, 1, ..., n_vertices} and the set
@@ -3738,7 +3747,7 @@ def _convert_edges_to_adjacency_matrix(
         edges = np.array(edges)
     if edges is None or edges.shape[0] == 0:
         # create adjacency with zeros
-        return csr_matrix((n_vertices, n_vertices), dtype=int)
+        return _empty_adjacency(n_vertices)
     else:
         # create sparse adjacency
         return csr_matrix(
@@ -3773,7 +3782,7 @@ def _convert_edges_to_symmetric_adjacency_matrix(
         edges = np.array(edges)
     if edges is None or edges.shape[0] == 0:
         # create adjacency with zeros
-        adjacency_matrix = csr_matrix((n_vertices, n_vertices), dtype=int)
+        adjacency_matrix: csr_matrix[Any] = _empty_adjacency(n_vertices)
     else:
         rows = np.hstack((edges[:, 0], edges[:, 1]))
         cols = np.hstack((edges[:, 1], edges[:, 0]))

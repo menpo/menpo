@@ -9,6 +9,8 @@ from ..adjacency import mask_adjacency_array, reindex_adjacency_array
 from .base import TriMesh
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from menpo.image.base import Image
     from menpo.visualize.base import Renderer
     from menpo.visualize.types import (
@@ -80,8 +82,8 @@ class ColouredTriMesh(TriMesh):
     @classmethod
     def init_2d_grid(
         cls,
-        shape: tuple[int, ...],
-        spacing: int | tuple[int, ...] | None = None,
+        shape: Sequence[int],
+        spacing: float | Sequence[float] | None = None,
         colours: NDArray[Any] | None = None,
     ) -> ColouredTriMesh:
         r"""
@@ -265,7 +267,7 @@ class ColouredTriMesh(TriMesh):
         instance.colours = ((colours - min_) * sf) + minimum
         return instance
 
-    def _view_3d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
+    def _view_3d(  # type: ignore[override]  # view hooks take the parameters of their own viewer  # ty: ignore[incompatible-method-override]
         self,
         figure_id: FigureId = None,
         new_figure: bool = True,

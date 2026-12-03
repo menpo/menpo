@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, overload
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Generator
     from subprocess import Popen
 
 
@@ -76,7 +76,7 @@ def _normalize_extension(extension: str | None) -> str | None:
 
 
 @contextlib.contextmanager
-def _call_subprocess(process: Popen[Any]) -> Iterator[Popen[Any]]:
+def _call_subprocess(process: Popen[Any]) -> Generator[Popen[Any], None, None]:
     r"""
     Call a subprocess and automatically clean up/wait for the various
     pipe interfaces, {stderr, stdout, stdin}.

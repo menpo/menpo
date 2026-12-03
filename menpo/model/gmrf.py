@@ -1311,7 +1311,8 @@ class GMRFVectorModel(object):
             d = np.diag(d)
         else:
             # if dense, then the einstein sum is much faster
-            d = np.einsum("ij,ij->i", np.dot(samples, self.precision), samples)
+            precision = cast("NDArray[Any]", self.precision)  # dense when not sparse
+            d = np.einsum("ij,ij->i", np.dot(samples, precision), samples)
 
         # if only one sample, then return a scalar
         if d.shape[0] == 1:
@@ -1508,7 +1509,7 @@ class GMRFModel(GMRFVectorModel):
             verbose=verbose,
         )
 
-    def mean(self) -> Vectorizable:  # type: ignore[override]  # the model of the instances, not the vector model
+    def mean(self) -> Vectorizable:  # type: ignore[override]  # the model of the instances, not the vector model  # ty: ignore[incompatible-method-override]
         r"""
         Return the mean of the model.
 
@@ -1548,7 +1549,7 @@ class GMRFModel(GMRFVectorModel):
         # Increment the model
         self._increment(data=data, verbose=verbose)
 
-    def mahalanobis_distance(
+    def mahalanobis_distance(  # ty: ignore[incompatible-method-override]  # the instance model takes and gives instances where the vector model uses arrays
         self,
         samples: Vectorizable | list[Vectorizable],  # type: ignore[override]  # PCAModel takes instances where the vector model takes arrays
         subtract_mean: bool = True,

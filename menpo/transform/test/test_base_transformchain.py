@@ -9,8 +9,8 @@ def test_transformchain_apply():
     mocked_transform2 = Mock()
     mocked_transform2._apply.return_value = 4
     transforms = [mocked_transform, mocked_transform2]
-    tr = TransformChain(transforms)
-    result = tr.apply(1)
+    tr = TransformChain(transforms)  # ty: ignore[invalid-argument-type]  # mocks stand in for transforms
+    result = tr.apply(1)  # ty: ignore[no-matching-overload]  # mocks stand in for transforms
     assert result == 4
 
 
@@ -22,6 +22,7 @@ def test_transformchain_composes_inplace_with():
 def test_transformchain_compose_before_composes_with():
     tr = TransformChain([])
     new_tr = tr.compose_before(Mock(spec=Transform))
+    assert isinstance(new_tr, TransformChain)
     assert new_tr is not tr
     assert len(new_tr.transforms) == 1
 
@@ -54,6 +55,7 @@ def test_transformchain_compose_before_inplace_composes_with():
 def test_transformchain_compose_after_composes_with():
     tr = TransformChain([])
     new_tr = tr.compose_after(Mock(spec=Transform))
+    assert isinstance(new_tr, TransformChain)
     assert new_tr is not tr
     assert len(new_tr.transforms) == 1
 

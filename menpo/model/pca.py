@@ -220,6 +220,7 @@ class PCAVectorModel(MeanLinearVectorModel):
         # of vectors of (n_features,). The vectors are copied once, straight
         # into a matrix allocated up front, so that a LazyList is never held
         # in memory twice (as np.array(data) would).
+        available: int
         if isinstance(data, np.ndarray):
             if data.ndim != 2:
                 raise ValueError(
@@ -1340,7 +1341,7 @@ class PCAVectorModel(MeanLinearVectorModel):
         )
 
 
-class PCAModel(VectorizableBackedModel, PCAVectorModel):  # type: ignore[misc]  # the instance and vector models differ on purpose
+class PCAModel(VectorizableBackedModel, PCAVectorModel):  # type: ignore[misc]  # the instance and vector models differ on purpose  # ty: ignore[incompatible-method-override]
     r"""
     A :map:`MeanLinearModel` where components are Principal Components
     and the components are vectorized instances.
@@ -1468,7 +1469,7 @@ class PCAModel(VectorizableBackedModel, PCAVectorModel):  # type: ignore[misc]  
         return self
 
     @classmethod
-    def init_from_covariance_matrix(
+    def init_from_covariance_matrix(  # ty: ignore[incompatible-method-override]  # the instance model takes and gives instances where the vector model uses arrays
         cls,
         C: NDArray[Any],
         mean: Vectorizable,  # type: ignore[override]  # PCAModel takes instances where the vector model takes arrays
@@ -1522,7 +1523,7 @@ class PCAModel(VectorizableBackedModel, PCAVectorModel):  # type: ignore[misc]  
         return self_model
 
     @classmethod
-    def init_from_components(
+    def init_from_components(  # ty: ignore[incompatible-method-override]  # the instance model takes and gives instances where the vector model uses arrays
         cls,
         components: NDArray[Any],
         eigenvalues: NDArray[Any],
@@ -1568,7 +1569,7 @@ class PCAModel(VectorizableBackedModel, PCAVectorModel):  # type: ignore[misc]  
         VectorizableBackedModel.__init__(self_model, mean)
         return self_model
 
-    def mean(self) -> Vectorizable:  # type: ignore[override]  # the model of the instances, not the vector model
+    def mean(self) -> Vectorizable:  # type: ignore[override]  # the model of the instances, not the vector model  # ty: ignore[incompatible-method-override]
         r"""
         Return the mean of the model.
 
@@ -1622,7 +1623,7 @@ class PCAModel(VectorizableBackedModel, PCAVectorModel):  # type: ignore[misc]  
     def project_whitened_vector(self, vector_instance: NDArray[Any]) -> NDArray[Any]:
         return PCAVectorModel.project_whitened(self, vector_instance)
 
-    def component(  # type: ignore[override]  # the model of the instances, not the vector model
+    def component(  # type: ignore[override]  # the model of the instances, not the vector model  # ty: ignore[incompatible-method-override]
         self, index: int, with_mean: bool = True, scale: float = 1.0
     ) -> Vectorizable:
         r"""
@@ -1650,7 +1651,7 @@ class PCAModel(VectorizableBackedModel, PCAVectorModel):  # type: ignore[misc]  
             self.component_vector(index, with_mean=with_mean, scale=scale)
         )
 
-    def instance(  # type: ignore[override]  # the model of the instances, not the vector model
+    def instance(  # type: ignore[override]  # the model of the instances, not the vector model  # ty: ignore[incompatible-method-override]
         self, weights: NDArray[Any] | list[Any], normalized_weights: bool = False
     ) -> Vectorizable:
         """
@@ -1679,7 +1680,7 @@ class PCAModel(VectorizableBackedModel, PCAVectorModel):  # type: ignore[misc]  
         v = self.instance_vector(weights, normalized_weights=normalized_weights)
         return self.template_instance.from_vector(v)
 
-    def project_whitened(self, instance: Vectorizable) -> NDArray[Any]:  # type: ignore[override]  # PCAModel takes instances where the vector model takes arrays
+    def project_whitened(self, instance: Vectorizable) -> NDArray[Any]:  # type: ignore[override]  # PCAModel takes instances where the vector model takes arrays  # ty: ignore[incompatible-method-override]
         """
         Projects the `instance` onto the whitened components, retrieving the
         whitened linear weightings.
@@ -1696,7 +1697,7 @@ class PCAModel(VectorizableBackedModel, PCAVectorModel):  # type: ignore[misc]  
         """
         return self.project_whitened_vector(instance.as_vector())
 
-    def increment_inplace(  # type: ignore[override]  # the model of the instances, not the vector model
+    def increment_inplace(  # type: ignore[override]  # the model of the instances, not the vector model  # ty: ignore[incompatible-method-override]
         self,
         samples: Sequence[Vectorizable],
         n_samples: int | None = None,

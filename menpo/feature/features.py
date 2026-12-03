@@ -263,13 +263,13 @@ def es(pixels: NDArray[Any], verbose: bool = False) -> NDArray[Any]:
 def daisy(
     pixels: NDArray[Any],
     step: int = 1,
-    radius: float = 15,
+    radius: int = 15,
     rings: int = 2,
     histograms: int = 2,
     orientations: int = 8,
     normalization: str = "l1",
     sigmas: list[float] | None = None,
-    ring_radii: list[float] | None = None,
+    ring_radii: list[int] | None = None,
     verbose: bool = False,
 ) -> NDArray[Any]:
     r"""
@@ -307,7 +307,7 @@ def daisy(
         the spatial smoothing of the centre histogram and the last sigma value
         defines the spatial smoothing of the outermost ring. Specifying sigmas
         overrides the `rings` parameter by setting ``rings = len(sigmas) - 1``.
-    ring_radii : `list` of `float` or ``None``, optional
+    ring_radii : `list` of `int` or ``None``, optional
         Radius (in pixels) for each ring. Specifying `ring_radii` overrides the
         `rings` and `radius` parameters by setting ``rings = len(ring_radii)``
         and ``radius = ring_radii[-1]``.
@@ -356,8 +356,11 @@ def daisy(
         rings = len(sigmas) - 1
     if sigmas is None:
         sigmas = [radius * (i + 1) / float(2 * rings) for i in range(rings)]
-    if ring_radii is None:
-        ring_radii = [radius * (i + 1) / float(rings) for i in range(rings)]
+    radii: list[float] = (
+        [radius * (i + 1) / float(rings) for i in range(rings)]
+        if ring_radii is None
+        else list(ring_radii)
+    )
     if normalization is None:
         normalization = "off"
     if normalization not in ["l1", "l2", "daisy", "off"]:
@@ -373,7 +376,7 @@ def daisy(
         orientations=orientations,
         normalization=normalization,
         sigmas=sigmas,
-        ring_radii=ring_radii,
+        ring_radii=radii,
     )
 
     # print information
@@ -449,8 +452,10 @@ def normalize(
     """
     if scale_func is None:
 
-        def scale_func(_: NDArray[Any], axis: int | None = None) -> NDArray[Any]:
+        def no_scale(_: NDArray[Any], axis: int | None = None) -> NDArray[Any]:
             return np.array([1.0])
+
+        scale_func = no_scale
 
     pixels = img.as_vector(keep_channels=True)
 
@@ -526,7 +531,8 @@ def normalize_norm(
     """
 
     def unit_norm(x: NDArray[Any], axis: int | None = None) -> float | NDArray[Any]:
-        return np.linalg.norm(x, axis=axis)
+        # a numpy scalar (a float) for axis=None, an array otherwise
+        return cast("float | NDArray[Any]", np.linalg.norm(x, axis=axis))
 
     return normalize(
         pixels,

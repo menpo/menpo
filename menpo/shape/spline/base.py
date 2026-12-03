@@ -8,7 +8,7 @@ import numpy as np
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
-    from numpy.typing import NDArray
+    from numpy.typing import ArrayLike, NDArray
 
 
 class Spline(abc.ABC):
@@ -120,7 +120,7 @@ class Spline(abc.ABC):
         """
         return self._arc[self._control_index[: self.n_points]]
 
-    def points_at(self, arc_lengths: NDArray[Any]) -> NDArray[Any]:
+    def points_at(self, arc_lengths: ArrayLike) -> NDArray[Any]:
         r"""
         The points of the curve at some arc lengths from its start.
 

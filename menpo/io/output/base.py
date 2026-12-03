@@ -416,8 +416,9 @@ def _enforce_only_paths_supported(
     ValueError
         If given ``file_path`` is not a string, pathlib.Path or file handle.
     """
-    if hasattr(file_path, "name") and not isinstance(file_path, Path):
-        file_path = file_path.name
+    handle_name = getattr(file_path, "name", None)
+    if handle_name is not None and not isinstance(file_path, Path):
+        file_path = handle_name
         warnings.warn(
             "The {} exporter only supports file paths and not "
             "buffers or open file handles - therefore the provided "

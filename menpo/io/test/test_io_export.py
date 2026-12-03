@@ -103,7 +103,7 @@ def test_export_unsupported_extension(exists, landmark_types):
 
 @patch("{}.open".format(__name__), create=True)
 def test_export_file_handle_file_extension_None(mock_open):
-    with open(fake_path) as f:
+    with open(fake_path, "wb") as f:
         with raises(ValueError):
             mio.export_landmark_file(test_lg, f)
 
@@ -112,7 +112,7 @@ def test_export_file_handle_file_extension_None(mock_open):
 @patch("{}.open".format(__name__), create=True)
 def test_export_file_handle_file_extension_not_match_no_dot(mock_open, exists):
     exists.return_value = False
-    with open(fake_path) as f:
+    with open(fake_path, "wb") as f:
         type(f).name = PropertyMock(return_value=fake_path)
         with raises(ValueError):
             mio.export_landmark_file(test_lg, f, extension="pts")
@@ -122,7 +122,7 @@ def test_export_file_handle_file_extension_not_match_no_dot(mock_open, exists):
 @patch("{}.open".format(__name__), create=True)
 def test_export_file_handle_file_extension_not_match_dot(mock_open, exists):
     exists.return_value = False
-    with open(fake_path) as f:
+    with open(fake_path, "wb") as f:
         type(f).name = PropertyMock(return_value=fake_path)
         with raises(ValueError):
             mio.export_landmark_file(test_lg, f, extension=".pts")
@@ -132,7 +132,7 @@ def test_export_file_handle_file_extension_not_match_dot(mock_open, exists):
 @patch("{}.open".format(__name__), create=True)
 def test_export_file_handle_file_exists(mock_open, exists):
     exists.return_value = True
-    with open(fake_path) as f:
+    with open(fake_path, "wb") as f:
         type(f).name = PropertyMock(return_value=fake_path)
         with raises(ValueError):
             mio.export_landmark_file(test_lg, f, extension="fake")
@@ -144,7 +144,7 @@ def test_export_file_handle_file_exists(mock_open, exists):
 def test_export_file_handle_file_exists_overwrite(mock_open, exists, landmark_types):
     exists.return_value = True
     landmark_types.__contains__.return_value = True
-    with open(fake_path) as f:
+    with open(fake_path, "wb") as f:
         type(f).name = PropertyMock(return_value=fake_path)
         mio.export_landmark_file(test_lg, f, overwrite=True, extension="fake")
     landmark_types.__getitem__.assert_called_with(".fake")
@@ -158,27 +158,27 @@ def test_export_file_handle_file_exists_overwrite(mock_open, exists, landmark_ty
 def test_export_file_handle_file_non_file_buffer(mock_open, exists, landmark_types):
     exists.return_value = False
     landmark_types.__contains__.return_value = True
-    with open(fake_path) as f:
-        del f.name  # Equivalent to raising an AttributeError side effect
+    with open(fake_path, "wb") as f:
+        delattr(f, "name")  # Equivalent to raising an AttributeError side effect
         mio.export_landmark_file(test_lg, f, extension="fake")
     landmark_types.__getitem__.assert_called_with(".fake")
     export_function = landmark_types.__getitem__.return_value
     assert export_function.call_count == 1
 
 
-@patch("menpo.io.output.landmark.json.dump")
+@patch("menpo.io.output.landmark.json.dumps", return_value="{}")
 @patch("menpo.io.output.base.Path.exists")
 @patch("{}.open".format(__name__), create=True)
 def test_export_landmark_ljson(mock_open, exists, json_dump):
     exists.return_value = False
     fake_path = "/fake/fake.ljson"
-    with open(fake_path) as f:
+    with open(fake_path, "wb") as f:
         type(f).name = PropertyMock(return_value=fake_path)
         mio.export_landmark_file(test_lg, f, extension="ljson")
     assert json_dump.call_count == 1
 
 
-@patch("menpo.io.output.landmark.json.dump")
+@patch("menpo.io.output.landmark.json.dumps", return_value="{}")
 @patch("menpo.io.output.base.Path.exists")
 @patch("{}.open".format(__name__), create=True)
 def test_export_landmark_ljson_3d(mock_open, exists, json_dump):
@@ -190,7 +190,7 @@ def test_export_landmark_ljson_3d(mock_open, exists, json_dump):
         [test3d_lg.points, fake_z_points[..., None]], axis=-1
     )
 
-    with open(fake_path) as f:
+    with open(fake_path, "wb") as f:
         type(f).name = PropertyMock(return_value=fake_path)
         mio.export_landmark_file(test3d_lg, f, extension="ljson")
 
@@ -208,7 +208,7 @@ def test_export_landmark_ljson_nan_values(mock_open, exists):
     mock_writer = MagicMock()
     mock_open.return_value.__enter__.return_value = mock_writer
     fake_path = "/fake/fake.ljson"
-    with open(fake_path) as f:
+    with open(fake_path, "wb") as f:
         type(f).name = PropertyMock(return_value=fake_path)
         mio.export_landmark_file(nan_lg, f, extension="ljson")
 
@@ -222,7 +222,7 @@ def test_export_landmark_ljson_nan_values(mock_open, exists):
 def test_export_landmark_pts(mock_open, exists, save_txt):
     exists.return_value = False
     fake_path = "/fake/fake.pts"
-    with open(fake_path) as f:
+    with open(fake_path, "wb") as f:
         type(f).name = PropertyMock(return_value=fake_path)
         mio.export_landmark_file(test_lg, f, extension="pts")
     assert save_txt.call_count == 1
@@ -234,7 +234,7 @@ def test_export_landmark_pts(mock_open, exists, save_txt):
 def test_export_image_jpg(mock_open, exists, PILImage):
     exists.return_value = False
     fake_path = "/fake/fake.jpg"
-    with open(fake_path) as f:
+    with open(fake_path, "wb") as f:
         type(f).name = PropertyMock(return_value=fake_path)
         mio.export_image(test_img, f, extension="jpg")
     assert PILImage.fromarray.return_value.save.call_count == 1
@@ -327,7 +327,7 @@ def test_export_video_avi_kwargs(exists, pipe):
 def test_export_pickle(mock_open, exists, pickle_dump):
     exists.return_value = False
     fake_path = "/fake/fake.pkl"
-    with open(fake_path) as f:
+    with open(fake_path, "wb") as f:
         type(f).name = PropertyMock(return_value=fake_path)
         mio.export_pickle(test_lg, f)
     assert pickle_dump.call_count == 1

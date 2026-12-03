@@ -12,7 +12,6 @@ jobs:
       - run: uv sync --group dev
       - run: uv run ruff check .
       - run: uv run ruff format --check .
-      - run: uv run mypy menpo
 
   test:
     needs: lint
@@ -29,6 +28,10 @@ jobs:
       - uses: astral-sh/setup-uv@v5
       - run: uv sync --python ${{ matrix.python }} --group dev
       - run: uv run pytest -q
+      # type checking against the Python and the numpy/scipy stubs of this job: they differ between versions
+      - run: uv run mypy menpo
+      # ty would otherwise take the version from requires-python (3.11) whatever this job runs
+      - run: uv run ty check --error-on-warning --python-version ${{ matrix.python }}
 
   optional-deps:
     runs-on: ubuntu-latest

@@ -99,7 +99,8 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
     def __init__(
         self, h_matrix: NDArray[Any], copy: bool = True, skip_checks: bool = False
     ) -> None:
-        self._h_matrix: np.ndarray = None  # type: ignore[assignment]  # set right after, before anything reads it
+        # None until the first _set_h_matrix, which checks for it (a later set must keep the size)
+        self._h_matrix: np.ndarray = None  # type: ignore[assignment]  # ty: ignore[invalid-assignment]
         # Delegate setting to the most specialized setter method possible
         self._set_h_matrix(h_matrix, copy=copy, skip_checks=skip_checks)
 
@@ -324,7 +325,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
 
     # noinspection PyProtectedMember
     def _compose_before(
-        self, t: ComposableTransform
+        self, transform: ComposableTransform
     ) -> Rotation | Similarity | Homogeneous:
         r"""
         Chains an Homogeneous family transform with another transform of the
@@ -340,7 +341,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
 
         Parameters
         ----------
-        t : :class:`Homogeneous`
+        transform : :class:`Homogeneous`
             Transform to be applied **after** self
 
         Returns
@@ -351,7 +352,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         # note that this overload of the basic _compose_before is just to
         # deal with the complexities of maintaining the correct class of
         # transform upon composition
-        if isinstance(t, type(self)):
+        if isinstance(transform, type(self)):
             # He is a subclass of me - I can swallow him.
             # What if I'm an Alignment though? Rules of composition state we
             # have to produce a non-Alignment result. Nasty, but we check
@@ -360,27 +361,27 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
                 new_self = self.as_non_alignment()
             else:
                 new_self = self.copy()
-            new_self._compose_before_inplace(t)
-        elif isinstance(self, type(t)):
+            new_self._compose_before_inplace(transform)
+        elif isinstance(self, type(transform)):
             # I am a subclass of him - he can swallow me
-            new_self = cast("Homogeneous", t._compose_after(self))
-        elif isinstance(self, Similarity) and isinstance(t, Similarity):
+            new_self = cast("Homogeneous", transform._compose_after(self))
+        elif isinstance(self, Similarity) and isinstance(transform, Similarity):
             # we're both in the Similarity family
             new_self = Similarity(self.h_matrix)
-            new_self._compose_before_inplace(t)
-        elif isinstance(self, Affine) and isinstance(t, Affine):
+            new_self._compose_before_inplace(transform)
+        elif isinstance(self, Affine) and isinstance(transform, Affine):
             # we're both in the Affine family
             new_self = Affine(self.h_matrix)
-            new_self._compose_before_inplace(t)
+            new_self._compose_before_inplace(transform)
         else:
             # at least one of us is Homogeneous
             new_self = Homogeneous(self.h_matrix)
-            new_self._compose_before_inplace(t)
+            new_self._compose_before_inplace(transform)
         return new_self
 
     # noinspection PyProtectedMember
     def _compose_after(
-        self, t: ComposableTransform
+        self, transform: ComposableTransform
     ) -> Similarity | Affine | Homogeneous:
         r"""
         Chains an Homogeneous family transform with another transform of the
@@ -397,7 +398,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
 
         Parameters
         ----------
-        t : :class:`Homogeneous`
+        transform : :class:`Homogeneous`
             Transform to be applied **before** self
 
         Returns
@@ -408,7 +409,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         # note that this overload of the basic _compose_after is just to
         # deal with the complexities of maintaining the correct class of
         # transform upon composition
-        if isinstance(t, type(self)):
+        if isinstance(transform, type(self)):
             # He is a subclass of me - I can swallow him.
             # What if I'm an Alignment though? Rules of composition state we
             # have to produce a non-Alignment result. Nasty, but we check
@@ -417,22 +418,22 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
                 new_self = self.as_non_alignment()
             else:
                 new_self = self.copy()
-            new_self._compose_after_inplace(t)
-        elif isinstance(self, type(t)):
+            new_self._compose_after_inplace(transform)
+        elif isinstance(self, type(transform)):
             # I am a subclass of him - he can swallow me
-            new_self = cast("Homogeneous", t._compose_before(self))
-        elif isinstance(self, Similarity) and isinstance(t, Similarity):
+            new_self = cast("Homogeneous", transform._compose_before(self))
+        elif isinstance(self, Similarity) and isinstance(transform, Similarity):
             # we're both in the Similarity family
             new_self = Similarity(self.h_matrix)
-            new_self._compose_after_inplace(t)
-        elif isinstance(self, Affine) and isinstance(t, Affine):
+            new_self._compose_after_inplace(transform)
+        elif isinstance(self, Affine) and isinstance(transform, Affine):
             # we're both in the Affine family
             new_self = Affine(self.h_matrix)
-            new_self._compose_after_inplace(t)
+            new_self._compose_after_inplace(transform)
         else:
             # at least one of us is Homogeneous
             new_self = Homogeneous(self.h_matrix)
-            new_self._compose_after_inplace(t)
+            new_self._compose_after_inplace(transform)
         return new_self
 
     def _compose_before_inplace(self, transform: ComposableTransform) -> None:

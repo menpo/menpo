@@ -10,11 +10,13 @@ from menpo.visualize.viewmatplotlib import _parse_cmap
 
 def test_parse_cmap_by_name():
     # cm.get_cmap, which this used, was removed in Matplotlib 3.9
-    assert _parse_cmap("viridis").name == "viridis"
+    cmap = _parse_cmap("viridis")
+    assert cmap is not None and cmap.name == "viridis"
 
 
 def test_parse_cmap_default_is_gray_for_one_channel():
-    assert _parse_cmap(None, image_shape_len=2).name == "gray"
+    cmap = _parse_cmap(None, image_shape_len=2)
+    assert cmap is not None and cmap.name == "gray"
     assert _parse_cmap(None, image_shape_len=3) is None
 
 

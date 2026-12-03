@@ -309,7 +309,7 @@ def _set_axes_options(
         for l in ax.get_xticklabels() + ax.get_yticklabels():
             l.set_fontsize(axes_font_size)
             l.set_fontname(axes_font_name)
-            l.set_fontstyle(axes_font_style)  # type: ignore[arg-type]  # 'normal', 'italic' or 'oblique'
+            l.set_fontstyle(axes_font_style)  # type: ignore[arg-type]  # 'normal', 'italic' or 'oblique'  # ty: ignore[invalid-argument-type]
             l.set_fontweight(axes_font_weight)
         # set ticks
         if axes_x_ticks is not None:
@@ -446,7 +446,7 @@ def _set_legend(
         }
 
         # Render legend
-        ax.legend(  # type: ignore[misc]  # matplotlib's overloads of legend
+        ax.legend(  # type: ignore[misc]  # matplotlib's overloads of legend  # ty: ignore[no-matching-overload]
             handles=legend_handles,  # type: ignore[arg-type]  # None: the artists of the axes
             title=legend_title,
             prop=prop,
@@ -893,7 +893,7 @@ class MatplotlibLandmarkViewer2d(MatplotlibRenderer):
                         [],
                         [],
                         linewidth=line_width,
-                        linestyle=tmp_line,  # type: ignore[arg-type]
+                        linestyle=tmp_line,  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
                         color=line_colour[i],
                         marker=tmp_marker,
                         markersize=marker_size**0.5,

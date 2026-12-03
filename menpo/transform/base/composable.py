@@ -110,7 +110,7 @@ class ComposableTransform(Transform):
             # best we can do is a TransformChain, let Transform handle that.
             return Transform.compose_after(self, transform)
 
-    def compose_before_inplace(self, transform: ComposableTransform) -> None:
+    def compose_before_inplace(self, transform: Transform) -> None:
         r"""
         Update ``self`` so that it represents **this** transform composed
         **before** the given transform::
@@ -133,7 +133,8 @@ class ComposableTransform(Transform):
             If ``transform`` isn't an instance of :attr:`composes_inplace_with`
         """
         if isinstance(transform, self.composes_inplace_with):
-            self._compose_before_inplace(transform)
+            # composes_inplace_with is what this class's hook takes
+            self._compose_before_inplace(cast("ComposableTransform", transform))
         else:
             raise ValueError(
                 "{} can only compose inplace with {} - not {}".format(
@@ -141,7 +142,7 @@ class ComposableTransform(Transform):
                 )
             )
 
-    def compose_after_inplace(self, transform: ComposableTransform) -> None:
+    def compose_after_inplace(self, transform: Transform) -> None:
         r"""
         Update ``self`` so that it represents **this** transform composed
         **after** the given transform::
@@ -164,7 +165,8 @@ class ComposableTransform(Transform):
             If ``transform`` isn't an instance of :attr:`composes_inplace_with`
         """
         if isinstance(transform, self.composes_inplace_with):
-            self._compose_after_inplace(transform)
+            # composes_inplace_with is what this class's hook takes
+            self._compose_after_inplace(cast("ComposableTransform", transform))
         else:
             raise ValueError(
                 "{} can only compose inplace with {} - not {}".format(

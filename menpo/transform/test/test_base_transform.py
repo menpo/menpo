@@ -4,7 +4,7 @@ import numpy as np
 from numpy.testing import assert_allclose
 from pytest import raises
 
-from menpo.transform import Transform
+from menpo.transform import Transform, TransformChain
 
 x = np.zeros([5, 5])
 
@@ -57,7 +57,7 @@ def test_transform_apply_inplace_x_transformable():
 def test_transform_apply_inplace_x_not_transformable():
     tr = MockTransform()
     with raises(ValueError):
-        tr._apply_inplace(x)
+        tr._apply_inplace(x)  # ty: ignore[invalid-argument-type]  # deliberately wrong
 
 
 def test_transform_compose_before():
@@ -66,6 +66,7 @@ def test_transform_compose_before():
     tr = MockTransform()
     chain = tr.compose_before(mocked)
     # Check transform chain
+    assert isinstance(chain, TransformChain)
     assert len(chain.transforms) == 2
     assert chain.transforms[0] is tr
     assert chain.transforms[1] is mocked
@@ -77,6 +78,7 @@ def test_transform_compose_after():
     tr = MockTransform()
     chain = tr.compose_after(mocked)
     # Check transform chain
+    assert isinstance(chain, TransformChain)
     assert len(chain.transforms) == 2
     assert chain.transforms[0] is mocked
     assert chain.transforms[1] is tr

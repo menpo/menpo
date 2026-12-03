@@ -254,18 +254,18 @@ class Affine(Homogeneous):
         params = self.h_matrix - np.eye(self.n_dims + 1)
         return params[: self.n_dims, :].ravel(order="F")
 
-    def _from_vector_inplace(self, p: NDArray[Any]) -> None:
+    def _from_vector_inplace(self, vector: NDArray[Any]) -> None:
         r"""
         Updates this Affine in-place from the new parameters. See
         from_vector for details of the parameter format
         """
         h_matrix = None
-        if p.shape[0] == 6:  # 2D affine
+        if vector.shape[0] == 6:  # 2D affine
             h_matrix = np.eye(3)
-            h_matrix[:2, :] += p.reshape((2, 3), order="F")
-        elif p.shape[0] == 12:  # 3D affine
+            h_matrix[:2, :] += vector.reshape((2, 3), order="F")
+        elif vector.shape[0] == 12:  # 3D affine
             h_matrix = np.eye(4)
-            h_matrix[:3, :] += p.reshape((3, 4), order="F")
+            h_matrix[:3, :] += vector.reshape((3, 4), order="F")
         else:
             raise ValueError(
                 "Only 2D (6 parameters) or 3D (12 parameters) "

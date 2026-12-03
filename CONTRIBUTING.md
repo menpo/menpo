@@ -32,7 +32,15 @@ uv run pytest                  # the tests live next to the code, in menpo/**/te
 uv run ruff check .            # add --fix to apply the fixes it can
 uv run ruff format --check .   # `uv run ruff format .` to fix
 uv run mypy menpo              # a function without annotations fails: `Any` is fine where you are unsure
+uv run ty check --error-on-warning --python-version 3.X   # a second type checker, over the tests too: X as in your environment
 ```
+
+CI runs both type checkers on every Python version it tests (the numpy and scipy stubs differ between them; mypy
+checks against the Python it runs on, ty is told the version, since it would take 3.11 from `requires-python`), so
+an ignore comment that only one version needs fails on the others: prefer a fix that holds on all of them.
+
+mypy and ty each have their own ignore comments. Where both need one, mypy's goes first:
+`x = f()  # type: ignore[arg-type]  # why  # ty: ignore[invalid-argument-type]`.
 
 The documentation is built in CI too (an autodoc import that fails fails the build). To build it yourself,
 install `docs/requirements.txt` and menpo, then run `sphinx-build -b html docs/source docs/_build`.

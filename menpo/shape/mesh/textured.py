@@ -12,6 +12,8 @@ from ..adjacency import mask_adjacency_array, reindex_adjacency_array
 from .base import TriMesh, grid_tcoords
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from numpy.typing import NDArray
 
     from menpo.image.base import Image
@@ -86,8 +88,8 @@ class TexturedTriMesh(TriMesh):
     @classmethod
     def init_2d_grid(
         cls,
-        shape: tuple[int, ...],
-        spacing: int | tuple[int, ...] | None = None,
+        shape: Sequence[int],
+        spacing: float | Sequence[float] | None = None,
         tcoords: NDArray[Any] | None = None,
         texture: Image | None = None,
     ) -> TexturedTriMesh:
@@ -134,7 +136,7 @@ class TexturedTriMesh(TriMesh):
         if tcoords is not None:
             tcoords = tcoords.copy()
         else:
-            tcoords = grid_tcoords(shape)
+            tcoords = grid_tcoords(tuple(shape))
         if texture is not None:
             texture = texture.copy()
         else:
@@ -224,14 +226,14 @@ class TexturedTriMesh(TriMesh):
         """
         return tcoords_to_image_coords(self.texture.shape).apply(self.tcoords)
 
-    def from_vector(self, flattened: NDArray[Any]) -> TexturedTriMesh:
+    def from_vector(self, vector: NDArray[Any]) -> TexturedTriMesh:
         r"""
-        Builds a new :class:`TexturedTriMesh` given the `flattened` 1D vector.
+        Builds a new :class:`TexturedTriMesh` given a flattened 1D vector.
         Note that the trilist, texture, and tcoords will be drawn from self.
 
         Parameters
         ----------
-        flattened : ``(N,)`` `ndarray`
+        vector : ``(N,)`` `ndarray`
             Vector representing a set of points.
 
         Returns
@@ -240,7 +242,7 @@ class TexturedTriMesh(TriMesh):
             A new trimesh created from the vector with ``self`` trilist.
         """
         return TexturedTriMesh(
-            flattened.reshape([-1, self.n_dims]),
+            vector.reshape([-1, self.n_dims]),
             self.tcoords.points,
             self.texture,
             trilist=self.trilist,
@@ -331,7 +333,7 @@ class TexturedTriMesh(TriMesh):
         )
         return instance
 
-    def _view_3d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
+    def _view_3d(  # type: ignore[override]  # view hooks take the parameters of their own viewer  # ty: ignore[incompatible-method-override]
         self,
         figure_id: FigureId = None,
         new_figure: bool = True,

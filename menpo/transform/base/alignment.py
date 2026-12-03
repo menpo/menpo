@@ -91,7 +91,7 @@ class Alignment(Targetable, Viewable):
 
         :type: `float`
         """
-        return np.linalg.norm(self.target.points - self.aligned_source().points)
+        return float(np.linalg.norm(self.target.points - self.aligned_source().points))
 
     @property
     def target(self) -> PointCloud:

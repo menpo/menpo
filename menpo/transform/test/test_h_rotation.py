@@ -2,7 +2,7 @@ import numpy as np
 from numpy.testing import assert_allclose
 from pytest import raises
 
-from menpo.transform import Rotation
+from menpo.transform import Homogeneous, Rotation
 
 
 def test_basic_2d_rotation():
@@ -15,6 +15,7 @@ def test_basic_2d_rotation_axis_angle():
     rotation_matrix = np.array([[0, 1], [-1, 0]])
     rotation = Rotation(rotation_matrix)
     axis, angle = rotation.axis_and_angle_of_rotation()
+    assert axis is not None and angle is not None
     assert_allclose(axis, np.array([0, 0, 1]))
     assert_allclose((90 * np.pi) / 180, angle)
 
@@ -37,6 +38,7 @@ def test_basic_3d_rotation_axis_angle():
     rotation_matrix = np.array([[1, 0, 0], [0, a, b], [0, -b, a]])
     rotation = Rotation(rotation_matrix)
     axis, angle = rotation.axis_and_angle_of_rotation()
+    assert axis is not None and angle is not None
     assert_allclose(axis, np.array([1, 0, 0]))
     assert_allclose((-30 * np.pi) / 180, angle)
 
@@ -48,6 +50,7 @@ def test_3d_rotation_inverse_eye():
     rotation_matrix = np.array([[1, 0, 0], [0, a, b], [0, -b, a]])
     rotation = Rotation(rotation_matrix)
     transformed = rotation.compose_before(rotation.pseudoinverse())
+    assert isinstance(transformed, Homogeneous)
     assert_allclose(np.eye(4), transformed.h_matrix, atol=1e-15)
 
 
@@ -55,7 +58,8 @@ def test_init_3d_from_quaternion():
     q = np.array([1.0, 0.0, 0.27, 0.0])
     r = Rotation.init_3d_from_quaternion(q)
     axis, angle = r.axis_and_angle_of_rotation()
-    assert_allclose(r.axis_and_angle_of_rotation()[0], np.array([0.0, 1.0, 0.0]))
+    assert axis is not None and angle is not None
+    assert_allclose(axis, np.array([0.0, 1.0, 0.0]))
     assert np.round(angle * 180 / np.pi) == 30.0
 
 
@@ -131,7 +135,7 @@ def test_2d_rotation_from_vector_needs_exactly_one_parameter():
     rotation = Rotation.init_identity(2)
     for bad in [np.array([]), np.array([0.1, 0.2]), np.zeros((1, 1)), 0.5]:
         with raises(ValueError, match="1 angle parameter"):
-            rotation.from_vector(bad)
+            rotation.from_vector(bad)  # ty: ignore[invalid-argument-type]  # deliberately wrong
 
 
 def test_rotations_that_are_not_2d_or_3d_are_not_vectorizable():

@@ -7,17 +7,10 @@ from typing import TYPE_CHECKING, Any, cast
 import numpy as np
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
     from typing import IO
 
     from menpo.shape.labelled import LabelledPointUndirectedGraph
     from menpo.shape.pointcloud import PointCloud
-
-
-class _UTF8Encoder(json.JSONEncoder):
-    def iterencode(self, obj: dict[str, Any], **kwargs: Any) -> Iterator[bytes]:  # type: ignore[override]  # yields bytes, for a binary file
-        for chunk in json.JSONEncoder.iterencode(self, obj, **kwargs):
-            yield chunk.encode("utf8")
 
 
 def ljson_exporter(
@@ -78,15 +71,10 @@ def ljson_exporter(
         groups[key] = lg_json
 
     ljson["groups"] = groups
-    return json.dump(
-        ljson,
-        file_handle,  # type: ignore[arg-type]  # _UTF8Encoder writes bytes
-        indent=4,
-        separators=(",", ": "),
-        sort_keys=True,
-        allow_nan=False,
-        cls=_UTF8Encoder,
+    text = json.dumps(
+        ljson, indent=4, separators=(",", ": "), sort_keys=True, allow_nan=False
     )
+    file_handle.write(text.encode("utf8"))
 
 
 def pts_exporter(pointcloud: PointCloud, file_handle: IO[str], **kwargs: Any) -> None:

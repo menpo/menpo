@@ -87,7 +87,9 @@ def bounding_box(
     if len(closest_to_origin) != 2 or len(opposite_corner) != 2:
         raise ValueError("Only 2D bounding boxes can be created.")
 
-    adjacency_matrix = csr_matrix(([1] * 4, ([0, 1, 2, 3], [1, 2, 3, 0])), shape=(4, 4))  # type: ignore[var-annotated]  # scipy-stubs cannot infer the dtype
+    adjacency_matrix: csr_matrix[Any] = csr_matrix(
+        ([1] * 4, ([0, 1, 2, 3], [1, 2, 3, 0])), shape=(4, 4)
+    )
     box = np.array(
         [
             closest_to_origin,
@@ -127,7 +129,7 @@ def bounding_cuboid(
     if len(near_closest_to_origin) != 3 or len(far_opposite_corner) != 3:
         raise ValueError("Only 3D bounding cuboids can be created.")
 
-    adjacency_matrix = csr_matrix(  # type: ignore[var-annotated]  # scipy-stubs cannot infer the dtype
+    adjacency_matrix: csr_matrix[Any] = csr_matrix(
         (
             [1] * 12,
             (
@@ -202,7 +204,7 @@ class PointCloud(Shape):
 
     @classmethod
     def init_2d_grid(
-        cls, shape: tuple[int, ...], spacing: int | tuple[int, ...] | None = None
+        cls, shape: Sequence[int], spacing: float | Sequence[float] | None = None
     ) -> Self:
         r"""
         Create a pointcloud that exists on a regular 2D grid. The first

@@ -4,8 +4,11 @@ from typing import TYPE_CHECKING
 
 from menpo.shape import PointCloud
 
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
-def mean_pointcloud(pointclouds: list[PointCloud]) -> PointCloud:
+
+def mean_pointcloud(pointclouds: Sequence[PointCloud]) -> PointCloud:
     r"""
     Compute the mean of a `list` of :map:`PointCloud` or subclass objects.
     The list is assumed to be homogeneous i.e all elements of the list are

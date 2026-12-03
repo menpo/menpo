@@ -26,7 +26,7 @@ Source = "https://github.com/menpo/menpo"
 Documentation = "https://menpo.readthedocs.io/en/stable/"
 
 [dependency-groups]
-dev = ["pytest>=6", "pytest-mock>=3", "mypy", "ruff", "imageio", "scipy-stubs"]
+dev = ["pytest>=6", "pytest-mock>=3", "mypy", "ty", "ruff", "imageio", "scipy-stubs"]
 
 [tool.setuptools.packages.find]
 include = ["menpo*"]
@@ -60,7 +60,7 @@ known-first-party = ["menpo"]
 "**/__init__.py" = ["I001"]
 
 [tool.mypy]
-python_version = "3.11"
+# no python_version: mypy checks against the Python it runs on, and CI runs it on every version we test
 # look inside functions that have no annotations too: that is where most of the code is
 check_untyped_defs = true
 warn_unused_ignores = true
@@ -96,3 +96,12 @@ ignore_missing_imports = true
 [[tool.mypy.overrides]]
 module = ["menpo._version"]
 ignore_errors = true
+
+# no python-version here: CI passes the version of each job (ty would take 3.11 from requires-python)
+[tool.ty.src]
+include = ["menpo"]
+exclude = ["menpo/_version.py"]
+
+[tool.ty.analysis]
+# optional dependencies, as in mypy's ignore_missing_imports above
+allowed-unresolved-imports = ["cv2", "cv2.**", "cyvlfeat.**", "menpo3d.**", "menpowidgets.**"]

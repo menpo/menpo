@@ -9,7 +9,7 @@ from menpo.base import MenpoDeprecationWarning, copy_landmarks_and_path, describ
 from menpo.transform import Translation
 from menpo.visualize.base import ImageViewer
 
-from .base import Image
+from .base import Image, round_image_shape
 from .boolean import BooleanImage
 
 if TYPE_CHECKING:
@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     from menpo.image.boolean import PointInPointcloud
     from menpo.shape.pointcloud import PointCloud
     from menpo.transform.base import Transform
+    from menpo.transform.homogeneous import Homogeneous
     from menpo.visualize.base import Renderer
     from menpo.visualize.types import (
         Colours,
@@ -116,9 +117,9 @@ class MaskedImage(Image):
     @classmethod
     def init_blank(
         cls,
-        shape: tuple[int, ...] | list[int] | NDArray[Any],
+        shape: Sequence[float] | NDArray[Any],
         n_channels: int = 1,
-        fill: int = 0,
+        fill: float = 0,
         dtype: DTypeLike = float,
         mask: BooleanImage | NDArray[Any] | None = None,
     ) -> MaskedImage:
@@ -156,17 +157,17 @@ class MaskedImage(Image):
             A new masked image of the requested size.
         """
         # Ensure that the '+' operator means concatenate tuples
-        shape = tuple(np.ceil(shape).astype(int))
+        int_shape = round_image_shape(shape, "ceil")
         if fill == 0:
-            pixels = np.zeros((n_channels,) + shape, dtype=dtype)
+            pixels = np.zeros((n_channels,) + int_shape, dtype=dtype)
         else:
-            pixels = np.ones((n_channels,) + shape, dtype=dtype) * fill
+            pixels = np.ones((n_channels,) + int_shape, dtype=dtype) * fill
         return cls(pixels, copy=False, mask=mask)
 
     @classmethod
     def init_from_channels_at_back(
         cls, pixels: NDArray[Any], mask: BooleanImage | NDArray[Any] | None = None
-    ) -> Image:
+    ) -> MaskedImage:
         r"""
         Create an Image from a set of pixels where the channels axis is on
         the last axis (the back). This is common in other frameworks, and
@@ -196,7 +197,7 @@ class MaskedImage(Image):
         return MaskedImage(im.pixels, mask=mask, copy=False)
 
     @classmethod
-    def init_from_pointcloud(  # type: ignore[override]  # constructors take what their class needs
+    def init_from_pointcloud(  # type: ignore[override]  # constructors take what their class needs  # ty: ignore[incompatible-method-override]
         cls,
         pointcloud: PointCloud,
         group: str | None = None,
@@ -266,7 +267,11 @@ class MaskedImage(Image):
             new_image.landmarks[group] = origin_pc
         return new_image
 
-    def as_unmasked(self, copy: bool = True, fill: float | None = None) -> Image:
+    def as_unmasked(
+        self,
+        copy: bool = True,
+        fill: float | Sequence[float] | NDArray[Any] | None = None,
+    ) -> Image:
         r"""
         Return a copy of this image without the masking behavior.
 
@@ -291,9 +296,12 @@ class MaskedImage(Image):
         """
         img = Image(self.pixels, copy=copy)
         if fill is not None:
-            if not np.isscalar(fill):
-                fill = np.array(fill).reshape(self.n_channels, -1)
-            img.pixels[..., ~self.mask.mask] = fill
+            value = (
+                fill
+                if np.isscalar(fill)
+                else np.array(fill).reshape(self.n_channels, -1)
+            )
+            img.pixels[..., ~self.mask.mask] = value
         return copy_landmarks_and_path(self, img)
 
     def n_true_pixels(self) -> int:
@@ -508,7 +516,7 @@ class MaskedImage(Image):
         """
         self._set_masked_pixels(vector.reshape((self.n_channels, -1)), copy=copy)
 
-    def _view_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
+    def _view_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer  # ty: ignore[incompatible-method-override]
         self,
         figure_id: FigureId = None,
         new_figure: bool = False,
@@ -625,7 +633,7 @@ class MaskedImage(Image):
             figure_size=figure_size,
         )
 
-    def _view_landmarks_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
+    def _view_landmarks_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer  # ty: ignore[incompatible-method-override]
         self,
         channels: int | Sequence[int] | str | None = None,
         masked: bool = True,
@@ -968,14 +976,14 @@ class MaskedImage(Image):
         constrain_to_boundary: bool = True,
         *,
         return_transform: Literal[True],
-    ) -> tuple[Self, Transform]: ...
+    ) -> tuple[Self, Homogeneous]: ...
     @overload
     def crop_to_true_mask(
         self,
         boundary: int = 0,
         constrain_to_boundary: bool = True,
         return_transform: bool = False,
-    ) -> Self | tuple[Self, Transform]: ...
+    ) -> Self | tuple[Self, Homogeneous]: ...
     def crop_to_true_mask(
         self,
         boundary: int = 0,

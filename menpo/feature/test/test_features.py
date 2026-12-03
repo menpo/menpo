@@ -94,7 +94,7 @@ def test_daisy_channels():
 
 
 def test_igo_values():
-    image = Image([[1.0, 2.0], [2.0, 1.0]])
+    image = Image(np.array([[1.0, 2.0], [2.0, 1.0]]))
     igo_img = igo(image)
     res = np.array(
         [
@@ -103,14 +103,14 @@ def test_igo_values():
         ]
     )
     assert_allclose(igo_img.pixels, res)
-    image = Image([[0.0, 0.0], [0.0, 0.0]])
+    image = Image(np.array([[0.0, 0.0], [0.0, 0.0]]))
     igo_img = igo(image)
     res = np.array([[[0.0, 0.0], [0.0, 0.0]], [[1.0, 1.0], [1.0, 1.0]]])
     assert_allclose(igo_img.pixels, res)
 
 
 def test_es_values():
-    image = Image([[1.0, 2.0], [2.0, 1.0]])
+    image = Image(np.array([[1.0, 2.0], [2.0, 1.0]]))
     es_img = es(image)
     k = 1.0 / (2 * (2**0.5))
     res = np.array([[[k, -k], [k, -k]], [[k, k], [-k, -k]]])
@@ -119,12 +119,14 @@ def test_es_values():
 
 def test_daisy_values():
     image = Image(
-        [
-            [1.0, 2.0, 3.0, 4.0],
-            [2.0, 1.0, 3.0, 4.0],
-            [1.0, 2.0, 3.0, 4.0],
-            [2.0, 1.0, 3.0, 4.0],
-        ]
+        np.array(
+            [
+                [1.0, 2.0, 3.0, 4.0],
+                [2.0, 1.0, 3.0, 4.0],
+                [1.0, 2.0, 3.0, 4.0],
+                [2.0, 1.0, 3.0, 4.0],
+            ]
+        )
     )
     daisy_img = daisy(image, step=1, rings=2, radius=1, orientations=8, histograms=8)
     assert_allclose(np.around(daisy_img.pixels[10, 0, 0], 6), 0.001355)
@@ -139,7 +141,7 @@ def test_dsift_values():
     except ImportError:
         skip("Cyvlfeat must be installed to run this unit test")
         # Equivalent to the transpose of image in Matlab
-    image = Image([[1, 2, 3, 4], [2, 1, 3, 4], [1, 2, 3, 4], [2, 1, 3, 4]])
+    image = Image(np.array([[1, 2, 3, 4], [2, 1, 3, 4], [1, 2, 3, 4], [2, 1, 3, 4]]))
     sift_img = dsift(image, cell_size_horizontal=2, cell_size_vertical=2)
     assert_allclose(np.around(sift_img.pixels[0, 0, 0], 6), 19.719786, rtol=1e-04)
     assert_allclose(np.around(sift_img.pixels[1, 0, 1], 6), 141.535736, rtol=1e-04)
@@ -148,7 +150,7 @@ def test_dsift_values():
 
 
 def test_no_op():
-    image = Image([[1.0, 2.0], [2.0, 1.0]])
+    image = Image(np.array([[1.0, 2.0], [2.0, 1.0]]))
     new_image = no_op(image)
     assert_allclose(image.pixels, new_image.pixels)
     assert not is_same_array(image.pixels, new_image.pixels)

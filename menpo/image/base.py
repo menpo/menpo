@@ -28,11 +28,12 @@ from menpo.visualize.base import ImageViewer, LandmarkableViewable, Viewable
 
 from .interpolation import scipy_interpolation
 
+cv2_perspective_interpolation: Callable[..., NDArray[Any]] | None
 try:
     from .interpolation import cv2_perspective_interpolation
 except ImportError:
     warn("Falling back to scipy interpolation for affine warps")
-    cv2_perspective_interpolation = None  # type: ignore
+    cv2_perspective_interpolation = None
 from .patches import (
     extract_patches_by_sampling,
     extract_patches_with_slice,
@@ -40,7 +41,7 @@ from .patches import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Sequence
+    from collections.abc import Callable, Iterator, Sequence
 
     from numpy.typing import DTypeLike, NDArray
 
@@ -325,6 +326,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
 
     #: where the image was imported from: set by the importers, not by the constructor
     path: Path
+    pixels: NDArray[Any]
 
     def __init__(self, image_data: NDArray[Any], copy: bool = True) -> None:
         super(Image, self).__init__()
@@ -356,9 +358,9 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
     @classmethod
     def init_blank(
         cls,
-        shape: tuple[int, ...] | list[int] | NDArray[Any],
+        shape: Sequence[float] | NDArray[Any],
         n_channels: int = 1,
-        fill: int = 0,
+        fill: float = 0,
         dtype: DTypeLike = float,
     ) -> Image:
         r"""
@@ -382,11 +384,11 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             A new image of the requested size.
         """
         # Ensure that the '+' operator means concatenate tuples
-        shape = tuple(np.ceil(shape).astype(int))
+        int_shape = round_image_shape(shape, "ceil")
         if fill == 0:
-            pixels = np.zeros((n_channels,) + shape, dtype=dtype)
+            pixels = np.zeros((n_channels,) + int_shape, dtype=dtype)
         else:
-            pixels = np.ones((n_channels,) + shape, dtype=dtype) * fill
+            pixels = np.ones((n_channels,) + int_shape, dtype=dtype) * fill
         # We know there is no need to copy...
         return cls(pixels, copy=False)
 
@@ -405,7 +407,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         return cls.init_from_channels_at_back(pixels)
 
     @classmethod
-    def init_from_channels_at_back(cls, pixels: NDArray[Any]) -> Image:
+    def init_from_channels_at_back(cls, pixels: NDArray[Any]) -> Self:
         r"""
         Create an Image from a set of pixels where the channels axis is on
         the last axis (the back). This is common in other frameworks, and
@@ -468,7 +470,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         dtype: DTypeLike = float,
         *,
         return_transform: Literal[True],
-    ) -> tuple[Self, Transform]: ...
+    ) -> tuple[Self, Translation]: ...
     @overload
     @classmethod
     def init_from_pointcloud(
@@ -480,7 +482,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         fill: int = 0,
         dtype: DTypeLike = float,
         return_transform: bool = False,
-    ) -> Self | tuple[Self, Transform]: ...
+    ) -> Self | tuple[Self, Translation]: ...
     @classmethod
     def init_from_pointcloud(
         cls,
@@ -808,7 +810,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             )
         self.pixels = image_data
 
-    def extract_channels(self, channels: float | Sequence[Any]) -> Image:
+    def extract_channels(self, channels: int | list[int]) -> Image:
         r"""
         A copy of this image with only the specified channels.
 
@@ -823,14 +825,27 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             A copy of this image with only the channels requested.
         """
         copy = self.copy()
-        if not isinstance(channels, list):
-            channels = [channels]  # ensure we don't remove the channel axis
-        copy.pixels = self.pixels[channels]
+        # a list keeps the channel axis
+        copy.pixels = self.pixels[
+            channels if isinstance(channels, list) else [channels]
+        ]
         return copy
 
+    @overload
+    def as_histogram(
+        self,
+        keep_channels: Literal[False],
+        bins: int | str | NDArray[Any] = "unique",
+    ) -> tuple[NDArray[Any], NDArray[Any]]: ...
+    @overload
     def as_histogram(
         self, keep_channels: bool = True, bins: int | str | NDArray[Any] = "unique"
-    ) -> tuple[NDArray[Any], NDArray[Any]]:
+    ) -> tuple[
+        NDArray[Any] | list[NDArray[Any]], NDArray[Any] | list[NDArray[Any]]
+    ]: ...
+    def as_histogram(
+        self, keep_channels: bool = True, bins: int | str | NDArray[Any] = "unique"
+    ) -> tuple[NDArray[Any] | list[NDArray[Any]], NDArray[Any] | list[NDArray[Any]]]:
         r"""
         Histogram binning of the values of this image.
 
@@ -890,17 +905,18 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             if bins == 0:
                 bins = np.unique(vec)
             hist, bin_edges = np.histogram(vec, bins=bins)
-        else:
-            hist = []
-            bin_edges = []
-            num_bins = bins
-            for ch in range(vec.shape[0]):
-                if bins == 0:
-                    num_bins = np.unique(vec[ch, :])
-                h_tmp, c_tmp = np.histogram(vec[ch, :], bins=num_bins)
-                hist.append(h_tmp)
-                bin_edges.append(c_tmp)
-        return hist, bin_edges
+            return hist, bin_edges
+        # one histogram per channel
+        hists: list[NDArray[Any]] = []
+        edges: list[NDArray[Any]] = []
+        num_bins = bins
+        for ch in range(vec.shape[0]):
+            if bins == 0:
+                num_bins = np.unique(vec[ch, :])
+            h_tmp, c_tmp = np.histogram(vec[ch, :], bins=num_bins)
+            hists.append(h_tmp)
+            edges.append(c_tmp)
+        return hists, edges
 
     def _view_2d(
         self,
@@ -1338,32 +1354,32 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
     @overload
     def crop(
         self,
-        min_indices: NDArray[Any],
-        max_indices: NDArray[Any],
+        min_indices: Sequence[float] | NDArray[Any],
+        max_indices: Sequence[float] | NDArray[Any],
         constrain_to_boundary: bool = False,
         return_transform: Literal[False] = False,
     ) -> Self: ...
     @overload
     def crop(
         self,
-        min_indices: NDArray[Any],
-        max_indices: NDArray[Any],
+        min_indices: Sequence[float] | NDArray[Any],
+        max_indices: Sequence[float] | NDArray[Any],
         constrain_to_boundary: bool = False,
         *,
         return_transform: Literal[True],
-    ) -> tuple[Self, Transform]: ...
+    ) -> tuple[Self, Homogeneous]: ...
     @overload
     def crop(
         self,
-        min_indices: NDArray[Any],
-        max_indices: NDArray[Any],
+        min_indices: Sequence[float] | NDArray[Any],
+        max_indices: Sequence[float] | NDArray[Any],
         constrain_to_boundary: bool = False,
         return_transform: bool = False,
-    ) -> Self | tuple[Self, Transform]: ...
+    ) -> Self | tuple[Self, Homogeneous]: ...
     def crop(
         self,
-        min_indices: NDArray[Any],
-        max_indices: NDArray[Any],
+        min_indices: Sequence[float] | NDArray[Any],
+        max_indices: Sequence[float] | NDArray[Any],
         constrain_to_boundary: bool = False,
         return_transform: bool = False,
     ) -> tuple[Any, ...] | Image | MaskedImage:
@@ -1446,7 +1462,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         constrain_to_boundary: bool = True,
         *,
         return_transform: Literal[True],
-    ) -> tuple[Self, Transform]: ...
+    ) -> tuple[Self, Homogeneous]: ...
     @overload
     def crop_to_pointcloud(
         self,
@@ -1454,7 +1470,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         boundary: int = 0,
         constrain_to_boundary: bool = True,
         return_transform: bool = False,
-    ) -> Self | tuple[Self, Transform]: ...
+    ) -> Self | tuple[Self, Homogeneous]: ...
     def crop_to_pointcloud(
         self,
         pointcloud: PointCloud,
@@ -1518,7 +1534,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         constrain_to_boundary: bool = True,
         *,
         return_transform: Literal[True],
-    ) -> tuple[Self, Transform]: ...
+    ) -> tuple[Self, Homogeneous]: ...
     @overload
     def crop_to_landmarks(
         self,
@@ -1526,7 +1542,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         boundary: int = 0,
         constrain_to_boundary: bool = True,
         return_transform: bool = False,
-    ) -> Self | tuple[Self, Transform]: ...
+    ) -> Self | tuple[Self, Homogeneous]: ...
     def crop_to_landmarks(
         self,
         group: str | None = None,
@@ -1593,7 +1609,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         constrain_to_boundary: bool = True,
         *,
         return_transform: Literal[True],
-    ) -> tuple[Self, Transform]: ...
+    ) -> tuple[Self, Homogeneous]: ...
     @overload
     def crop_to_pointcloud_proportion(
         self,
@@ -1602,7 +1618,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         minimum: bool = True,
         constrain_to_boundary: bool = True,
         return_transform: bool = False,
-    ) -> Self | tuple[Self, Transform]: ...
+    ) -> Self | tuple[Self, Homogeneous]: ...
     def crop_to_pointcloud_proportion(
         self,
         pointcloud: PointCloud,
@@ -1680,7 +1696,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         constrain_to_boundary: bool = True,
         *,
         return_transform: Literal[True],
-    ) -> tuple[Self, Transform]: ...
+    ) -> tuple[Self, Homogeneous]: ...
     @overload
     def crop_to_landmarks_proportion(
         self,
@@ -1689,7 +1705,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         minimum: bool = True,
         constrain_to_boundary: bool = True,
         return_transform: bool = False,
-    ) -> Self | tuple[Self, Transform]: ...
+    ) -> Self | tuple[Self, Homogeneous]: ...
     def crop_to_landmarks_proportion(
         self,
         boundary_proportion: float,
@@ -1771,6 +1787,40 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         bounded_points[over_image] = shape[over_image]
         return bounded_points
 
+    @overload
+    def extract_patches(
+        self,
+        patch_centers: PointCloud,
+        patch_shape: tuple[Any, ...] | NDArray[Any] = (16, 16),
+        sample_offsets: NDArray[Any] | None = None,
+        as_single_array: Literal[True] = True,
+        order: int = 0,
+        mode: str = "constant",
+        cval: float = 0.0,
+    ) -> NDArray[Any]: ...
+    @overload
+    def extract_patches(
+        self,
+        patch_centers: PointCloud,
+        patch_shape: tuple[Any, ...] | NDArray[Any] = (16, 16),
+        sample_offsets: NDArray[Any] | None = None,
+        *,
+        as_single_array: Literal[False],
+        order: int = 0,
+        mode: str = "constant",
+        cval: float = 0.0,
+    ) -> list[Any]: ...
+    @overload
+    def extract_patches(
+        self,
+        patch_centers: PointCloud,
+        patch_shape: tuple[Any, ...] | NDArray[Any] = (16, 16),
+        sample_offsets: NDArray[Any] | None = None,
+        as_single_array: bool = True,
+        order: int = 0,
+        mode: str = "constant",
+        cval: float = 0.0,
+    ) -> list[Any] | NDArray[Any]: ...
     def extract_patches(
         self,
         patch_centers: PointCloud,
@@ -1872,6 +1922,31 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         else:
             return [Image(o, copy=False) for p in single_array for o in p]
 
+    @overload
+    def extract_patches_around_landmarks(
+        self,
+        group: str | None = None,
+        patch_shape: tuple[Any, ...] | NDArray[Any] = (16, 16),
+        sample_offsets: NDArray[Any] | None = None,
+        as_single_array: Literal[True] = True,
+    ) -> NDArray[Any]: ...
+    @overload
+    def extract_patches_around_landmarks(
+        self,
+        group: str | None = None,
+        patch_shape: tuple[Any, ...] | NDArray[Any] = (16, 16),
+        sample_offsets: NDArray[Any] | None = None,
+        *,
+        as_single_array: Literal[False],
+    ) -> list[Any]: ...
+    @overload
+    def extract_patches_around_landmarks(
+        self,
+        group: str | None = None,
+        patch_shape: tuple[Any, ...] | NDArray[Any] = (16, 16),
+        sample_offsets: NDArray[Any] | None = None,
+        as_single_array: bool = True,
+    ) -> list[Any] | NDArray[Any]: ...
     def extract_patches_around_landmarks(
         self,
         group: str | None = None,
@@ -2441,7 +2516,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         warp_landmarks: bool = True,
         *,
         return_transform: Literal[True],
-    ) -> tuple[Self, Transform]: ...
+    ) -> tuple[Self, Homogeneous]: ...
     @overload
     def rescale(
         self,
@@ -2450,7 +2525,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         order: int | None = None,
         warp_landmarks: bool = True,
         return_transform: bool = False,
-    ) -> Self | tuple[Self, Transform]: ...
+    ) -> Self | tuple[Self, Homogeneous]: ...
     def rescale(
         self,
         scale: float | Sequence[float] | NDArray[Any],
@@ -2529,7 +2604,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         # use the scale factor to make the template mask bigger
         # while respecting the users rounding preference.
         template_shape = round_image_shape(
-            transform.apply(self.shape),  # type: ignore[call-overload]  # a shape tuple is an array to a Homogeneous
+            transform.apply(np.asarray(self.shape)),
             round,
         )
         # due to image indexing, we can't just apply the pseudoinverse
@@ -2569,7 +2644,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         warp_landmarks: bool = True,
         *,
         return_transform: Literal[True],
-    ) -> tuple[Self, Transform]: ...
+    ) -> tuple[Self, Homogeneous]: ...
     @overload
     def rescale_to_diagonal(
         self,
@@ -2577,7 +2652,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         round: str = "ceil",
         warp_landmarks: bool = True,
         return_transform: bool = False,
-    ) -> Self | tuple[Self, Transform]: ...
+    ) -> Self | tuple[Self, Homogeneous]: ...
     def rescale_to_diagonal(
         self,
         diagonal: int,
@@ -2637,7 +2712,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         warp_landmarks: bool = True,
         *,
         return_transform: Literal[True],
-    ) -> tuple[Self, Transform]: ...
+    ) -> tuple[Self, Homogeneous]: ...
     @overload
     def rescale_to_pointcloud(
         self,
@@ -2647,7 +2722,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         order: int | None = None,
         warp_landmarks: bool = True,
         return_transform: bool = False,
-    ) -> Self | tuple[Self, Transform]: ...
+    ) -> Self | tuple[Self, Homogeneous]: ...
     def rescale_to_pointcloud(
         self,
         pointcloud: PointCloud,
@@ -2735,7 +2810,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         warp_landmarks: bool = True,
         *,
         return_transform: Literal[True],
-    ) -> tuple[Self, Transform]: ...
+    ) -> tuple[Self, Homogeneous]: ...
     @overload
     def rescale_landmarks_to_diagonal_range(
         self,
@@ -2745,7 +2820,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         order: int | None = None,
         warp_landmarks: bool = True,
         return_transform: bool = False,
-    ) -> Self | tuple[Self, Transform]: ...
+    ) -> Self | tuple[Self, Homogeneous]: ...
     def rescale_landmarks_to_diagonal_range(
         self,
         diagonal_range: float | NDArray[Any],
@@ -2816,7 +2891,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
     @overload
     def resize(
         self,
-        shape: tuple[Any, ...],
+        shape: Sequence[float] | NDArray[Any],
         order: int | None = None,
         warp_landmarks: bool = True,
         return_transform: Literal[False] = False,
@@ -2824,23 +2899,23 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
     @overload
     def resize(
         self,
-        shape: tuple[Any, ...],
+        shape: Sequence[float] | NDArray[Any],
         order: int | None = None,
         warp_landmarks: bool = True,
         *,
         return_transform: Literal[True],
-    ) -> tuple[Self, Transform]: ...
+    ) -> tuple[Self, Homogeneous]: ...
     @overload
     def resize(
         self,
-        shape: tuple[Any, ...],
+        shape: Sequence[float] | NDArray[Any],
         order: int | None = None,
         warp_landmarks: bool = True,
         return_transform: bool = False,
-    ) -> Self | tuple[Self, Transform]: ...
+    ) -> Self | tuple[Self, Homogeneous]: ...
     def resize(
         self,
-        shape: tuple[Any, ...],
+        shape: Sequence[float] | NDArray[Any],
         order: int | None = None,
         warp_landmarks: bool = True,
         return_transform: bool = False,
@@ -2930,7 +3005,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         warp_landmarks: bool = True,
         *,
         return_transform: Literal[True],
-    ) -> tuple[Self, Transform]: ...
+    ) -> tuple[Self, Homogeneous]: ...
     @overload
     def zoom(
         self,
@@ -2938,7 +3013,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         order: int | None = None,
         warp_landmarks: bool = True,
         return_transform: bool = False,
-    ) -> Self | tuple[Self, Transform]: ...
+    ) -> Self | tuple[Self, Homogeneous]: ...
     def zoom(
         self,
         scale: float,
@@ -3029,7 +3104,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         warp_landmarks: bool = True,
         *,
         return_transform: Literal[True],
-    ) -> tuple[Self, Transform]: ...
+    ) -> tuple[Self, Homogeneous]: ...
     @overload
     def rotate_ccw_about_centre(
         self,
@@ -3042,7 +3117,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         order: int | None = None,
         warp_landmarks: bool = True,
         return_transform: bool = False,
-    ) -> Self | tuple[Self, Transform]: ...
+    ) -> Self | tuple[Self, Homogeneous]: ...
     def rotate_ccw_about_centre(
         self,
         theta: float,
@@ -3368,7 +3443,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         warp_landmarks: bool = True,
         *,
         return_transform: Literal[True],
-    ) -> tuple[Self, Transform]: ...
+    ) -> tuple[Self, Homogeneous]: ...
     @overload
     def mirror(
         self,
@@ -3376,7 +3451,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
         order: int | None = None,
         warp_landmarks: bool = True,
         return_transform: bool = False,
-    ) -> Self | tuple[Self, Transform]: ...
+    ) -> Self | tuple[Self, Homogeneous]: ...
     def mirror(
         self,
         axis: int = 1,
@@ -3846,7 +3921,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
 
     def rescale_pixels(
         self, minimum: float, maximum: float, per_channel: bool = True
-    ) -> Image:
+    ) -> Self:
         r"""A copy of this image with pixels linearly rescaled to fit a range.
 
         Note that the only pixels that will be considered and rescaled are those
@@ -3877,7 +3952,8 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable):
             min_, max_ = v.min(), v.max()
         sf = ((maximum - minimum) * 1.0) / (max_ - min_)
         v_new = ((v - min_) * sf) + minimum
-        return self.from_vector(v_new.T.ravel())
+        # each image class's from_vector gives that class
+        return cast("Self", self.from_vector(v_new.T.ravel()))
 
     def clip_pixels(
         self, minimum: float | None = None, maximum: float | None = None
