@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from functools import partial
 from pathlib import Path
 from typing import (
     TYPE_CHECKING,
@@ -55,6 +56,26 @@ from .patches import (
 #: Covariant, so an ``Image[np.float64]`` is accepted where an ``Image[np.floating[Any]]`` is expected. A bare
 #: ``Image`` means ``Image[Any]``.
 DT = TypeVar("DT", bound=np.generic, covariant=True)
+#: A mask: an :map:`Image` (or subclass) of one channel of ``bool`` pixels. The mask methods give back what they are
+#: called on.
+MaskT = TypeVar("MaskT", bound="Image[np.bool_]")
+
+
+def _check_is_mask(image: Image[Any], method: str) -> None:
+    # the mask methods only make sense on one channel of bools; raise early rather than answer nonsense
+    if image.pixels.dtype != bool:
+        raise TypeError(
+            "{} needs a mask: an image of bool pixels, not {}".format(
+                method, image.pixels.dtype
+            )
+        )
+    if image.n_channels != 1:
+        raise ValueError(
+            "{} needs a mask: an image of one channel, not {}".format(
+                method, image.n_channels
+            )
+        )
+
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Sequence
@@ -62,8 +83,9 @@ if TYPE_CHECKING:
     from numpy.typing import DTypeLike, NDArray
 
     from menpo._typing import ScaleFunc
-    from menpo.image.boolean import BooleanImage
+    from menpo.image.boolean import BooleanImage, PointInPointcloud
     from menpo.image.masked import MaskedImage
+    from menpo.shape.mesh.base import TriMesh
     from menpo.transform.base import Transform
     from menpo.transform.base.composable import ComposableTransform
     from menpo.transform.base.invertible import Invertible
@@ -2279,21 +2301,30 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable, Generic[
 
     def _build_warp_to_mask(
         self, template_mask: BooleanImage, sampled_pixel_values: NDArray[Any]
-    ) -> MaskedImage[DT]:
+    ) -> MaskedImage[DT] | Image[np.bool_]:
         r"""
-        Builds the warped image from the template mask and sampled pixel values.
-        Overridden for :map:`BooleanImage` as we can't use the usual
-        :meth:`from_vector_inplace` method. All other :map:`Image` classes
-        share the :map:`Image` implementation.
+        Builds the warped image from the template mask and sampled pixel values:
+        a :map:`MaskedImage`, or for a mask, a mask of the template's shape.
 
         Parameters
         ----------
-        template_mask : :map:`BooleanImage` or 2D `bool ndarray`
+        template_mask : :map:`Image` of `bool`
             Mask for warping.
         sampled_pixel_values : ``(n_true_pixels_in_mask,)`` `ndarray`
             Sampled value to rebuild the masked image from.
         """
         from menpo.image import MaskedImage
+
+        if self.pixels.dtype == bool and self.n_channels == 1:
+            # a warped mask is still a mask: fill a copy of the template with what was sampled
+            warped_mask = template_mask.copy()
+            if warped_mask.all_true():
+                warped_mask.pixels = sampled_pixel_values.reshape(
+                    (1,) + warped_mask.shape
+                )
+            else:
+                warped_mask.pixels[:, warped_mask.pixels[0]] = sampled_pixel_values
+            return warped_mask
 
         warped_image = MaskedImage.init_blank(
             template_mask.shape, n_channels=self.n_channels, mask=template_mask
@@ -3837,7 +3868,307 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable, Generic[
             p = denormalize_pixels_range(p, out_dtype=out_dtype)
         return np.squeeze(p)
 
+    # The mask API: on an image of one channel of bool pixels (a mask). Anything else raises a TypeError
+    # (another dtype) or a ValueError (more channels).
+
+    def n_true(self: Image[np.bool_]) -> int:
+        r"""
+        The number of ``True`` values in this mask.
+
+        :type: `int`
+        """
+        _check_is_mask(self, "n_true")
+        return int(np.sum(self.pixels))
+
+    def n_false(self: Image[np.bool_]) -> int:
+        r"""
+        The number of ``False`` values in this mask.
+
+        :type: `int`
+        """
+        return self.n_pixels - self.n_true()
+
+    def all_true(self: Image[np.bool_]) -> bool:
+        r"""
+        ``True`` iff every value of this mask is ``True``.
+
+        :type: `bool`
+        """
+        _check_is_mask(self, "all_true")
+        return bool(np.all(self.pixels))
+
+    def proportion_true(self: Image[np.bool_]) -> float:
+        r"""
+        The proportion of this mask that is ``True``.
+
+        :type: `float`
+        """
+        return (self.n_true() * 1.0) / self.n_pixels
+
+    def proportion_false(self: Image[np.bool_]) -> float:
+        r"""
+        The proportion of this mask that is ``False``.
+
+        :type: `float`
+        """
+        return (self.n_false() * 1.0) / self.n_pixels
+
+    def true_indices(self: Image[np.bool_]) -> NDArray[Any]:
+        r"""
+        The indices of the pixels of this mask that are ``True``.
+
+        :type: ``(n_true, n_dims)`` `ndarray`
+        """
+        if self.all_true():
+            return self.indices()
+        else:
+            # Ignore the channel axis
+            return np.vstack(np.nonzero(self.pixels[0])).T
+
+    def false_indices(self: Image[np.bool_]) -> NDArray[Any]:
+        r"""
+        The indices of the pixels of this mask that are ``False``.
+
+        :type: ``(n_false, n_dims)`` `ndarray`
+        """
+        _check_is_mask(self, "false_indices")
+        # Ignore the channel axis
+        return np.vstack(np.nonzero(~self.pixels[0])).T
+
+    def invert(self: MaskT) -> MaskT:
+        r"""
+        A copy of this mask with every value flipped.
+
+        Returns
+        -------
+        inverted : :map:`Image`
+            A copy of this mask, where all ``True`` values are ``False`` and all
+            ``False`` values are ``True``.
+        """
+        _check_is_mask(self, "invert")
+        inverse = self.copy()
+        inverse.pixels = ~self.pixels
+        return inverse
+
+    def bounds_true(
+        self: Image[np.bool_], boundary: int = 0, constrain_to_bounds: bool = True
+    ) -> tuple[NDArray[Any], NDArray[Any]]:
+        r"""
+        The minimum and maximum indices along every dimension that surround the
+        ``True`` values of this mask. For a 2D mask, the two corners of the
+        rectangle bounding the ``True`` pixels.
+
+        Parameters
+        ----------
+        boundary : `int`, optional
+            A number of pixels that should be added to the extent. A
+            negative value can be used to shrink the bounds in.
+        constrain_to_bounds: `bool`, optional
+            If ``True``, the bounding extent is snapped to not go beyond
+            the edge of the image. If ``False``, the bounds are left unchanged.
+
+        Returns
+        --------
+        min_b : ``(D,)`` `ndarray`
+            The minimum extent of the ``True`` mask region with the boundary
+            along each dimension. If ``constrain_to_bounds=True``,
+            is clipped to legal image bounds.
+        max_b : ``(D,)`` `ndarray`
+            The maximum extent of the ``True`` mask region with the boundary
+            along each dimension. If ``constrain_to_bounds=True``,
+            is clipped to legal image bounds.
+        """
+        mpi = self.true_indices()
+        maxes = np.max(mpi, axis=0) + boundary
+        mins = np.min(mpi, axis=0) - boundary
+        if constrain_to_bounds:
+            maxes = self.constrain_points_to_bounds(maxes)
+            mins = self.constrain_points_to_bounds(mins)
+        return mins, maxes
+
+    def bounds_false(
+        self: Image[np.bool_], boundary: int = 0, constrain_to_bounds: bool = True
+    ) -> tuple[NDArray[Any], NDArray[Any]]:
+        r"""
+        The minimum and maximum indices along every dimension that surround the
+        ``False`` values of this mask. For a 2D mask, the two corners of the
+        rectangle bounding the ``False`` pixels.
+
+        Parameters
+        ----------
+        boundary : `int` >= 0, optional
+            A number of pixels that should be added to the extent. A
+            negative value can be used to shrink the bounds in.
+        constrain_to_bounds: `bool`, optional
+            If ``True``, the bounding extent is snapped to not go beyond
+            the edge of the image. If ``False``, the bounds are left unchanged.
+
+        Returns
+        -------
+        min_b : ``(D,)`` `ndarray`
+            The minimum extent of the ``False`` mask region with the boundary
+            along each dimension. If ``constrain_to_bounds=True``,
+            is clipped to legal image bounds.
+        max_b : ``(D,)`` `ndarray`
+            The maximum extent of the ``False`` mask region with the boundary
+            along each dimension. If ``constrain_to_bounds=True``,
+            is clipped to legal image bounds.
+        """
+        return self.invert().bounds_true(
+            boundary=boundary, constrain_to_bounds=constrain_to_bounds
+        )
+
+    def constrain_to_landmarks(
+        self: MaskT, group: str | None = None, batch_size: int | None = None
+    ) -> MaskT:
+        r"""
+        A copy of this mask whose ``True`` values are restricted to the convex
+        hull around the landmarks chosen. This is not a per-pixel convex hull,
+        but a triangulated approximation. If the landmarks are a
+        :map:`TriMesh`, its triangulation is used; if they are a
+        :map:`PointCloud`, a Delaunay triangulation of them.
+
+        Parameters
+        ----------
+        group : `str`, optional
+            The key of the landmark set that should be used. If ``None``,
+            and if there is only one set of landmarks, this set will be used.
+        batch_size : `int` or ``None``, optional
+            This should only be considered for large images. Setting this value
+            will cause constraining to become much slower. This size indicates
+            how many points in the image should be checked at a time, which
+            keeps memory usage low. If ``None``, no batching is used and all
+            points are checked at once.
+
+        Returns
+        -------
+        constrained : :map:`Image`
+            The new mask, constrained by the given landmark group.
+        """
+        return self.constrain_to_pointcloud(
+            self.landmarks[group], batch_size=batch_size
+        )
+
+    def constrain_to_pointcloud(
+        self: MaskT,
+        pointcloud: PointCloud | TriMesh,
+        batch_size: int | None = None,
+        point_in_pointcloud: str | PointInPointcloud = "pwa",
+    ) -> MaskT:
+        r"""
+        A copy of this mask whose ``True`` values are restricted to the convex
+        hull around a pointcloud. Whether a pixel is inside or outside of the
+        pointcloud is decided by ``point_in_pointcloud``. By default a
+        Piecewise Affine transform is used to test for containment, which is
+        useful when aligning images by their landmarks. The triangulation is
+        Delaunay's: to choose it, pass a :map:`TriMesh` as ``pointcloud``, and
+        its triangulation defines the retained region.
+
+        For large images, a faster and pixel-accurate method can be used
+        ('convex_hull'). Here, there is no specialization for :map:`TriMesh`
+        instances. Alternatively, a callable can be provided to override the
+        test. The provided implementations are only valid for 2D images.
+
+        Parameters
+        ----------
+        pointcloud : :map:`PointCloud` or :map:`TriMesh`
+            The pointcloud of points that should be constrained to. See
+            `point_in_pointcloud` for how in some cases a :map:`TriMesh` may be
+            used to control triangulation.
+        batch_size : `int` or ``None``, optional
+            This should only be considered for large images. Setting this value
+            will cause constraining to become much slower. This size indicates
+            how many points in the image should be checked at a time, which
+            keeps memory usage low. If ``None``, no batching is used and all
+            points are checked at once. By default, this is only used for
+            the 'pwa' point_in_pointcloud choice.
+        point_in_pointcloud : {'pwa', 'convex_hull'} or `callable`
+            The method used to check if pixels in the image fall inside the
+            ``pointcloud`` or not. If 'pwa', Menpo's :map:`PiecewiseAffine`
+            transform will be used to test for containment. In this case
+            ``pointcloud`` should be a :map:`TriMesh`. If it isn't, Delauny
+            triangulation will be used to first triangulate ``pointcloud`` into
+            a  :map:`TriMesh` before testing for containment.
+            If a callable is passed, it should take two parameters,
+            the :map:`PointCloud` to constrain with and the pixel locations
+            ((d, n_dims) ndarray) to test and should return a (d, 1) boolean
+            ndarray of whether the pixels were inside (True) or outside (False)
+            of the :map:`PointCloud`.
+
+        Returns
+        -------
+        constrained : :map:`Image`
+            The new mask, constrained by the given pointcloud.
+
+        Raises
+        ------
+        ValueError
+            If the image is not 2D and a default implementation is chosen.
+        ValueError
+            If the chosen ``point_in_pointcloud`` is unknown.
+        """
+        from .boolean import convex_hull_point_in_pointcloud, pwa_point_in_pointcloud
+
+        _check_is_mask(self, "constrain_to_pointcloud")
+        copy = self.copy()
+        if point_in_pointcloud in {"pwa", "convex_hull"} and self.n_dims != 2:
+            raise ValueError(
+                "Can only constrain mask on 2D images with the "
+                "default point_in_pointcloud implementations."
+                "Please provide a custom callable for calculating "
+                "the new mask in this "
+                "{}D image".format(self.n_dims)
+            )
+
+        if point_in_pointcloud == "pwa":
+            point_in_pointcloud = partial(
+                pwa_point_in_pointcloud, batch_size=batch_size
+            )
+        elif point_in_pointcloud == "convex_hull":
+            point_in_pointcloud = convex_hull_point_in_pointcloud
+        elif not callable(point_in_pointcloud):
+            # Not a function, or a string, so we have an error!
+            raise ValueError(
+                "point_in_pointcloud must be a callable that "
+                "take two arguments: the Menpo PointCloud as a "
+                "boundary and the ndarray of pixel indices "
+                "to test. {} is an unknown option.".format(point_in_pointcloud)
+            )
+
+        # Only consider indices inside the bounding box of the PointCloud
+        bounds = pointcloud.bounds()
+        # Convert to integer to try and reduce boundary fp rounding errors.
+        int_bounds = [b.astype(int) for b in bounds]
+        indices = copy.indices()
+
+        # This loop is to ensure the code is multi-dimensional
+        for k in range(self.n_dims):
+            indices = indices[indices[:, k] >= int_bounds[0][k], :]
+            indices = indices[indices[:, k] <= int_bounds[1][k], :]
+        # Due to only testing bounding box indices, make sure the mask starts
+        # off as all False
+        copy.pixels[:] = False
+
+        # slice(0, 1) because we know we only have 1 channel
+        # Slice all the channels, only inside the bounding box (for setting
+        # the new mask values).
+        all_channels = [slice(0, 1)]
+        slices = tuple(
+            all_channels
+            + [
+                slice(int_bounds[0][k], int_bounds[1][k] + 1)
+                for k in range(self.n_dims)
+            ]
+        )
+        copy.pixels[slices].flat = point_in_pointcloud(pointcloud, indices)
+        return copy
+
     def __str__(self) -> str:
+        if self.pixels.dtype == bool and self.n_channels == 1:
+            proportion = "{:.1%}".format(
+                cast("Image[np.bool_]", self).proportion_true()
+            )
+            return describe(self, {"shape": self.shape, "proportion_true": proportion})
         return describe(self, {"shape": self.shape, "n_channels": self.n_channels})
 
     def has_landmarks_outside_bounds(self) -> bool:
