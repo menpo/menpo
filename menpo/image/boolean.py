@@ -155,12 +155,17 @@ def _mask_from_pointcloud(
     constrain: bool = True,
     fill: bool = True,
 ) -> Image[np.bool_]:
-    # a mask big enough for the pointcloud (moved to the origin, boundary added on every side), fill everywhere,
-    # optionally constrained to the pointcloud's hull, with the moved pointcloud as landmarks `group`
+    # a mask big enough for the pointcloud (moved to the origin, boundary added on every side): with constrain,
+    # the pointcloud's hull (fill does not matter: an all-True mask is constrained), else fill everywhere; with
+    # the moved pointcloud as landmarks `group`
     minimum = pointcloud.bounds(boundary=boundary)[0]
     origin_pc = Translation(-minimum).apply(pointcloud)
     shape = round_image_shape(origin_pc.range(boundary=boundary), "ceil")
-    values = np.ones(shape, dtype=bool) if fill else np.zeros(shape, dtype=bool)
+    values = (
+        np.ones(shape, dtype=bool)
+        if (fill or constrain)
+        else np.zeros(shape, dtype=bool)
+    )
     new_image = mask_from_array(values, copy=False)
     if constrain:
         new_image = new_image.constrain_to_pointcloud(origin_pc)
