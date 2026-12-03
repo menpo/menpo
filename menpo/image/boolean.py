@@ -256,7 +256,7 @@ class BooleanImage(Image[np.bool_]):
         return new_image
 
     def as_masked(
-        self, mask: NDArray[Any] | BooleanImage | None = None, copy: bool = True
+        self, mask: NDArray[Any] | Image[Any] | None = None, copy: bool = True
     ) -> NoReturn:
         r"""
         Impossible for a :map:`BooleanImage` to be transformed to a

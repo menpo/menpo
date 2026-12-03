@@ -58,20 +58,32 @@ class OutOfMaskSampleError(ValueError):
         self.sampled_values = sampled_values
 
 
+def _as_mask(mask: Image[Any] | NDArray[Any], copy: bool = True) -> Image[np.bool_]:
+    r"""The mask of a :map:`MaskedImage`, from an array (without a channel axis) or an image of one channel.
+    Either is coerced to `bool`; a mask image keeps its landmarks and path."""
+    if isinstance(mask, BooleanImage):
+        return mask.copy() if copy else mask
+    if isinstance(mask, Image):
+        if mask.n_channels != 1:
+            raise ValueError("A mask has one channel, not {}".format(mask.n_channels))
+        return copy_landmarks_and_path(mask, BooleanImage(mask.pixels[0], copy=copy))
+    return BooleanImage(mask, copy=copy)
+
+
 class MaskedImage(Image[DT]):
     r"""
     Represents an `n`-dimensional `k`-channel image, which has a mask.
     Images can be masked in order to identify a region of interest. All
     images implicitly have a mask that is defined as the the entire image.
-    The mask is an instance of :map:`BooleanImage`.
+    The mask is an :map:`Image` of one channel of `bool` pixels.
 
     Parameters
     ----------
     image_data :  ``(C, M, N ..., Q)`` `ndarray`
         The pixel data for the image, where the first axis represents the
         number of channels.
-    mask : ``(M, N)`` `bool ndarray` or :map:`BooleanImage`, optional
-        A binary array representing the mask. Must be the same
+    mask : ``(M, N)`` `bool ndarray` or :map:`Image` of one channel, optional
+        A binary array or image representing the mask (coerced to `bool`). Must be the same
         shape as the image. Only one mask is supported for an image (so the
         mask is applied to every channel equally).
     copy: `bool`, optional
@@ -86,25 +98,17 @@ class MaskedImage(Image[DT]):
     """
 
     #: the mask: ``True`` where the image is defined
-    mask: BooleanImage
+    mask: Image[np.bool_]
 
     def __init__(
         self,
         image_data: NDArray[DT],
-        mask: BooleanImage | NDArray[Any] | None = None,
+        mask: Image[Any] | NDArray[Any] | None = None,
         copy: bool = True,
     ) -> None:
         super(MaskedImage, self).__init__(image_data, copy=copy)
         if mask is not None:
-            # Check if we need to create a BooleanImage or not
-            if not isinstance(mask, BooleanImage):
-                # So it's a numpy array.
-                mask_image = BooleanImage(mask, copy=copy)
-            else:
-                # It's a BooleanImage object.
-                if copy:
-                    mask = mask.copy()
-                mask_image = mask
+            mask_image = _as_mask(mask, copy=copy)
             if mask_image.shape == self.shape:
                 self.mask = mask_image
             else:
@@ -115,7 +119,7 @@ class MaskedImage(Image[DT]):
                 )
         else:
             # no mask provided - make the default.
-            self.mask = BooleanImage.init_blank(self.shape, fill=True)
+            self.mask = _as_mask(np.ones(self.shape, dtype=bool), copy=False)
 
     @classmethod
     def init_blank(
@@ -124,7 +128,7 @@ class MaskedImage(Image[DT]):
         n_channels: int = 1,
         fill: float = 0,
         dtype: DTypeLike = float,
-        mask: BooleanImage | NDArray[Any] | None = None,
+        mask: Image[Any] | NDArray[Any] | None = None,
     ) -> MaskedImage:
         r"""Generate a blank masked image
 
@@ -139,7 +143,7 @@ class MaskedImage(Image[DT]):
             The value to fill all pixels with.
         dtype: `numpy datatype`, optional
             The datatype of the image.
-        mask: ``(M, N)`` `bool ndarray` or :map:`BooleanImage`
+        mask: ``(M, N)`` `bool ndarray` or :map:`Image` of one channel
             An optional mask that can be applied to the image. Has to have a
             shape equal to that of the image.
 
@@ -169,7 +173,7 @@ class MaskedImage(Image[DT]):
 
     @classmethod
     def init_from_channels_at_back(
-        cls, pixels: NDArray[Any], mask: BooleanImage | NDArray[Any] | None = None
+        cls, pixels: NDArray[Any], mask: Image[Any] | NDArray[Any] | None = None
     ) -> MaskedImage:
         r"""
         Create an Image from a set of pixels where the channels axis is on
@@ -183,7 +187,7 @@ class MaskedImage(Image[DT]):
         pixels : ``(M, N ..., Q, C)`` `ndarray`
             Array representing the image pixels, with the last axis being
             channels.
-        mask : ``(M, N)`` `bool ndarray` or :map:`BooleanImage`, optional
+        mask : ``(M, N)`` `bool ndarray` or :map:`Image` of one channel, optional
             A binary array representing the mask. Must be the same
             shape as the image. Only one mask is supported for an image (so the
             mask is applied to every channel equally).
@@ -304,7 +308,7 @@ class MaskedImage(Image[DT]):
                 if np.isscalar(fill)
                 else np.array(fill).reshape(self.n_channels, -1)
             )
-            img.pixels[..., ~self.mask.mask] = value
+            img.pixels[..., ~self.mask.pixels[0]] = value
         return copy_landmarks_and_path(self, img)
 
     def n_true_pixels(self) -> int:
@@ -355,7 +359,7 @@ class MaskedImage(Image[DT]):
         """
         if self.mask.all_true():
             return self.pixels
-        return self.pixels[..., self.mask.mask]
+        return self.pixels[..., self.mask.pixels[0]]
 
     def set_masked_pixels(self, pixels: NDArray[Any], copy: bool = True) -> None:
         r"""
@@ -404,7 +408,7 @@ class MaskedImage(Image[DT]):
                 pixels = pixels.copy()
             self.pixels = pixels
         else:
-            self.pixels[..., self.mask.mask] = pixels
+            self.pixels[..., self.mask.pixels[0]] = pixels
             # oh dear, couldn't avoid a copy. Did the user try to?
             if not copy:
                 warn(
@@ -493,7 +497,7 @@ class MaskedImage(Image[DT]):
         else:
             image_data = np.zeros((n_channels,) + self.shape, dtype=vector.dtype)
             pixels_per_channel = vector.reshape((n_channels, -1))
-            image_data[..., self.mask.mask] = pixels_per_channel
+            image_data[..., self.mask.pixels[0]] = pixels_per_channel
         new_image = MaskedImage(image_data, mask=self.mask, copy=copy)
         return copy_landmarks_and_path(self, new_image)
 
@@ -612,7 +616,7 @@ class MaskedImage(Image[DT]):
         ValueError
             If Image is not 2D
         """
-        mask = self.mask.mask if masked else None
+        mask = self.mask.pixels[0] if masked else None
         return ImageViewer(
             figure_id,
             new_figure,
@@ -1105,7 +1109,7 @@ class MaskedImage(Image[DT]):
     @overload
     def warp_to_mask(
         self,
-        template_mask: BooleanImage,
+        template_mask: Image[np.bool_],
         transform: Transform,
         warp_landmarks: bool = False,
         order: int | None = None,
@@ -1117,7 +1121,7 @@ class MaskedImage(Image[DT]):
     @overload
     def warp_to_mask(
         self,
-        template_mask: BooleanImage,
+        template_mask: Image[np.bool_],
         transform: Transform,
         warp_landmarks: bool = False,
         order: int | None = None,
@@ -1130,7 +1134,7 @@ class MaskedImage(Image[DT]):
     @overload
     def warp_to_mask(
         self,
-        template_mask: BooleanImage,
+        template_mask: Image[np.bool_],
         transform: Transform,
         warp_landmarks: bool = False,
         order: int | None = None,
@@ -1141,7 +1145,7 @@ class MaskedImage(Image[DT]):
     ) -> Self | tuple[Self, Transform]: ...
     def warp_to_mask(
         self,
-        template_mask: BooleanImage,
+        template_mask: Image[np.bool_],
         transform: Transform,
         warp_landmarks: bool = False,
         order: int | None = None,
@@ -1155,7 +1159,7 @@ class MaskedImage(Image[DT]):
 
         Parameters
         ----------
-        template_mask : :map:`BooleanImage`
+        template_mask : :map:`Image` of `bool`
             Defines the shape of the result, and what pixels should be sampled.
         transform : :map:`Transform`
             Transform **from the template space back to this image**.
@@ -1592,11 +1596,11 @@ class MaskedImage(Image[DT]):
 
         copy = self.copy()
         # Erode the edge of the mask in by one pixel
-        eroded_mask = binary_erosion(copy.mask.mask, iterations=n_pixels)
+        eroded_mask = binary_erosion(copy.mask.pixels[0], iterations=n_pixels)
 
         # replace the eroded mask with the diff between the two
         # masks. This is only true in the region we want to nullify.
-        np.logical_and(~eroded_mask, copy.mask.mask, out=eroded_mask)
+        np.logical_and(~eroded_mask, copy.mask.pixels[0], out=eroded_mask)
         # set all the boundary pixels to a particular value
         copy.pixels[..., eroded_mask] = value
         return copy
@@ -1621,10 +1625,10 @@ class MaskedImage(Image[DT]):
         from scipy.ndimage import binary_erosion  # expensive
 
         # Erode the edge of the mask in by one pixel
-        eroded_mask = binary_erosion(self.mask.mask, iterations=n_pixels)
+        eroded_mask = binary_erosion(self.mask.pixels[0], iterations=n_pixels)
 
         image = self.copy()
-        image.mask = BooleanImage(eroded_mask)
+        image.mask = _as_mask(eroded_mask, copy=False)
         return image
 
     def dilate(self, n_pixels: int = 1) -> MaskedImage:
@@ -1647,10 +1651,10 @@ class MaskedImage(Image[DT]):
         from scipy.ndimage import binary_dilation  # expensive
 
         # Erode the edge of the mask in by one pixel
-        dilated_mask = binary_dilation(self.mask.mask, iterations=n_pixels)
+        dilated_mask = binary_dilation(self.mask.pixels[0], iterations=n_pixels)
 
         image = self.copy()
-        image.mask = BooleanImage(dilated_mask)
+        image.mask = _as_mask(dilated_mask, copy=False)
         return image
 
     def rasterize_landmarks(

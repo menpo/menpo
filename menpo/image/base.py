@@ -83,7 +83,7 @@ if TYPE_CHECKING:
     from numpy.typing import DTypeLike, NDArray
 
     from menpo._typing import ScaleFunc
-    from menpo.image.boolean import BooleanImage, PointInPointcloud
+    from menpo.image.boolean import PointInPointcloud
     from menpo.image.masked import MaskedImage
     from menpo.shape.mesh.base import TriMesh
     from menpo.transform.base import Transform
@@ -588,7 +588,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable, Generic[
             return new_image
 
     def as_masked(
-        self, mask: NDArray[Any] | BooleanImage | None = None, copy: bool = True
+        self, mask: NDArray[Any] | Image[Any] | None = None, copy: bool = True
     ) -> MaskedImage[DT]:
         r"""
         Return a copy of this image with an attached mask behavior.
@@ -598,7 +598,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable, Generic[
 
         Parameters
         ----------
-        mask : ``(self.shape)`` `ndarray` or :map:`BooleanImage`
+        mask : ``(self.shape)`` `ndarray` or :map:`Image` of one channel
             A mask to attach to the newly generated masked image.
         copy : `bool`, optional
             If ``False``, the produced :map:`MaskedImage` will share pixels with
@@ -2167,7 +2167,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable, Generic[
     @overload
     def warp_to_mask(
         self,
-        template_mask: BooleanImage,
+        template_mask: Image[np.bool_],
         transform: Transform,
         warp_landmarks: bool = True,
         order: int | None = None,
@@ -2179,7 +2179,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable, Generic[
     @overload
     def warp_to_mask(
         self,
-        template_mask: BooleanImage,
+        template_mask: Image[np.bool_],
         transform: Transform,
         warp_landmarks: bool = True,
         order: int | None = None,
@@ -2192,7 +2192,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable, Generic[
     @overload
     def warp_to_mask(
         self,
-        template_mask: BooleanImage,
+        template_mask: Image[np.bool_],
         transform: Transform,
         warp_landmarks: bool = True,
         order: int | None = None,
@@ -2203,7 +2203,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable, Generic[
     ) -> MaskedImage[DT] | tuple[MaskedImage[DT], Transform]: ...
     def warp_to_mask(
         self,
-        template_mask: BooleanImage,
+        template_mask: Image[np.bool_],
         transform: Transform,
         warp_landmarks: bool = True,
         order: int | None = None,
@@ -2221,7 +2221,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable, Generic[
 
         Parameters
         ----------
-        template_mask : :map:`BooleanImage`
+        template_mask : :map:`Image` of `bool`
             Defines the shape of the result, and what pixels should be sampled.
         transform : :map:`Transform`
             Transform **from the template space back to this image**.
@@ -2300,7 +2300,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable, Generic[
             return warped_image
 
     def _build_warp_to_mask(
-        self, template_mask: BooleanImage, sampled_pixel_values: NDArray[Any]
+        self, template_mask: Image[np.bool_], sampled_pixel_values: NDArray[Any]
     ) -> MaskedImage[DT] | Image[np.bool_]:
         r"""
         Builds the warped image from the template mask and sampled pixel values:

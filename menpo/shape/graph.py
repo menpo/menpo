@@ -3478,7 +3478,7 @@ class PointTree(PointDirectedGraph, Tree):
             if isinstance(depth_image, MaskedImage):
                 tmesh = tmesh.from_mask(depth_image.mask.as_vector())
                 # Reindex root vertex according to mask
-                mask = depth_image.mask.mask.ravel()
+                mask = depth_image.mask.pixels[0].ravel()
                 root_vertex = root_vertex - np.sum(~mask[:root_vertex])
             tree_2d = tmesh.minimum_spanning_tree(root_vertex)
         else:
