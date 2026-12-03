@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 from numpy.testing import assert_array_equal
 
+from menpo.base import MenpoDeprecationWarning
 from menpo.image import Image, MaskedImage
 from menpo.shape import PointCloud
 from menpo.transform import Translation
@@ -122,3 +123,18 @@ def test_a_masked_image_takes_an_image_as_its_mask():
     assert_array_equal(masked.mask.pixels[0], MASK)
     with pytest.raises(ValueError, match="one channel"):
         MaskedImage(np.ones((3, 4, 5)), mask=Image(np.ones((2, 4, 5), dtype=bool)))
+
+
+def test_a_mask_cannot_be_normalized():
+    from menpo.feature import normalize_norm, normalize_std
+
+    mask = _mask()
+    for normalize in (normalize_std, normalize_norm):
+        with pytest.raises(TypeError, match="mask"):
+            normalize(mask)
+    with pytest.warns(MenpoDeprecationWarning), pytest.raises(TypeError, match="mask"):
+        mask.normalize_std()
+    with pytest.warns(MenpoDeprecationWarning), pytest.raises(TypeError, match="mask"):
+        mask.as_masked().normalize_norm()
+    # any other image still can be
+    assert normalize_std(Image(np.arange(20.0).reshape(4, 5))).pixels.dtype == float
