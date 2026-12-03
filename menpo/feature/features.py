@@ -449,7 +449,11 @@ def normalize(
     ValueError
         If any of the denominators are 0 and ``error_on_divide_by_zero`` is
         ``True``.
+    TypeError
+        If the pixels are `bool` (a mask): normalizing a mask is a mistake.
     """
+    if img.pixels.dtype == bool:
+        raise TypeError("A mask (an image of bool pixels) cannot be normalized")
     if scale_func is None:
 
         def no_scale(_: NDArray[Any], axis: int | None = None) -> NDArray[Any]:
