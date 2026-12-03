@@ -75,13 +75,26 @@ def test_constrain_to_a_pointcloud():
     assert hull.n_true() > 0 and not hull.pixels[0, 9, 9]
 
 
-def test_the_mask_methods_need_bool_pixels() -> None:  # annotated: mypy checks it
+def test_invert_needs_bool_pixels() -> None:  # annotated: mypy checks it
     # declared: what numpy's stubs infer for the array differs between numpy versions
     floats: Image[np.float64] = Image(MASK.astype(np.float64))
     with pytest.raises(TypeError, match="bool"):
-        floats.n_true()  # type: ignore[misc]  # ty: ignore[invalid-argument-type]
-    with pytest.raises(TypeError, match="bool"):
         floats.invert()  # type: ignore[misc]  # ty: ignore[invalid-argument-type]
+
+
+def test_the_questions_take_any_image_of_one_channel_non_zero_is_true() -> None:
+    # a 0/255 mask, as read from an 8-bit file
+    grey = Image(np.where(MASK, 255, 0).astype(np.uint8))
+    assert grey.n_true() == 5 and grey.n_false() == 15 and not grey.all_true()
+    assert grey.proportion_true() == pytest.approx(0.25)
+    assert_array_equal(grey.true_indices(), np.argwhere(MASK))
+    assert_array_equal(grey.false_indices(), np.argwhere(~MASK))
+    assert_array_equal(grey.bounds_true()[0], _mask().bounds_true()[0])
+    assert_array_equal(grey.bounds_false()[1], _mask().bounds_false()[1])
+    # floats: anything but 0 is True, NaN included (as numpy's nonzero)
+    floats = Image(np.array([[0.0, 0.5], [np.nan, -1.0]]))
+    assert floats.n_true() == 3
+    assert_array_equal(floats.false_indices(), [[0, 0]])
 
 
 def test_the_mask_methods_need_one_channel():

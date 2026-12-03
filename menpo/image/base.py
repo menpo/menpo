@@ -61,6 +61,16 @@ DT = TypeVar("DT", bound=np.generic, covariant=True)
 MaskT = TypeVar("MaskT", bound="Image[np.bool_]")
 
 
+def _truth(image: Image[Any], method: str) -> NDArray[np.bool_]:
+    # the values of a one-channel image as a mask: non-zero is True (a bool image is its own)
+    if image.n_channels != 1:
+        raise ValueError(
+            "{} needs an image of one channel, not {}".format(method, image.n_channels)
+        )
+    values = image.pixels[0]
+    return values if values.dtype == bool else values != 0
+
+
 def _check_is_mask(image: Image[Any], method: str) -> None:
     # the mask methods only make sense on one channel of bools; raise early rather than answer nonsense
     if image.pixels.dtype != bool:
@@ -3890,36 +3900,36 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable, Generic[
             p = denormalize_pixels_range(p, out_dtype=out_dtype)
         return np.squeeze(p)
 
-    # The mask API: on an image of one channel of bool pixels (a mask). Anything else raises a TypeError
-    # (another dtype) or a ValueError (more channels). constrain_to_* (last) works on any image.
+    # The mask API. The questions (n_true, true_indices, bounds_true...) take any image of one channel, a
+    # non-zero pixel being True; invert takes a mask (one channel of bool pixels); constrain_to_* takes any image.
 
-    def n_true(self: Image[np.bool_]) -> int:
+    def n_true(self) -> int:
         r"""
-        The number of ``True`` values in this mask.
+        The number of ``True`` values in this mask: of non-zero pixels, for an
+        image of one channel that is not `bool`.
 
         :type: `int`
         """
-        _check_is_mask(self, "n_true")
-        return int(np.sum(self.pixels))
+        return int(np.count_nonzero(_truth(self, "n_true")))
 
-    def n_false(self: Image[np.bool_]) -> int:
+    def n_false(self) -> int:
         r"""
-        The number of ``False`` values in this mask.
+        The number of ``False`` values in this mask (zero pixels, for an image
+        of one channel that is not `bool`).
 
         :type: `int`
         """
         return self.n_pixels - self.n_true()
 
-    def all_true(self: Image[np.bool_]) -> bool:
+    def all_true(self) -> bool:
         r"""
         ``True`` iff every value of this mask is ``True``.
 
         :type: `bool`
         """
-        _check_is_mask(self, "all_true")
-        return bool(np.all(self.pixels))
+        return bool(np.all(_truth(self, "all_true")))
 
-    def proportion_true(self: Image[np.bool_]) -> float:
+    def proportion_true(self) -> float:
         r"""
         The proportion of this mask that is ``True``.
 
@@ -3927,7 +3937,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable, Generic[
         """
         return (self.n_true() * 1.0) / self.n_pixels
 
-    def proportion_false(self: Image[np.bool_]) -> float:
+    def proportion_false(self) -> float:
         r"""
         The proportion of this mask that is ``False``.
 
@@ -3935,27 +3945,28 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable, Generic[
         """
         return (self.n_false() * 1.0) / self.n_pixels
 
-    def true_indices(self: Image[np.bool_]) -> NDArray[Any]:
+    def true_indices(self) -> NDArray[Any]:
         r"""
-        The indices of the pixels of this mask that are ``True``.
+        The indices of the pixels of this mask that are ``True`` (non-zero, for
+        an image of one channel that is not `bool`).
 
         :type: ``(n_true, n_dims)`` `ndarray`
         """
-        if self.all_true():
+        truth = _truth(self, "true_indices")
+        if truth.all():
             return self.indices()
-        else:
-            # Ignore the channel axis
-            return np.vstack(np.nonzero(self.pixels[0])).T
+        # Ignore the channel axis
+        return np.vstack(np.nonzero(truth)).T
 
-    def false_indices(self: Image[np.bool_]) -> NDArray[Any]:
+    def false_indices(self) -> NDArray[Any]:
         r"""
-        The indices of the pixels of this mask that are ``False``.
+        The indices of the pixels of this mask that are ``False`` (zero, for an
+        image of one channel that is not `bool`).
 
         :type: ``(n_false, n_dims)`` `ndarray`
         """
-        _check_is_mask(self, "false_indices")
         # Ignore the channel axis
-        return np.vstack(np.nonzero(~self.pixels[0])).T
+        return np.vstack(np.nonzero(~_truth(self, "false_indices"))).T
 
     def invert(self: MaskT) -> MaskT:
         r"""
@@ -3973,7 +3984,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable, Generic[
         return inverse
 
     def bounds_true(
-        self: Image[np.bool_], boundary: int = 0, constrain_to_bounds: bool = True
+        self, boundary: int = 0, constrain_to_bounds: bool = True
     ) -> tuple[NDArray[Any], NDArray[Any]]:
         r"""
         The minimum and maximum indices along every dimension that surround the
@@ -4000,16 +4011,10 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable, Generic[
             along each dimension. If ``constrain_to_bounds=True``,
             is clipped to legal image bounds.
         """
-        mpi = self.true_indices()
-        maxes = np.max(mpi, axis=0) + boundary
-        mins = np.min(mpi, axis=0) - boundary
-        if constrain_to_bounds:
-            maxes = self.constrain_points_to_bounds(maxes)
-            mins = self.constrain_points_to_bounds(mins)
-        return mins, maxes
+        return self._bounds_of(self.true_indices(), boundary, constrain_to_bounds)
 
     def bounds_false(
-        self: Image[np.bool_], boundary: int = 0, constrain_to_bounds: bool = True
+        self, boundary: int = 0, constrain_to_bounds: bool = True
     ) -> tuple[NDArray[Any], NDArray[Any]]:
         r"""
         The minimum and maximum indices along every dimension that surround the
@@ -4036,9 +4041,17 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable, Generic[
             along each dimension. If ``constrain_to_bounds=True``,
             is clipped to legal image bounds.
         """
-        return self.invert().bounds_true(
-            boundary=boundary, constrain_to_bounds=constrain_to_bounds
-        )
+        return self._bounds_of(self.false_indices(), boundary, constrain_to_bounds)
+
+    def _bounds_of(
+        self, indices: NDArray[Any], boundary: int, constrain_to_bounds: bool
+    ) -> tuple[NDArray[Any], NDArray[Any]]:
+        maxes = np.max(indices, axis=0) + boundary
+        mins = np.min(indices, axis=0) - boundary
+        if constrain_to_bounds:
+            maxes = self.constrain_points_to_bounds(maxes)
+            mins = self.constrain_points_to_bounds(mins)
+        return mins, maxes
 
     def constrain_to_landmarks(
         self, group: str | None = None, batch_size: int | None = None
