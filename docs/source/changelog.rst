@@ -136,8 +136,11 @@ groups, and ``Affine.from_vector`` with a wrong number of parameters raises its 
 The package ships ``py.typed`` (`#919`_): mypy and other type checkers use its annotations in the code that
 uses it.
 
+CI tests on Python 3.11 and 3.15, the oldest and newest supported (`#922`_).
+
 Github Pull Requests
 ....................
+- `#922`_ CI: test on Python 3.15 (@patricksnape)
 - `#919`_ Ship ``py.typed``, so that type checkers use the annotations (@patricksnape)
 - `#886`_ Changelog: add the missing 0.12.1 entry and require an entry for every release (@patricksnape)
 - `#887`_ Add impute to the linear and PCA models (@patricksnape)
@@ -199,6 +202,7 @@ Github Pull Requests
 .. _#917: https://github.com/menpo/menpo/pull/917
 .. _#918: https://github.com/menpo/menpo/pull/918
 .. _#919: https://github.com/menpo/menpo/pull/919
+.. _#922: https://github.com/menpo/menpo/pull/922
 
 0.12.1 (2026/11/19)
 -------------------

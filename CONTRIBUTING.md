@@ -25,7 +25,7 @@ Tests that need one of these are skipped without it, and CI runs them once with 
 
 ## Before you open a pull request
 
-CI runs these on Linux, macOS and Windows with Python 3.11 and 3.14, and all of them must pass:
+CI runs these on Linux, macOS and Windows with Python 3.11 and 3.15, and all of them must pass:
 
 ```
 uv run pytest                  # the tests live next to the code, in menpo/**/test/
