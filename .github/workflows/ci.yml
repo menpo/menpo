@@ -28,10 +28,14 @@ jobs:
       - uses: astral-sh/setup-uv@v5
       - run: uv sync --python ${{ matrix.python }} --group dev
       - run: uv run pytest -q
+      # menpo3d master for the type check, so menpo's use of its viewers is checked against menpo3d as it is
+      # now and a breaking change on either side fails here at once. --no-deps: menpo3d depends on menpo
+      # (--no-config: the uv settings of a project can put a PyPI release back)
+      - run: uv pip install --no-config --no-deps "menpo3d @ git+https://github.com/menpo/menpo3d@master"
       # type checking against the Python and the numpy/scipy stubs of this job: they differ between versions
-      - run: uv run mypy menpo
+      - run: uv run --no-sync mypy menpo
       # ty would otherwise take the version from requires-python (3.11) whatever this job runs
-      - run: uv run ty check --error-on-warning --python-version ${{ matrix.python }}
+      - run: uv run --no-sync ty check --error-on-warning --python-version ${{ matrix.python }}
 
   optional-deps:
     runs-on: ubuntu-latest

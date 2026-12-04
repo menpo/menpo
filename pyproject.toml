@@ -90,7 +90,8 @@ module = ["menpo.testing"]
 ignore_errors = true
 
 [[tool.mypy.overrides]]
-module = ["cv2.*", "cyvlfeat.*", "imageio.*", "menpo3d.*", "menpowidgets.*", "matplotlib.*", "numpy.*", "PIL.*", "pytest.*"]
+# menpo3d is not here: CI installs it from master for the type check, so menpo's use of its viewers is checked
+module = ["cv2.*", "cyvlfeat.*", "imageio.*", "matplotlib.*", "numpy.*", "PIL.*", "pytest.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
@@ -109,4 +110,4 @@ rules = { deprecated = "ignore" }
 
 [tool.ty.analysis]
 # optional dependencies, as in mypy's ignore_missing_imports above
-allowed-unresolved-imports = ["cv2", "cv2.**", "cyvlfeat.**", "menpo3d.**", "menpowidgets.**"]
+allowed-unresolved-imports = ["cv2", "cv2.**", "cyvlfeat.**"]
