@@ -1,23 +1,15 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Generic, cast
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
 from menpo.base import Copyable, describe
 
+from .base import InstanceConversions, InstanceT
+
 if TYPE_CHECKING:
     from numpy.typing import NDArray
-    from typing_extensions import TypeVar
-
-    #: What the instances of a linear model are: ``ndarray`` for the vector models (the default, so a bare
-    #: ``LinearVectorModel`` is a model of vectors), the class of its template for a model of :map:`Vectorizable`
-    #: objects (a ``PCAModel[PointCloud]`` is a ``PCAVectorModel[PointCloud]``).
-    InstanceT = TypeVar("InstanceT", default=NDArray[Any])
-else:
-    from typing import TypeVar
-
-    InstanceT = TypeVar("InstanceT")
 
 # The arrays of a model are never written to: the methods that change a model
 # (the ones whose names end in _inplace) give it new arrays. So a model made by
@@ -40,7 +32,7 @@ def _as_components(array: NDArray[Any], like: NDArray[Any]) -> NDArray[Any]:
     return np.ascontiguousarray(array, dtype=like.dtype)
 
 
-class LinearVectorModel(Copyable, Generic[InstanceT]):
+class LinearVectorModel(Copyable, InstanceConversions[InstanceT]):
     r"""
     A Linear Model contains a matrix of vector components, each component
     vector being made up of `features`.
@@ -58,22 +50,6 @@ class LinearVectorModel(Copyable, Generic[InstanceT]):
     components : ``(n_components, n_features)`` `ndarray`
         The components array.
     """
-
-    def _as_instance(
-        self, vector: NDArray[Any], like: InstanceT | None = None
-    ) -> InstanceT:
-        # An instance of the model from one of its vectors (`like`, if given, is the instance it was made from).
-        # The instances of a vector model are its vectors; the models of Vectorizable objects build objects.
-        return cast("InstanceT", vector)
-
-    def _as_vector(self, instance: InstanceT) -> NDArray[Any]:
-        # The vector of an instance of the model: the inverse of _as_instance.
-        return np.asarray(instance)
-
-    def _adopt_template(self, instance: InstanceT) -> None:
-        # Told the instance a constructor was given (a mean), for a model of instances to build its own from: a
-        # vector model has nothing to keep.
-        pass
 
     def __str__(self) -> str:
         return describe(

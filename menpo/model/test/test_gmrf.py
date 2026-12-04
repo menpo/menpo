@@ -5,7 +5,7 @@ from scipy.sparse import bsr_matrix
 from menpo.math import as_matrix
 from menpo.shape import DirectedGraph, PointCloud, UndirectedGraph
 
-from .. import GMRFModel, GMRFVectorModel
+from .. import GMRFModel, GMRFVectorModel, PCAModel, PCAVectorModel
 
 
 def _compute_sum_cost_block_sparse(
@@ -191,3 +191,49 @@ def test_increment():
                                 gmrf1.precision.todense(), gmrf2.precision.todense()
                             )
                         assert_array_almost_equal(gmrf1.mean_vector, gmrf2.mean_vector)
+
+
+def test_a_gmrf_of_shapes_is_the_vector_gmrf_of_their_vectors():
+    # the instance model takes and gives shapes where the vector model takes and gives their vectors
+    rng = np.random.RandomState(0)
+    shapes = [PointCloud(rng.rand(6, 2)) for _ in range(40)]
+    vectors = [s.as_vector() for s in shapes]
+    graph = DirectedGraph.init_from_edges(
+        np.array([[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]]), 6
+    )
+    shape_model = GMRFModel(shapes[:30], graph, incremental=True)
+    vector_model = GMRFVectorModel(vectors[:30], graph, incremental=True)
+    shape_model.increment_inplace(shapes[30:])
+    vector_model.increment_inplace(vectors[30:])
+
+    mean = shape_model.mean()
+    assert isinstance(mean, PointCloud)
+    assert_array_almost_equal(mean.as_vector(), vector_model.mean())
+    assert isinstance(shape_model.precision, bsr_matrix)
+    assert isinstance(vector_model.precision, bsr_matrix)
+    assert_array_almost_equal(
+        shape_model.precision.todense(), vector_model.precision.todense()
+    )
+    test = shapes[:3]
+    assert_almost_equal(
+        shape_model.mahalanobis_distance(test[0]),
+        vector_model.mahalanobis_distance(vectors[0]),
+    )
+    assert_array_almost_equal(
+        shape_model.mahalanobis_distance(test),
+        vector_model.mahalanobis_distance(vectors[:3]),
+    )
+    # a matrix of vectors is a list of them
+    assert_array_almost_equal(
+        vector_model.mahalanobis_distance(np.array(vectors[:3])),
+        vector_model.mahalanobis_distance(vectors[:3]),
+    )
+
+    pca = shape_model.principal_components_analysis(max_n_components=4)
+    assert type(pca) is PCAModel
+    assert isinstance(pca.mean(), PointCloud)
+    vector_pca = vector_model.principal_components_analysis(max_n_components=4)
+    assert type(vector_pca) is PCAVectorModel
+    assert_array_almost_equal(pca.eigenvalues, vector_pca.eigenvalues)
+    # (a component is one up to its sign)
+    assert_array_almost_equal(np.abs(pca.components), np.abs(vector_pca.components))

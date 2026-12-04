@@ -47,6 +47,10 @@ changes when the code runs, but:
   model's), and a subclass needs none of the ``*_vector`` overrides it used to
   write: one that has them, like menpofit 0.8's similarity model, needs its next
   release.
+- The GMRF models are generic the same way (`#926`_): ``GMRFModel(shapes, graph)``
+  is a ``GMRFModel[PointCloud]``, whose ``mean()`` is a ``PointCloud``,
+  ``mahalanobis_distance()`` takes shapes and ``principal_components_analysis()``
+  is a ``PCAModel[PointCloud]``.
 - The parameters of ``project``, ``reconstruct``, ``impute`` and ``project_out``
   of the linear models are named ``instance`` (they were ``vector``), as they
   were in ``PCAModel``, and ``PCAVectorModel.increment_inplace`` takes
@@ -277,6 +281,7 @@ Github Pull Requests
 - `#917`_ Type the views, the predefined graphs and ``FigureId``; ``star_graph`` and the like no longer pass ``n_vertices`` as ``copy``, and the 3D ``Rotation.from_vector`` of a zero quaternion is the identity (@patricksnape)
 - `#918`_ Type the rest of Menpo: importers, exporters, viewers, rasterizers, splines, GMRF, builtin assets and decorators; ``CachedPWA`` no longer returns an unset cache, the ffmpeg code checks its pipes, ``Shape._transform_self_inplace`` and ``Renderer.render`` raise ``NotImplementedError``, and ``PCAModel.instance_vector`` takes a list (@patricksnape)
 - `#925`_ The linear and PCA models are generic in their instances, and old pickles load as the models they were (@patricksnape)
+- `#926`_ The GMRF models are generic in their instances, as the linear and PCA models are (@patricksnape)
 
 .. _#886: https://github.com/menpo/menpo/pull/886
 .. _#887: https://github.com/menpo/menpo/pull/887
@@ -309,6 +314,7 @@ Github Pull Requests
 .. _#918: https://github.com/menpo/menpo/pull/918
 .. _#919: https://github.com/menpo/menpo/pull/919
 .. _#925: https://github.com/menpo/menpo/pull/925
+.. _#926: https://github.com/menpo/menpo/pull/926
 .. _#920: https://github.com/menpo/menpo/pull/920
 .. _#921: https://github.com/menpo/menpo/pull/921
 .. _#922: https://github.com/menpo/menpo/pull/922

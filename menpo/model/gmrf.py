@@ -11,12 +11,15 @@ from menpo.math import as_matrix
 from menpo.shape import UndirectedGraph
 from menpo.visualize import bytes_str, print_dynamic, print_progress
 
+from .base import InstanceConversions, InstanceT
+from .vectorizable import VectorizableBackedModel, VectorizableT
+
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Sequence
 
     from numpy.typing import DTypeLike, NDArray
 
-    from menpo.base import LazyList, Vectorizable
+    from menpo.base import LazyList
     from menpo.model.pca import PCAModel, PCAVectorModel
     from menpo.shape.graph import DirectedGraph, Tree
 
@@ -979,7 +982,7 @@ def _increment_multivariate_gaussian_cov(
     return new_m, new_S
 
 
-class GMRFVectorModel(object):
+class GMRFVectorModel(InstanceConversions[InstanceT]):
     r"""
     Trains a Gaussian Markov Random Field (GMRF).
 
@@ -1157,8 +1160,11 @@ class GMRFVectorModel(object):
             )
 
     def _data_to_matrix(
-        self, data: NDArray[Any] | Sequence[Any], n_samples: float | None
-    ) -> tuple[Any, ...]:
+        self,
+        data: NDArray[Any] | Sequence[InstanceT],
+        n_samples: int | None,
+        verbose: bool = False,
+    ) -> tuple[NDArray[Any], int]:
         # build a data matrix from all the samples
         if n_samples is None:
             n_samples = len(data)
@@ -1169,18 +1175,16 @@ class GMRFVectorModel(object):
             data = np.array(data)[:n_samples]
         return data, n_samples
 
-    def mean(self) -> NDArray[Any]:
+    def mean(self) -> InstanceT:
         r"""
-        Return the mean of the model. For this model, returns the same result
-        as ``mean_vector``.
-
-        :type: `ndarray`
+        Return the mean of the model: ``mean_vector`` for a model of vectors,
+        an object like the samples for a :map:`GMRFModel`.
         """
-        return self.mean_vector
+        return self._as_instance(self.mean_vector)
 
     def increment_inplace(
         self,
-        samples: Sequence[Any],
+        samples: NDArray[Any] | Sequence[InstanceT],
         n_samples: int | None = None,
         verbose: bool = False,
     ) -> None:
@@ -1190,9 +1194,10 @@ class GMRFVectorModel(object):
 
         Parameters
         ----------
-        samples : `ndarray` or `list` or `iterable` of `ndarray`
-            List or iterable of numpy arrays to build the model from, or an
-            existing data matrix.
+        samples : `ndarray` or `list` or `iterable` of instances
+            List or iterable of instances of the model (numpy arrays for a
+            :map:`GMRFVectorModel`) to update the model with, or an existing
+            data matrix.
         n_samples : `int`, optional
             If provided then ``samples``  must be an iterator that yields
             ``n_samples``. If not provided then samples has to be a
@@ -1206,7 +1211,7 @@ class GMRFVectorModel(object):
             raise ValueError("GMRF cannot be incrementally updated.")
 
         # Build a data matrix from the new samples
-        data, _ = self._data_to_matrix(samples, n_samples)
+        data, _ = self._data_to_matrix(samples, n_samples, verbose=verbose)
 
         # Increment the model
         self._increment(data=data, verbose=verbose)
@@ -1264,7 +1269,7 @@ class GMRFVectorModel(object):
 
     def mahalanobis_distance(
         self,
-        samples: NDArray[Any],
+        samples: InstanceT | list[InstanceT],
         subtract_mean: bool = True,
         square_root: bool = False,
     ) -> NDArray[Any]:
@@ -1279,18 +1284,23 @@ class GMRFVectorModel(object):
 
         Parameters
         ----------
-        samples : `ndarray`
-            A single data vector or an array of multiple data vectors.
+        samples : instance or `list` of instances
+            An instance of the model or a list of them. The instances of a
+            :map:`GMRFVectorModel` are vectors, and an array of multiple data
+            vectors is taken too.
         subtract_mean : `bool`, optional
             When ``True``, the mean vector is subtracted from the data vector.
         square_root : `bool`, optional
             If ``False``, the mahalanobis distance gets squared.
         """
-        samples, _ = self._data_to_matrix(samples, None)
-        if len(samples.shape) == 1:
-            samples = samples[..., None].T
+        if isinstance(samples, list):
+            data = np.array([self._as_vector(s) for s in samples])
+        else:
+            data = self._as_vector(samples)
+        if data.ndim == 1:
+            data = data[None, :]
         return self._mahalanobis_distance(
-            samples=samples, subtract_mean=subtract_mean, square_root=square_root
+            samples=data, subtract_mean=subtract_mean, square_root=square_root
         )
 
     def _mahalanobis_distance(
@@ -1326,7 +1336,7 @@ class GMRFVectorModel(object):
 
     def principal_components_analysis(
         self, max_n_components: int | None = None
-    ) -> PCAVectorModel:
+    ) -> PCAVectorModel[InstanceT]:
         r"""
         Returns a :map:`PCAVectorModel` with the Principal Components.
 
@@ -1346,9 +1356,10 @@ class GMRFVectorModel(object):
         """
         from .pca import PCAVectorModel
 
-        return PCAVectorModel.init_from_covariance_matrix(
+        # ty does not infer the type parameter from the mean, so it is given
+        return PCAVectorModel[InstanceT].init_from_covariance_matrix(
             C=cast("NDArray[Any]", self.precision),  # sparse works too
-            mean=self.mean_vector,
+            mean=self.mean(),
             n_samples=self.n_samples,
             centred=True,
             is_inverse=True,
@@ -1387,7 +1398,7 @@ class GMRFVectorModel(object):
         )
 
 
-class GMRFModel(GMRFVectorModel):
+class GMRFModel(VectorizableBackedModel[VectorizableT], GMRFVectorModel[VectorizableT]):
     r"""
     Trains a Gaussian Markov Random Field (GMRF).
 
@@ -1478,7 +1489,7 @@ class GMRFModel(GMRFVectorModel):
 
     def __init__(
         self,
-        samples: Sequence[Any],
+        samples: Sequence[VectorizableT],
         graph: UndirectedGraph | DirectedGraph | Tree,
         mode: str = "concatenation",
         n_components: int | None = None,
@@ -1490,9 +1501,10 @@ class GMRFModel(GMRFVectorModel):
         verbose: bool = False,
     ) -> None:
         # Build a data matrix from all the samples
-        data, self.template_instance = as_matrix(
+        data, template = as_matrix(
             samples, length=n_samples, return_template=True, verbose=verbose
         )
+        self._adopt_template(template)
         n_samples = data.shape[0]
 
         GMRFVectorModel.__init__(
@@ -1509,81 +1521,20 @@ class GMRFModel(GMRFVectorModel):
             verbose=verbose,
         )
 
-    def mean(self) -> Vectorizable:  # type: ignore[override]  # the model of the instances, not the vector model  # ty: ignore[incompatible-method-override]
-        r"""
-        Return the mean of the model.
-
-        :type: :map:`Vectorizable`
-        """
-        return self.template_instance.from_vector(self.mean_vector)
-
-    def increment_inplace(
+    def _data_to_matrix(
         self,
-        samples: Sequence[Vectorizable],
-        n_samples: int | None = None,
+        data: NDArray[Any] | Sequence[VectorizableT],
+        n_samples: int | None,
         verbose: bool = False,
-    ) -> None:
-        r"""
-        Update the mean and precision matrix of the GMRF, in place, by updating
-        the distributions of all the edges.
-
-        Parameters
-        ----------
-        samples : `list` or `iterable` of :map:`Vectorizable`
-            List or iterable of samples to build the model from.
-        n_samples : `int`, optional
-            If provided then ``samples``  must be an iterator that yields
-            ``n_samples``. If not provided then samples has to be a
-            list (so we know how large the data matrix needs to be).
-        verbose : `bool`, optional
-            If ``True``, the progress of the model's incremental update is
-            printed.
-        """
-        # Check if it can be incrementally updated
-        if not self.is_incremental:
-            raise ValueError("GMRF cannot be incrementally updated.")
-
-        # Build a data matrix from the new samples
-        data = as_matrix(samples, length=n_samples, verbose=verbose)
-
-        # Increment the model
-        self._increment(data=data, verbose=verbose)
-
-    def mahalanobis_distance(  # ty: ignore[incompatible-method-override]  # the instance model takes and gives instances where the vector model uses arrays
-        self,
-        samples: Vectorizable | list[Vectorizable],  # type: ignore[override]  # PCAModel takes instances where the vector model takes arrays
-        subtract_mean: bool = True,
-        square_root: bool = False,
-    ) -> NDArray[Any]:
-        r"""
-        Compute the mahalanobis distance given a sample :math:`\mathbf{x}` or an
-        array of samples :math:`\mathbf{X}`, i.e.
-
-        .. math::
-           \sqrt{(\mathbf{x}-\boldsymbol{\mu})^T \mathbf{Q} (\mathbf{x}-\boldsymbol{\mu})}
-           \text{ or }
-           \sqrt{(\mathbf{X}-\boldsymbol{\mu})^T \mathbf{Q} (\mathbf{X}-\boldsymbol{\mu})}
-
-        Parameters
-        ----------
-        samples : :map:`Vectorizable` or `list` of :map:`Vectorizable`
-            The new data sample or a list of samples.
-        subtract_mean : `bool`, optional
-            When ``True``, the mean vector is subtracted from the data vector.
-        square_root : `bool`, optional
-            If ``False``, the mahalanobis distance gets squared.
-        """
-        if isinstance(samples, list):
-            data = as_matrix(samples, length=None, return_template=False, verbose=False)
-        else:
-            data = samples.as_vector()[..., None].T
-        return self._mahalanobis_distance(
-            samples=data, subtract_mean=subtract_mean, square_root=square_root
-        )
+    ) -> tuple[NDArray[Any], int]:
+        if isinstance(data, np.ndarray):
+            return super()._data_to_matrix(data, n_samples, verbose=verbose)
+        matrix = as_matrix(data, length=n_samples, verbose=verbose)
+        return matrix, matrix.shape[0]
 
     def principal_components_analysis(
         self, max_n_components: int | None = None
-    ) -> PCAModel:
+    ) -> PCAModel[VectorizableT]:
         r"""
         Returns a :map:`PCAModel` with the Principal Components.
 
@@ -1603,7 +1554,7 @@ class GMRFModel(GMRFVectorModel):
         """
         from .pca import PCAModel
 
-        return PCAModel.init_from_covariance_matrix(
+        return PCAModel[VectorizableT].init_from_covariance_matrix(
             C=cast("NDArray[Any]", self.precision),  # sparse works too
             mean=self.mean(),
             n_samples=self.n_samples,
