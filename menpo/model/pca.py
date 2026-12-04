@@ -264,11 +264,17 @@ class PCAVectorModel(MeanLinearVectorModel[InstanceT]):
         return matrix, n_samples
 
     def __setstate__(self, state: dict[str, Any]) -> None:
+        # the models that older menpo pickled
         if "mean_vector" in state:
             state["_mean"] = state["mean_vector"]
             del state["mean_vector"]
+        # before 0.13 a model had "active" components, the first n_active_components of those it kept (menpofit's
+        # fitters set them), and the others counted as noise: that model is the model trimmed to them
+        n_active = state.pop("_n_active_components", None)
 
         self.__dict__ = state
+        if n_active is not None:
+            self.trim_components_inplace(int(n_active))
 
     def _parse_n_components(self, value: float) -> int:
         # The number of components that `value` (an int, or the ratio of the

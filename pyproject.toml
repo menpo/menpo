@@ -32,7 +32,8 @@ dev = ["pytest>=6", "pytest-mock>=3", "mypy", "ty", "ruff", "imageio", "scipy-st
 include = ["menpo*"]
 
 [tool.setuptools.package-data]
-menpo = ["data/*", "py.typed"]
+# the old pickles are for the tests, which CI also runs from the installed sdist
+menpo = ["data/*", "py.typed", "model/test/data/*.pkl"]
 
 [tool.setuptools_scm]
 # Version comes from the vX.Y.Z git tag; the generated file replaces the old vendored miniver.
@@ -64,6 +65,8 @@ known-first-party = ["menpo"]
 # look inside functions that have no annotations too: that is where most of the code is
 check_untyped_defs = true
 warn_unused_ignores = true
+# writes the old pickles of the tests, run with an old menpo
+exclude = ["menpo/model/test/data/"]
 
 [[tool.mypy.overrides]]
 # the library is fully annotated: a new function without annotations fails the check
@@ -101,7 +104,7 @@ ignore_errors = true
 # no python-version here: CI passes the version of each job (ty would take 3.11 from requires-python)
 [tool.ty.src]
 include = ["menpo"]
-exclude = ["menpo/_version.py"]
+exclude = ["menpo/_version.py", "menpo/model/test/data/"]
 
 [[tool.ty.overrides]]
 # the tests of the deprecated BooleanImage use it on purpose
