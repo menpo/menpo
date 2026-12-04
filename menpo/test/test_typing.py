@@ -5,10 +5,12 @@ from collections.abc import Iterator
 from typing import Any, assert_type
 
 import numpy as np
+from numpy.typing import NDArray
 
 from menpo.base import LazyList
 from menpo.image import Image, MaskedImage
 from menpo.io.types import LandmarkGroups
+from menpo.model import PCAModel, PCAVectorModel
 from menpo.shape import PointCloud
 from menpo.transform import Homogeneous
 from menpo.transform.base import Transform
@@ -157,3 +159,41 @@ def test_an_image_is_typed_by_its_pixel_dtype() -> None:
     _takes_floating(grey)  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
     # an image whose dtype the checker can't see is Image[Any], and accepted anywhere
     _takes_mask(Image(np.asarray(np.zeros((1, 8, 8)), dtype=bool)))
+
+
+def _takes_any_pca_model(model: PCAModel) -> None:
+    pass
+
+
+def _takes_a_vector_model(model: PCAVectorModel) -> None:
+    pass
+
+
+def test_a_pca_model_is_typed_by_its_samples() -> None:
+    rng = np.random.RandomState(0)
+    shapes = [PointCloud(rng.rand(4, 2)) for _ in range(5)]
+    model = PCAModel(shapes)
+    assert_type(model, PCAModel[PointCloud])
+    # what takes or gives an instance takes or gives a shape, its *_vector twin a vector
+    assert_type(model.mean(), PointCloud)
+    assert_type(model.instance([1.0]), PointCloud)
+    assert_type(model.component(0), PointCloud)
+    assert_type(model.reconstruct(shapes[0]), PointCloud)
+    assert_type(model.project(shapes[0]), NDArray[Any])
+    assert_type(model.instance_vector([1.0]), NDArray[Any])
+    assert_type(model.trim_components(2), PCAModel[PointCloud])
+    model.project(Image(np.zeros((1, 2, 4))))  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
+    # a classmethod is told the class of its instances (ty does not infer it from the mean)
+    built = PCAModel[PointCloud].init_from_components(
+        model.components, model.eigenvalues, model.mean(), 5, True
+    )
+    assert_type(built.mean(), PointCloud)
+    # a vector model's instances are vectors
+    vectors = PCAVectorModel(rng.rand(5, 3))
+    assert_type(vectors.mean(), NDArray[Any])
+    assert_type(vectors.instance([1.0]), NDArray[Any])
+    # a bare PCAModel is any of them; a PCA model of shapes is a vector model of shapes, not of vectors
+    _takes_any_pca_model(model)
+    shapes_vector_model: PCAVectorModel[PointCloud] = model
+    _takes_a_vector_model(vectors)
+    _takes_a_vector_model(model)  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
