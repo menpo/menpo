@@ -110,6 +110,10 @@ New:
 
 Fixes:
 
+- A model pickled by an older Menpo with fewer active components
+  (``n_active_components``, which menpofit's fitters set) loads as the model it
+  was, trimmed to them: it loaded with all of its components (`#925`_). Tested
+  on models pickled by 0.11 and 0.12.
 - The mean of a ``PCAModel`` of shapes shared the memory of the model, so
   changing it changed the model, and a component without the mean could not be
   changed: what a model gives out is the caller's (`#925`_).
@@ -272,7 +276,7 @@ Github Pull Requests
 - `#916`_ Type the options of the viewers (@patricksnape)
 - `#917`_ Type the views, the predefined graphs and ``FigureId``; ``star_graph`` and the like no longer pass ``n_vertices`` as ``copy``, and the 3D ``Rotation.from_vector`` of a zero quaternion is the identity (@patricksnape)
 - `#918`_ Type the rest of Menpo: importers, exporters, viewers, rasterizers, splines, GMRF, builtin assets and decorators; ``CachedPWA`` no longer returns an unset cache, the ffmpeg code checks its pipes, ``Shape._transform_self_inplace`` and ``Renderer.render`` raise ``NotImplementedError``, and ``PCAModel.instance_vector`` takes a list (@patricksnape)
-- `#925`_ The linear and PCA models are generic in their instances (@patricksnape)
+- `#925`_ The linear and PCA models are generic in their instances, and old pickles load as the models they were (@patricksnape)
 
 .. _#886: https://github.com/menpo/menpo/pull/886
 .. _#887: https://github.com/menpo/menpo/pull/887
