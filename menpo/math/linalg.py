@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from itertools import islice
-from typing import TYPE_CHECKING, Any, Literal, cast, overload
+from typing import TYPE_CHECKING, Any, Literal, TypeVar, cast, overload
 
 import numpy as np
 
@@ -13,6 +13,9 @@ if TYPE_CHECKING:
     from numpy.typing import NDArray
 
     from menpo.base import Vectorizable
+
+#: the class of the objects given to as_matrix, which the template it returns is one of
+V = TypeVar("V", bound="Vectorizable")
 
 
 def dot_inplace_left(
@@ -111,12 +114,12 @@ def as_matrix(
 ) -> NDArray[Any]: ...
 @overload
 def as_matrix(
-    vectorizables: Sequence[Vectorizable] | Iterator[Vectorizable],
+    vectorizables: Sequence[V] | Iterator[V],
     length: int | None = None,
     *,
     return_template: Literal[True],
     verbose: bool = False,
-) -> tuple[NDArray[Any], Vectorizable]: ...
+) -> tuple[NDArray[Any], V]: ...
 @overload
 def as_matrix(
     vectorizables: Sequence[Vectorizable] | Iterator[Vectorizable],

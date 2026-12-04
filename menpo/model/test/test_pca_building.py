@@ -47,7 +47,7 @@ def test_pca_model_init_from_data_matrix_checks_its_arguments():
     shapes = _shapes()
     data, template = as_matrix(shapes, return_template=True)
     with raises(TypeError):
-        PCAModel.init_from_data_matrix(data, template.as_vector())  # an ndarray  # ty: ignore[invalid-argument-type]
+        PCAModel.init_from_data_matrix(data, template.as_vector())  # an ndarray
     with raises(ValueError):
         PCAModel.init_from_data_matrix(data[:, :-1], template)  # wrong n_features
     with raises(ValueError):
