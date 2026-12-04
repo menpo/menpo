@@ -10,8 +10,8 @@ from numpy.typing import NDArray
 from menpo.base import LazyList
 from menpo.image import Image, MaskedImage
 from menpo.io.types import LandmarkGroups
-from menpo.model import PCAModel, PCAVectorModel
-from menpo.shape import PointCloud
+from menpo.model import GMRFModel, GMRFVectorModel, PCAModel, PCAVectorModel
+from menpo.shape import DirectedGraph, PointCloud
 from menpo.transform import Homogeneous
 from menpo.transform.base import Transform
 
@@ -197,3 +197,18 @@ def test_a_pca_model_is_typed_by_its_samples() -> None:
     shapes_vector_model: PCAVectorModel[PointCloud] = model
     _takes_a_vector_model(vectors)
     _takes_a_vector_model(model)  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
+
+
+def test_a_gmrf_is_typed_by_its_samples() -> None:
+    rng = np.random.RandomState(0)
+    shapes = [PointCloud(rng.rand(3, 2)) for _ in range(5)]
+    graph = DirectedGraph.init_from_edges(np.array([[0, 1], [1, 2]]), 3)
+    model = GMRFModel(shapes, graph)
+    assert_type(model, GMRFModel[PointCloud])
+    assert_type(model.mean(), PointCloud)
+    assert_type(model.mahalanobis_distance(shapes[0]), NDArray[Any])
+    assert_type(model.principal_components_analysis(), PCAModel[PointCloud])
+    model.mahalanobis_distance(Image(np.zeros((1, 2, 3))))  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
+    vectors = GMRFVectorModel(rng.rand(5, 6), graph)
+    assert_type(vectors.mean(), NDArray[Any])
+    assert_type(vectors.principal_components_analysis(), PCAVectorModel[NDArray[Any]])

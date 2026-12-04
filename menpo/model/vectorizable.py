@@ -14,13 +14,15 @@ VectorizableT = TypeVar("VectorizableT", bound="Vectorizable")
 
 class VectorizableBackedModel(Generic[VectorizableT]):
     r"""
-    Mixin that makes a linear model a model of :map:`Vectorizable` objects:
-    its methods that take or give an instance (``instance``, ``component``,
-    ``mean``, ``project``, ``reconstruct``, ``impute``, ``project_out``...) take
-    and give objects like its template rather than vectors. It goes before the
-    linear model in the bases, which it shares its type parameter with::
+    Mixin that makes a vector model (a linear, PCA or GMRF model) a model of
+    :map:`Vectorizable` objects: its methods that take or give an instance
+    (``instance``, ``component``, ``mean``, ``project``, ``reconstruct``,
+    ``mahalanobis_distance``...) take and give objects like its template rather
+    than vectors. It goes before the vector model in the bases, which it shares
+    its type parameter with::
 
         class PCAModel(VectorizableBackedModel[T], PCAVectorModel[T]): ...
+        class GMRFModel(VectorizableBackedModel[T], GMRFVectorModel[T]): ...
 
     The constructor takes an instance of :map:`Vectorizable`. This is used for
     all conversions to and from numpy vectors and instances.
