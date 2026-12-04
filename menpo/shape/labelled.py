@@ -18,6 +18,7 @@ if TYPE_CHECKING:
 
     from menpo.visualize.base import Renderer
     from menpo.visualize.types import (
+        Colour,
         Colours,
         FigureId,
         FigureSize,
@@ -876,10 +877,10 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
         marker_size: float | None = None,
         marker_colour: Colours | None = None,
         marker_resolution: int = 8,
-        step: float | None = None,
+        step: int | None = None,
         alpha: float = 1.0,
         render_numbering: bool = False,
-        numbers_colour: Colours = "k",
+        numbers_colour: Colour = "k",
         numbers_size: float | None = None,
     ) -> Renderer:
         try:

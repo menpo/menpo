@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     from menpo.image.base import Image
     from menpo.visualize.base import Renderer
     from menpo.visualize.types import (
+        Colour,
         Colours,
         FigureId,
         FigureSize,
@@ -2503,17 +2504,17 @@ class PointGraph(Graph, PointCloud):
         figure_id: FigureId = None,
         new_figure: bool = True,
         render_lines: bool = True,
-        line_colour: Colours = "r",
+        line_colour: Colour = "r",
         line_width: float = 2,
         render_markers: bool = True,
         marker_style: str = "sphere",
         marker_size: float | None = None,
-        marker_colour: Colours = "k",
+        marker_colour: Colour = "k",
         marker_resolution: int = 8,
         step: int | None = None,
         alpha: float = 1.0,
         render_numbering: bool = False,
-        numbers_colour: Colours = "k",
+        numbers_colour: Colour = "k",
         numbers_size: float | None = None,
     ) -> Renderer:
         r"""

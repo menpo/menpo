@@ -14,6 +14,7 @@ if TYPE_CHECKING:
     from menpo.image.base import Image
     from menpo.visualize.base import Renderer
     from menpo.visualize.types import (
+        Colour,
         Colours,
         FigureId,
         FigureSize,
@@ -275,10 +276,10 @@ class ColouredTriMesh(TriMesh):
         mesh_type: str = "surface",
         ambient_light: float = 0.0,
         specular_light: float = 0.0,
-        colour: Colours = "r",
+        colour: Colour = "r",
         line_width: float = 2,
         normals: NDArray[Any] | None = None,
-        normals_colour: Colours = "k",
+        normals_colour: Colour = "k",
         normals_line_width: float = 2,
         normals_marker_style: str = "2darrow",
         normals_marker_resolution: int = 8,
@@ -390,10 +391,10 @@ class ColouredTriMesh(TriMesh):
             try:
                 from menpo3d.visualize import TriMeshViewer3d
 
-                renderer = TriMeshViewer3d(
+                viewer = TriMeshViewer3d(
                     figure_id, new_figure, self.points, self.trilist
                 )
-                renderer.render(
+                viewer.render(
                     mesh_type=mesh_type,
                     line_width=line_width,
                     colour=colour,
@@ -406,7 +407,7 @@ class ColouredTriMesh(TriMesh):
                     step=step,
                     alpha=alpha,
                 )
-                return renderer
+                return viewer
             except ImportError as e:
                 from menpo.visualize import Menpo3dMissingError
 

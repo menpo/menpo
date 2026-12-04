@@ -22,6 +22,7 @@ if TYPE_CHECKING:
     from menpo.shape.graph import PointUndirectedGraph
     from menpo.visualize.base import Renderer
     from menpo.visualize.types import (
+        Colour,
         Colours,
         FigureId,
         FigureSize,
@@ -1295,12 +1296,12 @@ class TriMesh(PointCloud):
         new_figure: bool = True,
         mesh_type: str = "wireframe",
         line_width: float = 2,
-        colour: Colours = "r",
+        colour: Colour = "r",
         marker_style: str = "sphere",
         marker_size: float | None = None,
         marker_resolution: int = 8,
         normals: NDArray[Any] | None = None,
-        normals_colour: Colours = "k",
+        normals_colour: Colour = "k",
         normals_line_width: float = 2,
         normals_marker_style: str = "2darrow",
         normals_marker_resolution: int = 8,
