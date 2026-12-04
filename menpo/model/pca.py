@@ -8,8 +8,8 @@ from menpo.base import Vectorizable, describe, doc_inherit, name_of_callable
 from menpo.math import as_matrix, ipca, pca, pcacov
 from menpo.visualize import print_progress
 
-from .linear import MeanLinearVectorModel, _as_components, _read_only
-from .vectorizable import VectorizableBackedModel
+from .linear import InstanceT, MeanLinearVectorModel, _as_components, _read_only
+from .vectorizable import VectorizableBackedModel, VectorizableT
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
@@ -29,7 +29,7 @@ if TYPE_CHECKING:
     )
 
 
-class PCAVectorModel(MeanLinearVectorModel):
+class PCAVectorModel(MeanLinearVectorModel[InstanceT]):
     r"""
     A :map:`MeanLinearModel` where components are Principal Components.
 
@@ -94,12 +94,12 @@ class PCAVectorModel(MeanLinearVectorModel):
     def init_from_covariance_matrix(
         cls,
         C: NDArray[Any],
-        mean: NDArray[Any],
+        mean: InstanceT,
         n_samples: int,
         centred: bool = True,
         is_inverse: bool = False,
         max_n_components: int | None = None,
-    ) -> PCAVectorModel:
+    ) -> Self:
         r"""
         Build the Principal Component Analysis (PCA) by eigenvalue
         decomposition of the provided covariance/scatter matrix. For details
@@ -110,8 +110,9 @@ class PCAVectorModel(MeanLinearVectorModel):
         C : ``(n_features, n_features)`` `ndarray` or `scipy.sparse`
             The Covariance/Scatter matrix. If it is a precision matrix (inverse
             covariance), then set `is_inverse=True`.
-        mean : ``(n_features, )`` `ndarray`
-            The mean vector.
+        mean : ``(n_features, )`` `ndarray` or instance
+            The mean: a vector, or for a model of instances
+            (:map:`PCAModel`) an instance, which is the template of the model.
         n_samples : `int`
             The number of samples used to generate the covariance matrix.
         centred : `bool`, optional
@@ -136,10 +137,11 @@ class PCAVectorModel(MeanLinearVectorModel):
         model._constructor_helper(
             eigenvalues=e_values,
             eigenvectors=e_vectors,
-            mean=mean,
+            mean=model._as_vector(mean),
             centred=centred,
             max_n_components=max_n_components,
         )
+        model._adopt_template(mean)
         return model
 
     @classmethod
@@ -147,11 +149,11 @@ class PCAVectorModel(MeanLinearVectorModel):
         cls,
         components: NDArray[Any],
         eigenvalues: NDArray[Any],
-        mean: NDArray[Any],
+        mean: InstanceT,
         n_samples: int,
         centred: bool,
         max_n_components: int | None = None,
-    ) -> PCAVectorModel:
+    ) -> Self:
         r"""
         Build the Principal Component Analysis (PCA) using the provided
         components (eigenvectors) and eigenvalues.
@@ -162,8 +164,9 @@ class PCAVectorModel(MeanLinearVectorModel):
             The eigenvectors to be used.
         eigenvalues : ``(n_components, )`` `ndarray`
             The corresponding eigenvalues.
-        mean : ``(n_features, )`` `ndarray`
-            The mean vector.
+        mean : ``(n_features, )`` `ndarray` or instance
+            The mean: a vector, or for a model of instances
+            (:map:`PCAModel`) an instance, which is the template of the model.
         n_samples : `int`
             The number of samples used to generate the eigenvectors.
         centred : `bool`
@@ -183,10 +186,11 @@ class PCAVectorModel(MeanLinearVectorModel):
         model._constructor_helper(
             eigenvalues=eigenvalues,
             eigenvectors=components,
-            mean=mean,
+            mean=model._as_vector(mean),
             centred=centred,
             max_n_components=max_n_components,
         )
+        model._adopt_template(mean)
         return model
 
     def _constructor_helper(
@@ -212,7 +216,7 @@ class PCAVectorModel(MeanLinearVectorModel):
 
     def _data_to_matrix(
         self,
-        data: NDArray[Any] | Sequence[NDArray[Any]],
+        data: NDArray[Any] | Sequence[InstanceT] | LazyList,
         n_samples: int | None,
         verbose: bool = False,
     ) -> tuple[NDArray[Any], int]:
@@ -241,10 +245,12 @@ class PCAVectorModel(MeanLinearVectorModel):
         if isinstance(data, np.ndarray):
             return data[:n_samples], n_samples
 
-        first = np.asarray(data[0])
+        first = self._as_vector(data[0])
         matrix = np.empty((n_samples, first.shape[0]), dtype=first.dtype)
         matrix[0] = first  # already loaded to learn the shape: do not load it again
-        samples: Iterable[NDArray[Any]] = (data[i] for i in range(1, n_samples))
+        samples: Iterable[NDArray[Any]] = (
+            self._as_vector(data[i]) for i in range(1, n_samples)
+        )
         if verbose:
             samples = print_progress(
                 samples,
@@ -514,6 +520,32 @@ class PCAVectorModel(MeanLinearVectorModel):
 
     def component(
         self, index: int, with_mean: bool = True, scale: float = 1.0
+    ) -> InstanceT:
+        r"""
+        A particular component of the model.
+
+        Parameters
+        ----------
+        index : `int`
+            The component that is to be returned
+        with_mean: `bool`, optional
+            If ``True``, the component will be blended with the mean before
+            being returned. If not, the component is returned on it's own.
+        scale : `float`, optional
+            A scale factor that should be applied to the component, in units
+            of standard deviations. See :meth:`component_vector`.
+
+        Returns
+        -------
+        component : ``(n_features,)`` `ndarray` or instance
+            The component of the given index.
+        """
+        return self._as_instance(
+            self.component_vector(index, with_mean=with_mean, scale=scale)
+        )
+
+    def component_vector(
+        self, index: int, with_mean: bool = True, scale: float = 1.0
     ) -> NDArray[Any]:
         r"""
         A particular component of the model, in vectorized form.
@@ -601,6 +633,31 @@ class PCAVectorModel(MeanLinearVectorModel):
         return self._instance_vectors_for_full_weights(weights)
 
     def instance(
+        self, weights: NDArray[Any] | list[Any], normalized_weights: bool = False
+    ) -> InstanceT:
+        r"""
+        Creates a new instance of the model by weighting together the
+        components.
+
+        Parameters
+        ----------
+        weights : ``(n_weights,)`` `ndarray` or `list`
+            The weightings for the first `n_weights` components that should be
+            used.
+        normalized_weights : `bool`, optional
+            If ``True``, the weights are assumed to be normalized w.r.t the
+            eigenvalues. See :meth:`instance_vector`.
+
+        Returns
+        -------
+        instance : ``(n_features,)`` `ndarray` or instance
+            The instance for the weighting provided.
+        """
+        return self._as_instance(
+            self.instance_vector(weights, normalized_weights=normalized_weights)
+        )
+
+    def instance_vector(
         self, weights: NDArray[Any] | list[Any], normalized_weights: bool = False
     ) -> NDArray[Any]:
         r"""
@@ -729,7 +786,24 @@ class PCAVectorModel(MeanLinearVectorModel):
             self._components = self._components[:n].copy()
             self._eigenvalues = self._eigenvalues[:n].copy()
 
-    def project_whitened(self, vector_instance: NDArray[Any]) -> NDArray[Any]:
+    def project_whitened(self, instance: InstanceT) -> NDArray[Any]:
+        """
+        Projects the `instance` onto the whitened components, retrieving the
+        whitened linear weightings.
+
+        Parameters
+        ----------
+        instance : ``(n_features,)`` `ndarray` or instance
+            A novel instance.
+
+        Returns
+        -------
+        projected : ``(n_components,)`` `ndarray`
+            A vector of whitened linear weightings
+        """
+        return self.project_whitened_vector(self._as_vector(instance))
+
+    def project_whitened_vector(self, vector_instance: NDArray[Any]) -> NDArray[Any]:
         """
         Projects the `vector_instance` onto the whitened components,
         retrieving the whitened linear weightings.
@@ -747,7 +821,9 @@ class PCAVectorModel(MeanLinearVectorModel):
         whitened_components = self.whitened_components()
         return np.dot(vector_instance, whitened_components.T)
 
-    def orthonormalize_against_inplace(self, linear_model: LinearVectorModel) -> None:
+    def orthonormalize_against_inplace(
+        self, linear_model: LinearVectorModel[Any]
+    ) -> None:
         r"""
         Enforces that the union of this model's components and another are
         both mutually orthonormal.
@@ -794,7 +870,7 @@ class PCAVectorModel(MeanLinearVectorModel):
 
     def increment_inplace(
         self,
-        data: NDArray[Any] | Sequence[NDArray[Any]],
+        samples: NDArray[Any] | Sequence[InstanceT] | LazyList,
         n_samples: int | None = None,
         forgetting_factor: float = 1.0,
         verbose: bool = False,
@@ -809,8 +885,10 @@ class PCAVectorModel(MeanLinearVectorModel):
 
         Parameters
         ----------
-        samples : `list` of :map:`Vectorizable`
-            List of new samples to update the model from.
+        samples : `ndarray` or `list` of `ndarray` or of instances
+            The new samples to update the model from: a data matrix of
+            ``(n_samples, n_features)`` or a list of vectors, or for a model of
+            instances (:map:`PCAModel`) a list of instances.
         n_samples : `int`, optional
             If provided then ``samples``  must be an iterator that yields
             ``n_samples``. If not provided then samples has to be a
@@ -821,13 +899,15 @@ class PCAVectorModel(MeanLinearVectorModel):
             and, hence, the results is the exact same as performing batch
             PCA on the concatenated list of old and new simples. If <1.0,
             more emphasis is put on the new samples. See [1] for details.
+        verbose : `bool`, optional
+            Whether to print the progress of building the data matrix.
 
         References
         ----------
         .. [1] David Ross, Jongwoo Lim, Ruei-Sung Lin, Ming-Hsuan Yang.
            "Incremental Learning for Robust Visual Tracking". IJCV, 2007.
         """
-        data, n_new_samples = self._data_to_matrix(data, n_samples)
+        data, n_new_samples = self._data_to_matrix(samples, n_samples, verbose)
 
         # compute incremental pca
         e_vectors, e_values, m_vector = ipca(
@@ -1341,10 +1421,17 @@ class PCAVectorModel(MeanLinearVectorModel):
         )
 
 
-class PCAModel(VectorizableBackedModel, PCAVectorModel):  # type: ignore[misc]  # the instance and vector models differ on purpose  # ty: ignore[incompatible-method-override]
+class PCAModel(VectorizableBackedModel[VectorizableT], PCAVectorModel[VectorizableT]):
     r"""
     A :map:`MeanLinearModel` where components are Principal Components
     and the components are vectorized instances.
+
+    It is a :map:`PCAVectorModel` of its instances: the methods that take or
+    give an instance (:meth:`mean`, :meth:`instance`, :meth:`component`,
+    :meth:`project`, :meth:`reconstruct`...) take and give objects like the
+    samples it was built from, and their ``*_vector`` twins work on vectors.
+    The type parameter is the class of the samples: ``PCAModel(shapes)`` is a
+    ``PCAModel[PointCloud]`` when ``shapes`` are point clouds.
 
     Principal Component Analysis (PCA) by eigenvalue decomposition of the
     data's scatter matrix. For details of the implementation of PCA, see
@@ -1374,7 +1461,7 @@ class PCAModel(VectorizableBackedModel, PCAVectorModel):  # type: ignore[misc]  
 
     def __init__(
         self,
-        samples: Sequence[Any],
+        samples: Sequence[VectorizableT],
         centre: bool = True,
         n_samples: int | None = None,
         max_n_components: int | None = None,
@@ -1395,18 +1482,18 @@ class PCAModel(VectorizableBackedModel, PCAVectorModel):  # type: ignore[misc]  
             n_samples=n_samples,
             inplace=inplace,
         )
-        VectorizableBackedModel.__init__(self, template)
+        self._adopt_template(template)
 
     @classmethod
     def init_from_data_matrix(
         cls,
         data: NDArray[Any],
-        template: Vectorizable,
+        template: VectorizableT,
         centre: bool = True,
         max_n_components: int | None = None,
         inplace: bool = True,
         verbose: bool = False,
-    ) -> PCAModel:
+    ) -> PCAModel[VectorizableT]:
         r"""
         Build the model from a data matrix that already exists, and a template
         instance that says what a row means. This is for data that arrives as
@@ -1465,279 +1552,20 @@ class PCAModel(VectorizableBackedModel, PCAVectorModel):  # type: ignore[misc]  
             inplace=inplace,
             verbose=verbose,
         )
-        VectorizableBackedModel.__init__(self, template)
+        self._adopt_template(template)
         return self
 
-    @classmethod
-    def init_from_covariance_matrix(  # ty: ignore[incompatible-method-override]  # the instance model takes and gives instances where the vector model uses arrays
-        cls,
-        C: NDArray[Any],
-        mean: Vectorizable,  # type: ignore[override]  # PCAModel takes instances where the vector model takes arrays
-        n_samples: int,
-        centred: bool = True,
-        is_inverse: bool = False,
-        max_n_components: int | None = None,
-    ) -> PCAModel:
-        r"""
-        Build the Principal Component Analysis (PCA) by eigenvalue
-        decomposition of the provided covariance/scatter matrix. For details
-        of the implementation of PCA, see :map:`pcacov`.
-
-        Parameters
-        ----------
-        C : ``(n_features, n_features)`` `ndarray` or `scipy.sparse`
-            The Covariance/Scatter matrix. If it is a precision matrix (inverse
-            covariance), then set `is_inverse=True`.
-        mean : :map:`Vectorizable`
-            The mean instance. It must be a :map:`Vectorizable` and *not* an
-            `ndarray`.
-        n_samples : `int`
-            The number of samples used to generate the covariance matrix.
-        centred : `bool`, optional
-            When ``True`` we assume that the data were centered before
-            computing the covariance matrix.
-        is_inverse : `bool`, optional
-            It ``True``, then it is assumed that `C` is a precision matrix (
-            inverse covariance). Thus, the eigenvalues will be inverted. If
-            ``False``, then it is assumed that `C` is a covariance matrix.
-        max_n_components : `int`, optional
-            The maximum number of components to keep in the model. Any
-            components above and beyond this one are discarded.
-        """
-        # Create new pca instance
-        self_model = PCAVectorModel.__new__(cls)
-        self_model.n_samples = n_samples
-
-        # Compute pca on covariance
-        e_vectors, e_values = pcacov(C, is_inverse=is_inverse)
-
-        # The call to __init__ of MeanLinearModel is done in here
-        self_model._constructor_helper(
-            eigenvalues=e_values,
-            eigenvectors=e_vectors,
-            mean=mean.as_vector(),
-            centred=centred,
-            max_n_components=max_n_components,
-        )
-        VectorizableBackedModel.__init__(self_model, mean)
-        return self_model
-
-    @classmethod
-    def init_from_components(  # ty: ignore[incompatible-method-override]  # the instance model takes and gives instances where the vector model uses arrays
-        cls,
-        components: NDArray[Any],
-        eigenvalues: NDArray[Any],
-        mean: Vectorizable,  # type: ignore[override]  # PCAModel takes instances where the vector model takes arrays
-        n_samples: int,
-        centred: bool,
-        max_n_components: int | None = None,
-    ) -> PCAModel:
-        r"""
-        Build the Principal Component Analysis (PCA) using the provided
-        components (eigenvectors) and eigenvalues.
-
-        Parameters
-        ----------
-        components : ``(n_components, n_features)`` `ndarray`
-            The eigenvectors to be used.
-        eigenvalues : ``(n_components, )`` `ndarray`
-            The corresponding eigenvalues.
-        mean : :map:`Vectorizable`
-            The mean instance. It must be a :map:`Vectorizable` and *not* an
-            `ndarray`.
-        n_samples : `int`
-            The number of samples used to generate the eigenvectors.
-        centred : `bool`, optional
-            When ``True`` we assume that the data were centered before
-            computing the eigenvectors.
-        max_n_components : `int`, optional
-            The maximum number of components to keep in the model. Any
-            components above and beyond this one are discarded.
-        """
-        # Create new pca instance
-        self_model = PCAVectorModel.__new__(cls)
-        self_model.n_samples = n_samples
-
-        # The call to __init__ of MeanLinearModel is done in here
-        self_model._constructor_helper(
-            eigenvalues=eigenvalues,
-            eigenvectors=components,
-            mean=mean.as_vector(),
-            centred=centred,
-            max_n_components=max_n_components,
-        )
-        VectorizableBackedModel.__init__(self_model, mean)
-        return self_model
-
-    def mean(self) -> Vectorizable:  # type: ignore[override]  # the model of the instances, not the vector model  # ty: ignore[incompatible-method-override]
-        r"""
-        Return the mean of the model.
-
-        :type: :map:`Vectorizable`
-        """
-        return self.template_instance.from_vector(self._mean)
-
-    @property
-    def mean_vector(self) -> NDArray[Any]:
-        r"""
-        Return the mean of the model as a 1D vector: a read-only view of the
-        memory of the model, not a copy.
-
-        :type: `ndarray`
-        """
-        return _read_only(self._mean)
-
-    @doc_inherit(name="project_out")
-    def project_out_vector(self, instance_vector: NDArray[Any]) -> NDArray[Any]:
-        return PCAVectorModel.project_out(self, instance_vector)
-
-    @doc_inherit(name="reconstruct")
-    def reconstruct_vector(self, instance_vector: NDArray[Any]) -> NDArray[Any]:
-        return PCAVectorModel.reconstruct(self, instance_vector)
-
-    @doc_inherit(name="project")
-    def project_vector(self, instance_vector: NDArray[Any]) -> NDArray[Any]:
-        return PCAVectorModel.project(self, instance_vector)
-
-    @doc_inherit(name="impute")
-    def impute_vector(
-        self, instance_vector: NDArray[Any], mask: NDArray[Any]
-    ) -> NDArray[Any]:
-        return PCAVectorModel.impute(self, instance_vector, mask)
-
-    @doc_inherit(name="instance")
-    def instance_vector(
-        self, weights: NDArray[Any] | list[Any], normalized_weights: bool = False
-    ) -> NDArray[Any]:
-        return PCAVectorModel.instance(
-            self, weights, normalized_weights=normalized_weights
-        )
-
-    @doc_inherit(name="component")
-    def component_vector(
-        self, index: int, with_mean: bool = True, scale: float = 1.0
-    ) -> NDArray[Any]:
-        return PCAVectorModel.component(self, index, with_mean=with_mean, scale=scale)
-
-    @doc_inherit(name="project_whitened")
-    def project_whitened_vector(self, vector_instance: NDArray[Any]) -> NDArray[Any]:
-        return PCAVectorModel.project_whitened(self, vector_instance)
-
-    def component(  # type: ignore[override]  # the model of the instances, not the vector model  # ty: ignore[incompatible-method-override]
-        self, index: int, with_mean: bool = True, scale: float = 1.0
-    ) -> Vectorizable:
-        r"""
-        Return a particular component of the linear model.
-
-        Parameters
-        ----------
-        index : `int`
-            The component that is to be returned
-        with_mean: `bool`, optional
-            If ``True``, the component will be blended with the mean vector
-            before being returned. If not, the component is returned on it's
-            own.
-        scale : `float`, optional
-            A scale factor that should be applied to the component. Only
-            valid in the case where ``with_mean == True``. See
-            :meth:`component_vector` for how this scale factor is interpreted.
-
-        Returns
-        -------
-        component : `type(self.template_instance)`
-            The requested component instance.
-        """
-        return self.template_instance.from_vector(
-            self.component_vector(index, with_mean=with_mean, scale=scale)
-        )
-
-    def instance(  # type: ignore[override]  # the model of the instances, not the vector model  # ty: ignore[incompatible-method-override]
-        self, weights: NDArray[Any] | list[Any], normalized_weights: bool = False
-    ) -> Vectorizable:
-        """
-        Creates a new instance of the model using the first ``len(weights)``
-        components.
-
-        Parameters
-        ----------
-        weights : ``(n_weights,)`` `ndarray` or `list`
-            ``weights[i]`` is the linear contribution of the i'th component
-            to the instance vector.
-        normalized_weights : `bool`, optional
-            If ``True``, the weights are assumed to be normalized w.r.t the
-            eigenvalues. This can be easier to create unique instances by
-            making the weights more interpretable.
-        Raises
-        ------
-        ValueError
-            If n_weights > n_components
-
-        Returns
-        -------
-        instance : `type(self.template_instance)`
-            An instance of the model.
-        """
-        v = self.instance_vector(weights, normalized_weights=normalized_weights)
-        return self.template_instance.from_vector(v)
-
-    def project_whitened(self, instance: Vectorizable) -> NDArray[Any]:  # type: ignore[override]  # PCAModel takes instances where the vector model takes arrays  # ty: ignore[incompatible-method-override]
-        """
-        Projects the `instance` onto the whitened components, retrieving the
-        whitened linear weightings.
-
-        Parameters
-        ----------
-        instance : :map:`Vectorizable`
-            A novel instance.
-
-        Returns
-        -------
-        projected : (n_components,)
-            A vector of whitened linear weightings
-        """
-        return self.project_whitened_vector(instance.as_vector())
-
-    def increment_inplace(  # type: ignore[override]  # the model of the instances, not the vector model  # ty: ignore[incompatible-method-override]
+    def _data_to_matrix(
         self,
-        samples: Sequence[Vectorizable],
-        n_samples: int | None = None,
-        forgetting_factor: float = 1.0,
+        data: NDArray[Any] | Sequence[VectorizableT] | LazyList,
+        n_samples: int | None,
         verbose: bool = False,
-    ) -> None:
-        r"""
-        Update the eigenvectors, eigenvalues and mean vector of this model
-        by performing incremental PCA on the given samples.
-
-        Parameters
-        ----------
-        samples : `list` of :map:`Vectorizable`
-            List of new samples to update the model from.
-        n_samples : `int`, optional
-            If provided then ``samples``  must be an iterator that yields
-            ``n_samples``. If not provided then samples has to be a
-            list (so we know how large the data matrix needs to be).
-        forgetting_factor : ``[0.0, 1.0]`` `float`, optional
-            Forgetting factor that weights the relative contribution of new
-            samples vs old samples. If 1.0, all samples are weighted equally
-            and, hence, the results is the exact same as performing batch
-            PCA on the concatenated list of old and new simples. If <1.0,
-            more emphasis is put on the new samples. See [1] for details.
-
-        References
-        ----------
-        .. [1] David Ross, Jongwoo Lim, Ruei-Sung Lin, Ming-Hsuan Yang.
-           "Incremental Learning for Robust Visual Tracking". IJCV, 2007.
-        """
-        # build a data matrix from the new samples
-        data = as_matrix(samples, length=n_samples, verbose=verbose)
-        n_new_samples = data.shape[0]
-        PCAVectorModel.increment_inplace(
-            self,
-            data,
-            n_samples=n_new_samples,
-            forgetting_factor=forgetting_factor,
-            verbose=verbose,
-        )
+    ) -> tuple[NDArray[Any], int]:
+        # the samples of a model of instances are instances (a data matrix is still a data matrix)
+        if isinstance(data, np.ndarray):
+            return super()._data_to_matrix(data, n_samples, verbose)
+        matrix = as_matrix(data, length=n_samples, verbose=verbose)
+        return matrix, matrix.shape[0]
 
     def __str__(self) -> str:
         return describe(

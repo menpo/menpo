@@ -30,6 +30,28 @@ else leaves it alone.
   ``increment_inplace`` give the model new arrays. ``orthonormalize_against_inplace``
   used to write into the components of the other model too.
 
+The linear and PCA models are generic in their instances (`#925`_), so a type
+checker knows what a model gives: ``PCAModel(shapes)`` is a
+``PCAModel[PointCloud]``, whose ``mean()``, ``instance()``, ``component()``,
+``reconstruct()`` and ``project_out()`` are ``PointCloud`` and whose
+``project()`` takes one. A vector model's instances are ``ndarray``. Nothing
+changes when the code runs, but:
+
+- A ``PCAModel`` is a ``PCAVectorModel`` of its instances, not of vectors: a
+  ``PCAModel`` passed where a bare ``PCAVectorModel`` (of vectors) is annotated
+  is a type error. A bare ``PCAModel`` is a model of anything.
+- ``VectorizableBackedModel`` is the mixin that makes a linear model a model of
+  instances, and goes first in the bases
+  (``class M(VectorizableBackedModel[T], MeanLinearVectorModel[T])``). Its own
+  ``instance``, ``component``, ``project``... are gone (they are the linear
+  model's), and a subclass needs none of the ``*_vector`` overrides it used to
+  write: one that has them, like menpofit 0.8's similarity model, needs its next
+  release.
+- The parameters of ``project``, ``reconstruct``, ``impute`` and ``project_out``
+  of the linear models are named ``instance`` (they were ``vector``), as they
+  were in ``PCAModel``, and ``PCAVectorModel.increment_inplace`` takes
+  ``samples`` (it was ``data``).
+
 Other breaking changes:
 
 - ``BooleanImage`` and ``MaskedImage`` take the arguments of ``Image`` where they overrode a method with fewer (`#915`_):
@@ -80,9 +102,17 @@ New:
   loop of a graph. ``Spline`` is the interface for other kinds of spline.
 - ``PointCloud.as_pointcloud()`` converts any shape to a plain ``PointCloud``,
   keeping the landmarks and the path (`#894`_).
+- The vector models have the ``*_vector`` methods of ``PCAModel``
+  (``instance_vector``, ``component_vector``, ``project_vector``,
+  ``reconstruct_vector``, ``impute_vector``, ``project_out_vector``,
+  ``project_whitened_vector``) and ``mean_vector``, and
+  ``PCAModel.increment_inplace`` takes a data matrix too (`#925`_).
 
 Fixes:
 
+- The mean of a ``PCAModel`` of shapes shared the memory of the model, so
+  changing it changed the model, and a component without the mean could not be
+  changed: what a model gives out is the caller's (`#925`_).
 - ``PiecewiseAffine`` finds the triangle of each point with a KD-tree instead
   of testing every point against every triangle (`#893`_): the same results,
   and 4,000 triangles over 99,000 points take 0.26 s and 154 MB instead of 90 s
@@ -242,6 +272,7 @@ Github Pull Requests
 - `#916`_ Type the options of the viewers (@patricksnape)
 - `#917`_ Type the views, the predefined graphs and ``FigureId``; ``star_graph`` and the like no longer pass ``n_vertices`` as ``copy``, and the 3D ``Rotation.from_vector`` of a zero quaternion is the identity (@patricksnape)
 - `#918`_ Type the rest of Menpo: importers, exporters, viewers, rasterizers, splines, GMRF, builtin assets and decorators; ``CachedPWA`` no longer returns an unset cache, the ffmpeg code checks its pipes, ``Shape._transform_self_inplace`` and ``Renderer.render`` raise ``NotImplementedError``, and ``PCAModel.instance_vector`` takes a list (@patricksnape)
+- `#925`_ The linear and PCA models are generic in their instances (@patricksnape)
 
 .. _#886: https://github.com/menpo/menpo/pull/886
 .. _#887: https://github.com/menpo/menpo/pull/887
@@ -273,6 +304,7 @@ Github Pull Requests
 .. _#917: https://github.com/menpo/menpo/pull/917
 .. _#918: https://github.com/menpo/menpo/pull/918
 .. _#919: https://github.com/menpo/menpo/pull/919
+.. _#925: https://github.com/menpo/menpo/pull/925
 .. _#920: https://github.com/menpo/menpo/pull/920
 .. _#921: https://github.com/menpo/menpo/pull/921
 .. _#922: https://github.com/menpo/menpo/pull/922

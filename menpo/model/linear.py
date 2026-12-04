@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Generic, cast
 
 import numpy as np
 
@@ -8,8 +8,16 @@ from menpo.base import Copyable, describe
 
 if TYPE_CHECKING:
     from numpy.typing import NDArray
+    from typing_extensions import TypeVar
 
-    from menpo.model.pca import PCAModel, PCAVectorModel
+    #: What the instances of a linear model are: ``ndarray`` for the vector models (the default, so a bare
+    #: ``LinearVectorModel`` is a model of vectors), the class of its template for a model of :map:`Vectorizable`
+    #: objects (a ``PCAModel[PointCloud]`` is a ``PCAVectorModel[PointCloud]``).
+    InstanceT = TypeVar("InstanceT", default=NDArray[Any])
+else:
+    from typing import TypeVar
+
+    InstanceT = TypeVar("InstanceT")
 
 # The arrays of a model are never written to: the methods that change a model
 # (the ones whose names end in _inplace) give it new arrays. So a model made by
@@ -32,16 +40,40 @@ def _as_components(array: NDArray[Any], like: NDArray[Any]) -> NDArray[Any]:
     return np.ascontiguousarray(array, dtype=like.dtype)
 
 
-class LinearVectorModel(Copyable):
+class LinearVectorModel(Copyable, Generic[InstanceT]):
     r"""
     A Linear Model contains a matrix of vector components, each component
     vector being made up of `features`.
+
+    The methods that take or give an instance of the model (:meth:`instance`,
+    :meth:`component`, :meth:`project`, :meth:`reconstruct`, :meth:`impute`,
+    :meth:`project_out`) work on vectors here; each has a ``*_vector``
+    twin that always does. A model of :map:`Vectorizable` objects (see
+    :map:`VectorizableBackedModel`) gives and takes those objects instead, which
+    the type parameter says: a ``PCAModel[PointCloud]`` is a
+    ``LinearVectorModel[PointCloud]``.
 
     Parameters
     ----------
     components : ``(n_components, n_features)`` `ndarray`
         The components array.
     """
+
+    def _as_instance(
+        self, vector: NDArray[Any], like: InstanceT | None = None
+    ) -> InstanceT:
+        # An instance of the model from one of its vectors (`like`, if given, is the instance it was made from).
+        # The instances of a vector model are its vectors; the models of Vectorizable objects build objects.
+        return cast("InstanceT", vector)
+
+    def _as_vector(self, instance: InstanceT) -> NDArray[Any]:
+        # The vector of an instance of the model: the inverse of _as_instance.
+        return np.asarray(instance)
+
+    def _adopt_template(self, instance: InstanceT) -> None:
+        # Told the instance a constructor was given (a mean), for a model of instances to build its own from: a
+        # vector model has nothing to keep.
+        pass
 
     def __str__(self) -> str:
         return describe(
@@ -81,9 +113,25 @@ class LinearVectorModel(Copyable):
         """
         return _read_only(self._components)
 
-    def component(self, index: int) -> NDArray[Any]:
+    def component(self, index: int) -> InstanceT:
         r"""
         A particular component of the model.
+
+        Parameters
+        ----------
+        index : `int`
+            The component that is to be returned.
+
+        Returns
+        -------
+        component : ``(n_features,)`` `ndarray` or instance
+            The component (an instance, for a model of instances).
+        """
+        return self._as_instance(self.component_vector(index))
+
+    def component_vector(self, index: int) -> NDArray[Any]:
+        r"""
+        A particular component of the model, in vectorized form.
 
         Parameters
         ----------
@@ -97,9 +145,9 @@ class LinearVectorModel(Copyable):
         """
         return self.components[index]
 
-    def instance(self, weights: NDArray[Any] | list[Any]) -> NDArray[Any]:
+    def instance(self, weights: NDArray[Any] | list[Any]) -> InstanceT:
         r"""
-        Creates a new vector instance of the model by weighting together the
+        Creates a new instance of the model by weighting together the
         components.
 
         Parameters
@@ -110,6 +158,24 @@ class LinearVectorModel(Copyable):
 
             ``weights[j]`` is the linear contribution of the j'th principal
             component to the instance vector.
+
+        Returns
+        -------
+        instance : ``(n_features,)`` `ndarray` or instance
+            The instance for the weighting provided.
+        """
+        return self._as_instance(self.instance_vector(weights))
+
+    def instance_vector(self, weights: NDArray[Any] | list[Any]) -> NDArray[Any]:
+        r"""
+        Creates a new vector instance of the model by weighting together the
+        components. See :meth:`instance`.
+
+        Parameters
+        ----------
+        weights : ``(n_weights,)`` `ndarray` or `list`
+            The weightings for the first `n_weights` components that should be
+            used.
 
         Returns
         -------
@@ -158,10 +224,27 @@ class LinearVectorModel(Copyable):
     ) -> NDArray[Any]:
         return np.dot(full_weights, self.components)
 
-    def project(self, vector: NDArray[Any]) -> NDArray[Any]:
+    def project(self, instance: InstanceT) -> NDArray[Any]:
+        """
+        Projects the `instance` onto the model, retrieving the optimal
+        linear reconstruction weights.
+
+        Parameters
+        ----------
+        instance : ``(n_features,)`` `ndarray` or instance
+            A novel instance.
+
+        Returns
+        -------
+        weights : ``(n_components,)`` `ndarray`
+            A vector of optimal linear weights.
+        """
+        return self.project_vector(self._as_vector(instance))
+
+    def project_vector(self, vector: NDArray[Any]) -> NDArray[Any]:
         """
         Projects the `vector` onto the model, retrieving the optimal
-        linear reconstruction weights.
+        linear reconstruction weights. See :meth:`project`.
 
         Parameters
         ----------
@@ -192,10 +275,29 @@ class LinearVectorModel(Copyable):
         """
         return np.dot(vectors, self.components.T)
 
-    def reconstruct(self, vector: NDArray[Any]) -> NDArray[Any]:
+    def reconstruct(self, instance: InstanceT) -> InstanceT:
+        """
+        Project an `instance` onto the linear space and rebuild from the weights
+        found.
+
+        Parameters
+        ----------
+        instance : ``(n_features, )`` `ndarray` or instance
+            A novel instance to project.
+
+        Returns
+        -------
+        reconstructed : ``(n_features,)`` `ndarray` or instance
+            The reconstruction (an instance like `instance`, for a model of
+            instances).
+        """
+        vector = self.reconstruct_vector(self._as_vector(instance))
+        return self._as_instance(vector, like=instance)
+
+    def reconstruct_vector(self, vector: NDArray[Any]) -> NDArray[Any]:
         """
         Project a `vector` onto the linear space and rebuild from the weights
-        found.
+        found. See :meth:`reconstruct`.
 
         Parameters
         ----------
@@ -248,16 +350,43 @@ class LinearVectorModel(Copyable):
             )
         return vectors, mask
 
-    def impute(self, vector: NDArray[Any], mask: NDArray[Any]) -> NDArray[Any]:
+    def impute(self, instance: InstanceT, mask: NDArray[Any]) -> InstanceT:
         """
-        Imputes the features of `vector` that are missing: the weights are
-        found from the features that are available, and the whole vector is
+        Imputes the features of `instance` that are missing: the weights are
+        found from the features that are available, and the whole instance is
         rebuilt from them.
 
         The missing features are taken to be zero (the mean, for a model with
         a mean), so this is the same as filling them in with that value and
         calling :meth:`reconstruct`. It is a simple method: the weights are
         biased towards zero by the missing features.
+
+        Parameters
+        ----------
+        instance : ``(n_available_features,)`` `ndarray` or instance
+            The available features of an instance (the vector of an instance
+            that has only those), in the order of the ``True`` entries of
+            `mask`.
+        mask : ``(n_features,)`` `bool ndarray`
+            ``True`` where a feature is available in `instance`.
+
+        Returns
+        -------
+        imputed : ``(n_features,)`` `ndarray` or instance
+            The imputed instance, with all the features of the model.
+
+        Raises
+        ------
+        ValueError
+            If `mask` is not a boolean array of length ``n_features``, or
+            `instance` does not have as many features as `mask` has ``True``
+            entries.
+        """
+        return self._as_instance(self.impute_vector(self._as_vector(instance), mask))
+
+    def impute_vector(self, vector: NDArray[Any], mask: NDArray[Any]) -> NDArray[Any]:
+        """
+        Imputes the features of `vector` that are missing. See :meth:`impute`.
 
         Parameters
         ----------
@@ -271,13 +400,6 @@ class LinearVectorModel(Copyable):
         -------
         imputed : ``(n_features,)`` `ndarray`
             The imputed vector.
-
-        Raises
-        ------
-        ValueError
-            If `mask` is not a boolean array of length ``n_features``, or
-            `vector` does not have as many features as `mask` has ``True``
-            entries.
         """
         return self.impute_vectors(np.asarray(vector)[None, :], mask).flatten()
 
@@ -310,10 +432,28 @@ class LinearVectorModel(Copyable):
         weights = np.dot(vectors, self.components[:, mask].T)
         return self.instance_vectors(weights)
 
-    def project_out(self, vector: NDArray[Any]) -> NDArray[Any]:
+    def project_out(self, instance: InstanceT) -> InstanceT:
+        """
+        Returns a version of `instance` where all the basis of the model have
+        been projected out.
+
+        Parameters
+        ----------
+        instance : ``(n_features,)`` `ndarray` or instance
+            A novel instance.
+
+        Returns
+        -------
+        projected_out : ``(n_features,)`` `ndarray` or instance
+            A copy of `instance` with all basis of the model projected out.
+        """
+        vector = self.project_out_vector(self._as_vector(instance))
+        return self._as_instance(vector, like=instance)
+
+    def project_out_vector(self, vector: NDArray[Any]) -> NDArray[Any]:
         """
         Returns a version of `vector` where all the basis of the model have
-        been projected out.
+        been projected out. See :meth:`project_out`.
 
         Parameters
         ----------
@@ -322,7 +462,7 @@ class LinearVectorModel(Copyable):
 
         Returns
         -------
-        projected_out : ``(n_features,)`` `ndarray`
+        projected_out : ``(1, n_features)`` `ndarray`
             A copy of `vector` with all basis of the model projected out.
         """
         return self.project_out_vectors(vector[None, :])
@@ -359,7 +499,9 @@ class LinearVectorModel(Copyable):
 
     # TODO: Investigate the meaning and consequences of trying to
     # orthonormalize two identical vectors
-    def orthonormalize_against_inplace(self, linear_model: LinearVectorModel) -> None:
+    def orthonormalize_against_inplace(
+        self, linear_model: LinearVectorModel[Any]
+    ) -> None:
         r"""
         Enforces that the union of this model's components and another are
         both mutually orthonormal.
@@ -401,7 +543,7 @@ class LinearVectorModel(Copyable):
         )
 
 
-class MeanLinearVectorModel(LinearVectorModel):
+class MeanLinearVectorModel(LinearVectorModel[InstanceT]):
     r"""
     A Linear Model containing a matrix of vector components, each component
     vector being made up of `features`. The model additionally has a mean
@@ -422,16 +564,53 @@ class MeanLinearVectorModel(LinearVectorModel):
         super(MeanLinearVectorModel, self).__init__(components)
         self._mean = mean
 
-    def mean(self) -> NDArray[Any]:
+    def mean(self) -> InstanceT:
         r"""
-        Return the mean of the model: a read-only view of the memory of the
-        model, not a copy.
+        Return the mean of the model. For a vector model it is a read-only
+        view of the memory of the model, not a copy; an instance of a model of
+        instances has memory of its own.
+
+        :type: `ndarray` or instance
+        """
+        return self._as_instance(self.mean_vector)
+
+    @property
+    def mean_vector(self) -> NDArray[Any]:
+        r"""
+        Return the mean of the model as a 1D vector: a read-only view of the
+        memory of the model, not a copy.
 
         :type: `ndarray`
         """
         return _read_only(self._mean)
 
     def component(
+        self, index: int, with_mean: bool = True, scale: float = 1.0
+    ) -> InstanceT:
+        r"""
+        A particular component of the model.
+
+        Parameters
+        ----------
+        index : `int`
+            The component that is to be returned
+        with_mean : `bool`, optional
+            If ``True``, the component will be blended with the mean before
+            being returned. If not, the component is returned on it's own.
+        scale : `float`, optional
+            A scale factor that should be directly applied to the component.
+            Only valid in the case where ``with_mean == True``.
+
+        Returns
+        -------
+        component : ``(n_features,)`` `ndarray` or instance
+            The component.
+        """
+        return self._as_instance(
+            self.component_vector(index, with_mean=with_mean, scale=scale)
+        )
+
+    def component_vector(
         self, index: int, with_mean: bool = True, scale: float = 1.0
     ) -> NDArray[Any]:
         r"""
@@ -526,15 +705,13 @@ class MeanLinearVectorModel(LinearVectorModel):
         weights = self.project_vectors(vectors)
         # We don't add the mean back, in fact the residual is defined as
         # the mean subtracted.
-        return (
-            vectors - self._mean[None, ...]
-        ) - LinearVectorModel._instance_vectors_for_full_weights(self, weights)
+        return (vectors - self._mean[None, ...]) - np.dot(weights, self.components)
 
     def _instance_vectors_for_full_weights(
         self, full_weights: NDArray[Any]
     ) -> NDArray[Any]:
-        x = LinearVectorModel._instance_vectors_for_full_weights(self, full_weights)
-        return x + self._mean
+        # the instances of the components (LinearVectorModel's), plus the mean
+        return np.dot(full_weights, self.components) + self._mean
 
 
 # TODO: Deprecate in 0.7.0

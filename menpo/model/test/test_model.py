@@ -415,3 +415,24 @@ def test_pca_model_impute_a_partial_instance():
     assert isinstance(imputed, PointCloud) and imputed.n_points == 4
     filled = np.concatenate([partial.as_vector(), model.mean().as_vector()[~mask]])
     assert_allclose(imputed.as_vector(), model.reconstruct_vector(filled))
+
+
+def test_the_instances_of_a_model_of_instances_are_the_callers():
+    # the mean and a component without the mean are made from the memory of the model: what is given out has its
+    # own (the mean shared it, and changing it changed the model; the component could not be changed)
+    rng = np.random.RandomState(2)
+    model = PCAModel([PointCloud(rng.rand(4, 2)) for _ in range(5)])
+    mean_before = np.array(model.mean_vector)
+    component_before = np.array(model.components[0])
+    mean = model.mean()
+    mean.points[0, 0] += 1
+    component = model.component(0, with_mean=False)
+    component.points[0, 0] += 1
+    assert_allclose(model.mean_vector, mean_before)
+    assert_allclose(model.components[0], component_before)
+
+
+def test_a_vector_model_gives_its_memory_read_only():
+    model = PCAVectorModel(np.random.RandomState(3).rand(5, 3))
+    assert not model.mean().flags.writeable
+    assert not model.component(0, with_mean=False).flags.writeable
