@@ -33,7 +33,7 @@ class MockedAlignment(Alignment):
     def _sync_state_from_target(self):
         pass
 
-    def apply(self, x):
+    def apply(self, x, *args, **kwargs):  # the identity, on the mocked point clouds
         return x
 
 

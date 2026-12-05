@@ -1,30 +1,27 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
 from menpo.base import Targetable
+from menpo.transform.base import Transform
 from menpo.visualize.base import Viewable
 
 if TYPE_CHECKING:
     from menpo.shape.pointcloud import PointCloud
-    from menpo.transform.base import Transform
     from menpo.visualize.base import Renderer
     from menpo.visualize.types import FigureId
 
 
-class Alignment(Targetable, Viewable):
+class Alignment(Targetable, Transform, Viewable):
     r"""
-    Mix-in for :map:`Transform` that have been constructed from an optimisation
+    A :map:`Transform` that has been constructed from an optimisation
     aligning a source :map:`PointCloud` to a target :map:`PointCloud`.
 
     This is naturally an extension of the :map:`Targetable` interface - we just
     augment :map:`Targetable` with the concept of a source, and related methods
     to construct alignments between a source and a target.
-
-    Note that to inherit from :map:`Alignment`, you have to be a
-    :map:`Transform` subclass first.
 
     Parameters
     ----------
@@ -81,8 +78,7 @@ class Alignment(Targetable, Viewable):
 
         :type: :map:`PointCloud`
         """
-        # Note that here we have the dependency that we are a Transform
-        return cast("Transform", self).apply(self.source)
+        return self.apply(self.source)
 
     def alignment_error(self) -> float:
         r"""
