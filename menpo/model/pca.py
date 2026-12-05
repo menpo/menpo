@@ -834,14 +834,18 @@ class PCAVectorModel(MeanLinearVectorModel[InstanceT]):
         Enforces that the union of this model's components and another are
         both mutually orthonormal.
 
+        The span of the other model is projected out of this model: its new
+        components and eigenvalues are the principal axes and variances of
+        the covariance it describes, :math:`\mathbf{U}^T \Lambda \mathbf{U}`,
+        with the other model's span projected out. (For a model with all its
+        components, this is the PCA of the samples with that span projected
+        out.)
+
         Note that the model passed in is guaranteed to not have it's number
         of available components changed. This model, however, may loose some
-        dimensionality due to reaching a degenerate state.
-
-        The removed components will always be trimmed from the end of
-        components (i.e. the components which capture the least variance).
-        If trimming is performed, `n_components` and `n_available_components`
-        would be altered - see :meth:`trim_components_inplace` for details.
+        dimensionality due to reaching a degenerate state: the components
+        with no variance left (less than ``1e-10`` times the largest, as in
+        :func:`menpo.math.pca`) are removed.
 
         Both models get new components; the arrays they had are not written
         to.
@@ -851,6 +855,7 @@ class PCAVectorModel(MeanLinearVectorModel[InstanceT]):
         linear_model : :map:`LinearModel`
             A second linear model to orthonormalize this against.
         """
+        n_other = linear_model.n_components
         # take the QR decomposition of the model components
         Q = (
             np.linalg.qr(np.hstack((linear_model._components.T, self._components.T)))[0]
@@ -858,21 +863,21 @@ class PCAVectorModel(MeanLinearVectorModel[InstanceT]):
         # the model passed to us went first, so all it's components will
         # survive. Pull them off, and update the other model.
         linear_model._components = _as_components(
-            Q[: linear_model.n_components, :], like=linear_model._components
+            Q[:n_other, :], like=linear_model._components
         )
-        # it's possible that all of our components didn't survive due to
-        # degeneracy. We need to trim our components down before replacing
-        # them to ensure the number of components is consistent (otherwise
-        # the components setter will complain at us)
-        n_available_components = Q.shape[0] - linear_model.n_components
-        if n_available_components < self.n_components:
-            # oh dear, we've lost some components from the end of our model.
-            self.trim_components_inplace(n_available_components)
-
-        # now we can set our own components with the updated orthogonal ones
-        self._components = _as_components(
-            Q[linear_model.n_components :, :], like=self._components
-        )
+        # an orthonormal basis, orthogonal to the other model, of a space that
+        # holds our span with the other model's span projected out
+        Q_self = Q[n_other:, :]
+        # the covariance this model describes, U^T diag(l) U, in that basis,
+        # and its principal axes
+        A = Q_self @ self._components.T
+        eigenvalues, V = np.linalg.eigh((A * self._eigenvalues) @ A.T)
+        order = np.argsort(eigenvalues)[::-1]
+        eigenvalues, V = eigenvalues[order], V[:, order]
+        # components with no variance left are degenerate: drop them
+        keep = eigenvalues > eigenvalues.max(initial=0.0) * 1e-10
+        self._components = _as_components(V[:, keep].T @ Q_self, like=self._components)
+        self._eigenvalues = eigenvalues[keep].astype(self._eigenvalues.dtype)
 
     def increment_inplace(
         self,
