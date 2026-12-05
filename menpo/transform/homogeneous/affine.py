@@ -349,8 +349,9 @@ class AlignmentAffine(HomogFamilyAlignment, Affine):
 
         .. note::
 
-            Updating the ``h_matrix`` on an :map:`AlignmentAffine`
-            triggers a sync of the target.
+            Updating the ``h_matrix`` of an :map:`AlignmentAffine` (by
+            composing it, or from a vector) after it is made moves the target
+            to the aligned source.
 
         Note that it won't always be possible to manually specify the
         ``h_matrix`` through this method, specifically if changing the
@@ -372,9 +373,10 @@ class AlignmentAffine(HomogFamilyAlignment, Affine):
         NotImplementedError
             If :attr:`h_matrix_is_mutable` returns ``False``.
         """
+        made = self._h_matrix is not None
         Affine._set_h_matrix(self, value, copy=copy, skip_checks=skip_checks)
-        # now update the state
-        self._sync_target_from_state()
+        if made:
+            self._sync_target_from_state()
 
     def _sync_state_from_target(self) -> None:
         optimal_h = self._build_alignment_h_matrix(self.source, self.target)

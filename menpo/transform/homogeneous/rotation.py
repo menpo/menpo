@@ -580,10 +580,38 @@ class AlignmentRotation(HomogFamilyAlignment, Rotation):
         self, source: PointCloud, target: PointCloud, allow_mirror: bool = False
     ) -> None:
         HomogFamilyAlignment.__init__(self, source, target)
-        Rotation.__init__(
-            self, optimal_rotation_matrix(source, target, allow_mirror=allow_mirror)
-        )
         self.allow_mirror = allow_mirror
+        h_matrix = np.eye(source.n_dims + 1)
+        h_matrix[:-1, :-1] = optimal_rotation_matrix(
+            source, target, allow_mirror=allow_mirror
+        )
+        Similarity.__init__(self, h_matrix, copy=False, skip_checks=True)
+
+    def _set_h_matrix(
+        self, value: NDArray[Any], copy: bool = True, skip_checks: bool = False
+    ) -> None:
+        r"""
+        Updates ``h_matrix``, optionally performing sanity checks.
+
+        .. note::
+
+            Updating the ``h_matrix`` of an :map:`AlignmentRotation` (by
+            composing it) after it is made moves the target to the aligned
+            source.
+
+        Parameters
+        ----------
+        value : `ndarray`
+            The new homogeneous matrix to set
+        copy : `bool`, optional
+            If ``False`` do not copy the h_matrix. Useful for performance.
+        skip_checks : `bool`, optional
+            If ``True`` skip checking. Useful for performance.
+        """
+        made = self._h_matrix is not None
+        Rotation._set_h_matrix(self, value, copy=copy, skip_checks=skip_checks)
+        if made:
+            self._sync_target_from_state()
 
     def set_rotation_matrix(
         self, value: NDArray[Any], skip_checks: bool = False
