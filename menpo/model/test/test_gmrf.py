@@ -326,3 +326,23 @@ def test_an_incremental_tree_gmrf_is_the_batch_one(sparse, dtype):
     assert Q.dtype == dtype
     assert_allclose(_dense(incremental.precision), Q, atol=rtol * scale)
     assert_allclose(_dense(other.precision), Q, atol=rtol * scale)
+
+
+@pytest.mark.parametrize("mode", ["concatenation", "subtraction"])
+def test_an_incremental_gmrf_of_data_far_from_the_origin_is_the_batch_one(mode):
+    # the covariance update must not subtract large raw moments
+    k, n_vertices = 2, 4
+    edges = np.array([[0, 1], [1, 2], [2, 3]])
+    graph = UndirectedGraph.init_from_edges(edges, n_vertices)
+    X = _tree_samples(k=k, n_vertices=n_vertices) * 1e-3 + 1e6
+    batch = GMRFVectorModel(X, graph, mode=mode, sparse=False)
+    incremental = GMRFVectorModel(
+        X[:120], graph, mode=mode, sparse=False, incremental=True
+    )
+    incremental.increment_inplace(X[120:])
+    assert_allclose(
+        _dense(incremental.precision),
+        _dense(batch.precision),
+        rtol=1e-6,
+        atol=1e-6 * np.abs(batch.precision).max(),
+    )
