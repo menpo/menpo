@@ -341,7 +341,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         return ComposableTransform.compose_after(self, transform)
 
     # noinspection PyProtectedMember
-    def _compose_before(self, transform: ComposableTransform) -> Homogeneous:
+    def _compose_before(self, transform: Transform) -> Homogeneous:
         r"""
         Chains an Homogeneous family transform with another transform of the
         same family, producing a new transform that is the composition of
@@ -396,7 +396,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         return new_self
 
     # noinspection PyProtectedMember
-    def _compose_after(self, transform: ComposableTransform) -> Homogeneous:
+    def _compose_after(self, transform: Transform) -> Homogeneous:
         r"""
         Chains an Homogeneous family transform with another transform of the
         same family, producing a new transform that is the composition of
@@ -451,7 +451,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
             new_self._compose_after_inplace(transform)
         return new_self
 
-    def _compose_before_inplace(self, transform: ComposableTransform) -> None:
+    def _compose_before_inplace(self, transform: Transform) -> None:
         # Compose machinery will guarantee this is only invoked in the right
         # circumstances (e.g. the types will match) so we don't need to block
         # the setting of the matrix
@@ -461,7 +461,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
             skip_checks=True,
         )
 
-    def _compose_after_inplace(self, transform: ComposableTransform) -> None:
+    def _compose_after_inplace(self, transform: Transform) -> None:
         # Compose machinery will guarantee this is only invoked in the right
         # circumstances (e.g. the types will match) so we don't need to block
         # the setting of the matrix
@@ -498,7 +498,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         return np.linalg.inv(self.h_matrix)
 
 
-def _as_homogeneous(transform: ComposableTransform) -> Homogeneous:
+def _as_homogeneous(transform: Transform) -> Homogeneous:
     # a Homogeneous composes (in place too) only with what its composes_with and composes_inplace_with allow, all of
     # them Homogeneous, so its composition hooks are only given those
     if not isinstance(transform, Homogeneous):
