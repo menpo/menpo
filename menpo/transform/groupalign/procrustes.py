@@ -25,8 +25,10 @@ class GeneralizedProcrustesAnalysis(MultipleAlignment):
     sources : `list` of :map:`PointCloud`
         List of pointclouds to be aligned.
     target : :map:`PointCloud`, optional
-        The target :map:`PointCloud` to align each source to.
-        If ``None``, then the mean of the sources is used.
+        The target :map:`PointCloud` to align the sources to first. If
+        ``None``, the first source, scaled about its centre to the mean size
+        (:meth:`PointCloud.norm`) of the sources. Each iteration then aligns
+        the sources to their mean, scaled to the size of this first target.
     allow_mirror : `bool`, optional
         If ``True``, the Kabsch algorithm check is not performed, and mirroring
         of the Rotation matrix is permitted.
@@ -45,6 +47,15 @@ class GeneralizedProcrustesAnalysis(MultipleAlignment):
     ) -> None:
         super(GeneralizedProcrustesAnalysis, self).__init__(sources, target=target)
         initial_target = self.target
+        if target is None:
+            # the first source at the mean size of the sources (the mean of the unaligned sources can be anything,
+            # down to a single point when a source is a half turn of another)
+            from ..compositions import scale_about_centre
+
+            size = sum(source.norm() for source in self.sources) / self.n_sources
+            self.target = scale_about_centre(
+                self.target, size / self.target.norm()
+            ).apply(self.target)
         self.transforms = [
             AlignmentSimilarity(source, self.target, allow_mirror=allow_mirror)
             for source in self.sources

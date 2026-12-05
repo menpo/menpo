@@ -255,6 +255,12 @@ Fixes:
   was the unsigned angle, so a rotation by -30 degrees gave 30. The
   ``pseudoinverse()`` of a ``Rotation`` is its transpose (it inverted the
   matrix).
+- ``GeneralizedProcrustesAnalysis`` without a target starts from the first
+  shape, scaled to the mean size of the shapes, and its mean keeps that size.
+  It started from the mean of the unaligned shapes, which can be anything: for
+  a shape and its half turn it is a single point, and the alignment gave NaN
+  and did not converge. The mean of 300 Helen training shapes is the same
+  shape (to 2e-4 of its size) and 2.3% larger.
 - The documentation says that interpolation orders above 1 can leave pixel
   values slightly outside the range of the image, and what ``clip_pixels`` does
   about it (`#898`_).
