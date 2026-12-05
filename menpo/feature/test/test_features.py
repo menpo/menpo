@@ -265,3 +265,15 @@ def test_normalize_0_variance_warning():
         )
     assert_allclose(new_image.pixels[0], [[-0.75, -0.25], [0.25, 0.75]])
     assert_allclose(new_image.pixels[1], [[-1.5, -0.5], [0.5, 1.5]])
+
+
+def test_igo_channels_are_the_documented_sines_then_cosines():
+    # an intensity that grows along x (the columns): phi = arctan2(dI/dx, dI/dy)
+    # is pi / 2, so sin(phi) = 1 is the x component and cos(phi) = 0 the y one
+    pixels = np.tile(np.arange(5.0), (4, 1))[None]
+    assert_allclose(igo(pixels)[0], 1)
+    assert_allclose(igo(pixels)[1], 0, atol=1e-15)
+    double = igo(pixels, double_angles=True)
+    # sin(phi), sin(2 phi), cos(phi), cos(2 phi)
+    for channel, value in enumerate((1.0, 0.0, 0.0, -1.0)):
+        assert_allclose(double[channel], value, atol=1e-15)

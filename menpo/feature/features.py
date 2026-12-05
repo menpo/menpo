@@ -111,14 +111,19 @@ def igo(
         dimension is interpreted as channels. This means an N-dimensional image
         is represented by an N+1 dimensional array.
     double_angles : `bool`, optional
-        Assume that ``phi`` represents the gradient orientations.
+        Let ``phi`` be the gradient orientation of each channel,
+        ``phi = arctan2(dI/dx, dI/dy)``: the angle of the gradient from the
+        first axis (``y``, the rows) towards the second (``x``, the columns),
+        so that ``sin(phi)`` and ``cos(phi)`` are the ``x`` and ``y``
+        components of the unit gradient.
 
         If this flag is ``False``, the features image is the concatenation of
-        ``cos(phi)`` and ``sin(phi)``, thus 2 channels.
+        ``sin(phi)`` (one channel per image channel) and ``cos(phi)``, thus
+        2 channels per image channel.
 
         If ``True``, the features image is the concatenation of
-        ``cos(phi)``, ``sin(phi)``, ``cos(2 * phi)``, ``sin(2 * phi)``, thus 4
-        channels.
+        ``sin(phi)``, ``sin(2 * phi)``, ``cos(phi)``, ``cos(2 * phi)``, thus 4
+        channels per image channel.
     verbose : `bool`, optional
         Flag to print IGO related information.
 
@@ -163,16 +168,16 @@ def igo(
 
     if double_angles:
         dbl_grad_orient = 2 * grad_orient
-        # y angles
+        # sines
         igo_pixels[:n_img_chnls] = np.sin(grad_orient)
         igo_pixels[n_img_chnls : n_img_chnls * 2] = np.sin(dbl_grad_orient)
 
-        # x angles
+        # cosines
         igo_pixels[n_img_chnls * 2 : n_img_chnls * 3] = np.cos(grad_orient)
         igo_pixels[n_img_chnls * 3 :] = np.cos(dbl_grad_orient)
     else:
-        igo_pixels[:n_img_chnls] = np.sin(grad_orient)  # y
-        igo_pixels[n_img_chnls:] = np.cos(grad_orient)  # x
+        igo_pixels[:n_img_chnls] = np.sin(grad_orient)  # x / |gradient|
+        igo_pixels[n_img_chnls:] = np.cos(grad_orient)  # y / |gradient|
 
     # print information
     if verbose:
