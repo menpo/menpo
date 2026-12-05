@@ -343,21 +343,20 @@ class PCAVectorModel(MeanLinearVectorModel[InstanceT]):
 
     def whitened_components(self) -> NDArray[Any]:
         r"""
-        Returns the active components of the model, whitened.
+        Returns the active components of the model, whitened: each component
+        divided by its standard deviation, :math:`\mathbf{u}_i / \sqrt{\lambda_i}`.
+
+        The weights :meth:`project_whitened_vector` gives with them,
+        :math:`(\mathbf{x} - \boldsymbol{\mu})^T \mathbf{u}_i / \sqrt{\lambda_i}`,
+        have unit variance over the training samples (with the ``n - 1``
+        denominator of the eigenvalues).
 
         Returns
         -------
         whitened_components : ``(n_components, n_features)`` `ndarray`
             The whitened components.
         """
-        return (
-            self.components
-            / (
-                np.sqrt(self.eigenvalues * self.n_samples + self.noise_variance())[
-                    :, None
-                ]
-            )
-        )
+        return self.components / np.sqrt(self.eigenvalues)[:, None]
 
     def original_variance(self) -> float:
         r"""
@@ -805,14 +804,16 @@ class PCAVectorModel(MeanLinearVectorModel[InstanceT]):
         Returns
         -------
         projected : ``(n_components,)`` `ndarray`
-            A vector of whitened linear weightings
+            A vector of whitened linear weightings: the weights of
+            :meth:`project` divided by the standard deviation of each component
+            (see :meth:`whitened_components`).
         """
         return self.project_whitened_vector(self._as_vector(instance))
 
     def project_whitened_vector(self, vector_instance: NDArray[Any]) -> NDArray[Any]:
         """
-        Projects the `vector_instance` onto the whitened components,
-        retrieving the whitened linear weightings.
+        Projects the `vector_instance`, minus the mean, onto the whitened
+        components, retrieving the whitened linear weightings.
 
         Parameters
         ----------
@@ -821,11 +822,12 @@ class PCAVectorModel(MeanLinearVectorModel[InstanceT]):
 
         Returns
         -------
-        projected : ``(n_features,)`` `ndarray`
-            A vector of whitened linear weightings
+        projected : ``(n_components,)`` `ndarray`
+            A vector of whitened linear weightings: the weights of
+            :meth:`project_vector` divided by the standard deviation of each
+            component (see :meth:`whitened_components`).
         """
-        whitened_components = self.whitened_components()
-        return np.dot(vector_instance, whitened_components.T)
+        return self.project_vector(vector_instance) / np.sqrt(self.eigenvalues)
 
     def orthonormalize_against_inplace(
         self, linear_model: LinearVectorModel[Any]
