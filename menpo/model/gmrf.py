@@ -1001,12 +1001,17 @@ def _increment_multivariate_gaussian_cov(
     else:
         raise ValueError("bias must be either 0 or 1")
 
-    # Update covariance matrix
-    # S__{new} = (k S + n m^T m + X^T X - (n + n_{new}) m_{new}^T m_{new})
-    #                                                            / (k + n_{new})
-    m1 = n * m[None, :].T.dot(m[None, :])
-    m2 = (n + new_n) * new_m[None, :].T.dot(new_m[None, :])
-    new_S = (k * S + m1 + X.T.dot(X) - m2) / (k + new_n)
+    # Update the scatter matrix with Chan et al.'s pairwise formula (the old
+    # scatter is k S): add the scatter of the new samples about their own mean
+    # and that of the two means about the new one,
+    #     k S + X_c^T X_c + (n n_{new} / (n + n_{new})) d d^T,  d = m_X - m,
+    # which, unlike the raw moments, does not subtract large numbers
+    m_X = np.mean(X, axis=0)
+    X_c = X - m_X
+    d = (m_X - m)[:, None]
+    new_S = (k * S + X_c.T.dot(X_c) + (n * new_n / (n + new_n)) * d.dot(d.T)) / (
+        k + new_n
+    )
 
     return new_m, new_S
 
