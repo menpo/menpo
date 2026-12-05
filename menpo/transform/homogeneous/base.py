@@ -480,7 +480,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         """
         return True
 
-    def pseudoinverse(self) -> Similarity | Affine | Homogeneous:
+    def pseudoinverse(self) -> Self:
         r"""
         The pseudoinverse of the transform - that is, the transform that
         results from swapping `source` and `target`, or more formally, negating

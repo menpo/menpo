@@ -67,6 +67,13 @@ changes when the code runs, but:
   triangulated). The composition hooks of a ``ComposableTransform``
   (``_compose_before`` and the others) take any ``Transform``, as a
   ``TransformChain`` is given one.
+- An ``Alignment`` is a ``Transform`` (`#931`_): every alignment was one
+  already, mixed in, and its methods use ``apply``. The method resolution order
+  is unchanged for every class in menpo. ``pseudoinverse()`` of a
+  ``Homogeneous`` (an ``Affine``, a ``Similarity``...) is typed as its own class,
+  which it always was when the code ran, and the pseudoinverse of a subclass of
+  ``ThinPlateSplines`` (such as menpofit's differentiable one) is of that
+  subclass: it was a plain ``ThinPlateSplines``.
 - The parameters of ``project``, ``reconstruct``, ``impute`` and ``project_out``
   of the linear models are named ``instance`` (they were ``vector``), as they
   were in ``PCAModel``, and ``PCAVectorModel.increment_inplace`` takes
@@ -348,6 +355,7 @@ Github Pull Requests
 .. _#928: https://github.com/menpo/menpo/pull/928
 .. _#929: https://github.com/menpo/menpo/pull/929
 .. _#930: https://github.com/menpo/menpo/pull/930
+.. _#931: https://github.com/menpo/menpo/pull/931
 .. _#920: https://github.com/menpo/menpo/pull/920
 .. _#921: https://github.com/menpo/menpo/pull/921
 .. _#922: https://github.com/menpo/menpo/pull/922
