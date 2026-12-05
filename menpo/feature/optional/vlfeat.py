@@ -43,7 +43,10 @@ def dsift(
     ----------
     pixels : :map:`Image` or subclass or ``(C, Y, X)`` `ndarray`
         Either the image object itself or an array with the pixels. The first
-        dimension is interpreted as channels.
+        dimension is interpreted as channels. SIFT is computed on intensities:
+        an image with several channels is converted to greyscale first (the
+        luminosity of an RGB image, the average of the channels otherwise, as
+        :meth:`Image.as_greyscale` does).
     window_step_horizontal : `int`, optional
         Defines the horizontal step by which the window is moved, thus it
         controls the features density. The metric unit is pixels.
@@ -94,7 +97,7 @@ def dsift(
     # with descriptor norm, or energy, before contrast normalization.
     # This information can be used to suppress low contrast descriptors.
     centers, output = cyvlfeat_dsift(
-        pixels[0],
+        _intensities(pixels),
         step=[window_step_vertical, window_step_horizontal],
         size=[cell_size_vertical, cell_size_horizontal],
         bounds=None,
@@ -246,3 +249,15 @@ def hellinger_vector_128_dsift(
     h = vector_128_dsift(x, dtype=dtype)
     h /= h.sum(axis=0) + 1e-15
     return np.sqrt(h)
+
+
+def _intensities(pixels: NDArray[Any]) -> NDArray[Any]:
+    # the (Y, X) greyscale intensities that SIFT is computed on: the image's one channel, the luminosity of RGB, or
+    # the average of the channels
+    n_channels = pixels.shape[0]
+    if n_channels == 1:
+        return pixels[0]
+    from menpo.image import Image
+
+    mode = "luminosity" if n_channels == 3 else "average"
+    return Image(pixels, copy=False).as_greyscale(mode=mode).pixels[0]
