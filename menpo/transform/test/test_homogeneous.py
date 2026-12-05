@@ -48,7 +48,8 @@ def test_basic_2d_rotation_axis_angle():
     axis, angle = rotation.axis_and_angle_of_rotation()
     assert axis is not None and angle is not None
     assert_allclose(axis, np.array([0, 0, 1]))
-    assert_allclose((90 * np.pi) / 180, angle)
+    # it takes x to -y: a quarter turn clockwise
+    assert_allclose((-90 * np.pi) / 180, angle)
 
 
 def test_basic_3d_rotation():

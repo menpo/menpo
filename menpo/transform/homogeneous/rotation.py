@@ -349,10 +349,9 @@ class Rotation(DiscreteAffine, Similarity):
             signed in a right handed sense.
         """
         axis = np.array([0, 0, 1])
-        test_vector = np.array([1, 0])
-        transformed_vector = np.dot(self.rotation_matrix, test_vector)
-        angle_of_rotation = np.arccos(np.dot(transformed_vector, test_vector))
-        return axis, angle_of_rotation
+        # where the x axis goes, (cos, sin) of the counter-clockwise angle
+        cos, sin = self.rotation_matrix[:, 0]
+        return axis, float(np.arctan2(sin, cos))
 
     def _axis_and_angle_of_rotation_3d(
         self,
@@ -554,11 +553,11 @@ class Rotation(DiscreteAffine, Similarity):
 
     def pseudoinverse(self) -> Rotation:
         r"""
-        The inverse rotation matrix.
+        The inverse rotation: its matrix is the transpose.
 
         :type: :class:`Rotation`
         """
-        return Rotation(np.linalg.inv(self.rotation_matrix), skip_checks=True)
+        return Rotation(self.rotation_matrix.T.copy(), skip_checks=True)
 
 
 class AlignmentRotation(HomogFamilyAlignment, Rotation):

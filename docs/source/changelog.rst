@@ -250,6 +250,11 @@ Fixes:
   landmarks, 273 of 6,050 points on interior edges and 47 of 200 on the hull
   raised ``TriangleContainmentError``). A point near a triangle but in none
   raised ``IndexError`` instead of ``TriangleContainmentError``.
+- The angle of a 2D ``Rotation`` (``axis_and_angle_of_rotation()``, and its
+  ``str()``) is signed, counter-clockwise, in ``(-pi, pi]``, as documented: it
+  was the unsigned angle, so a rotation by -30 degrees gave 30. The
+  ``pseudoinverse()`` of a ``Rotation`` is its transpose (it inverted the
+  matrix).
 - The documentation says that interpolation orders above 1 can leave pixel
   values slightly outside the range of the image, and what ``clip_pixels`` does
   about it (`#898`_).
