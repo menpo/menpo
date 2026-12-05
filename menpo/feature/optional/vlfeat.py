@@ -43,7 +43,11 @@ def dsift(
     ----------
     pixels : :map:`Image` or subclass or ``(C, Y, X)`` `ndarray`
         Either the image object itself or an array with the pixels. The first
-        dimension is interpreted as channels.
+        dimension is interpreted as channels. Vlfeat's dense SIFT works on a
+        single channel: **only the first channel is used**, so a colour image
+        gives the SIFT of its first (e.g. red) channel. Convert colour images
+        to greyscale first (e.g. :meth:`Image.as_greyscale`) for the SIFT of
+        their intensity.
     window_step_horizontal : `int`, optional
         Defines the horizontal step by which the window is moved, thus it
         controls the features density. The metric unit is pixels.
@@ -177,8 +181,8 @@ def vector_128_dsift(
     ----------
     x : :map:`Image` or subclass or ``(C, Y, Y)`` `ndarray`
         Either the image object itself or an array with the pixels. The first
-        dimension is interpreted as channels. Must be square i.e.
-        ``height == width``.
+        dimension is interpreted as channels, of which only the first is used
+        (see :func:`dsift`). Must be square i.e. ``height == width``.
     dtype : ``np.dtype``, optional
         The dtype of the returned vector.
 
@@ -228,8 +232,8 @@ def hellinger_vector_128_dsift(
     ----------
     x : :map:`Image` or subclass or ``(C, Y, Y)`` `ndarray`
         Either the image object itself or an array with the pixels. The first
-        dimension is interpreted as channels. Must be square i.e.
-        ``height == width``.
+        dimension is interpreted as channels, of which only the first is used
+        (see :func:`dsift`). Must be square i.e. ``height == width``.
     dtype : ``np.dtype``, optional
         The dtype of the returned vector.
 
