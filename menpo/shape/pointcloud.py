@@ -34,6 +34,7 @@ if TYPE_CHECKING:
         FontStyle,
         FontWeight,
         Limits,
+        LineStyle,
         MarkerStyle,
         Ticks,
     )
@@ -531,9 +532,14 @@ class PointCloud(Shape):
 
     def _view_2d(
         self,
+        *,
         figure_id: FigureId = None,
         new_figure: bool = False,
         image_view: bool = True,
+        render_lines: bool = True,
+        line_colour: Colours = "r",
+        line_style: LineStyle = "-",
+        line_width: float = 1.0,
         render_markers: bool = True,
         marker_style: MarkerStyle = "o",
         marker_size: float = 5,
@@ -559,7 +565,6 @@ class PointCloud(Shape):
         axes_y_ticks: Ticks | None = None,
         figure_size: FigureSize = (7, 7),
         label: str | None = None,
-        **kwargs: Any,
     ) -> Renderer:
         r"""
         Visualization of the PointCloud in 2D.
@@ -573,6 +578,15 @@ class PointCloud(Shape):
         image_view : `bool`, optional
             If ``True`` the PointCloud will be viewed as if it is in the image
             coordinate system.
+        render_lines : `bool`, optional
+            A :map:`PointCloud` has no edges, so it draws no lines: the line
+            options are those of a :map:`PointGraph`, which any shape takes.
+        line_colour : See Below, optional
+            The colour of the lines (none for a :map:`PointCloud`).
+        line_style : ``{'-', '--', '-.', ':'}``, optional
+            The style of the lines (none for a :map:`PointCloud`).
+        line_width : `float`, optional
+            The width of the lines (none for a :map:`PointCloud`).
         render_markers : `bool`, optional
             If ``True``, the markers will be rendered.
         marker_style : See Below, optional
@@ -681,10 +695,10 @@ class PointCloud(Shape):
         )
         renderer.render(
             image_view=image_view,
-            render_lines=False,
-            line_colour="b",
-            line_style="-",
-            line_width=1.0,
+            render_lines=render_lines,
+            line_colour=line_colour,
+            line_style=line_style,
+            line_width=line_width,
             render_markers=render_markers,
             marker_style=marker_style,
             marker_size=marker_size,
@@ -715,6 +729,7 @@ class PointCloud(Shape):
 
     def _view_landmarks_2d(
         self,
+        *,
         group: str | None = None,
         with_labels: None | str | list[str] = None,
         without_labels: None | str | list[str] = None,
@@ -723,7 +738,7 @@ class PointCloud(Shape):
         image_view: bool = True,
         render_markers: bool = True,
         marker_style: MarkerStyle = "s",
-        marker_size: int = 7,
+        marker_size: float = 7,
         marker_face_colour: Colours = "k",
         marker_edge_colour: Colours = "k",
         marker_edge_width: float = 1.0,
@@ -741,8 +756,8 @@ class PointCloud(Shape):
         numbers_horizontal_align: str = "center",
         numbers_vertical_align: str = "bottom",
         numbers_font_name: FontName = "sans-serif",
-        numbers_font_size: int = 10,
-        numbers_font_style: str = "normal",
+        numbers_font_size: float = 10,
+        numbers_font_style: FontStyle = "normal",
         numbers_font_weight: FontWeight = "normal",
         numbers_font_colour: Colours = "k",
         render_legend: bool = False,
@@ -764,13 +779,13 @@ class PointCloud(Shape):
         legend_rounded_corners: bool = False,
         render_axes: bool = False,
         axes_font_name: FontName = "sans-serif",
-        axes_font_size: int = 10,
-        axes_font_style: str = "normal",
+        axes_font_size: float = 10,
+        axes_font_style: FontStyle = "normal",
         axes_font_weight: FontWeight = "normal",
-        axes_x_limits: float | tuple[float, float] | None = None,
-        axes_y_limits: tuple[float, float] | None = None,
-        axes_x_ticks: list[Any] | tuple[Any, ...] | None = None,
-        axes_y_ticks: list[Any] | tuple[Any, ...] | None = None,
+        axes_x_limits: Limits | None = None,
+        axes_y_limits: Limits | None = None,
+        axes_x_ticks: Ticks | None = None,
+        axes_y_ticks: Ticks | None = None,
         figure_size: FigureSize = (7, 7),
     ) -> Renderer:
         """
@@ -992,6 +1007,10 @@ class PointCloud(Shape):
         ValueError
             If the landmark manager doesn't contain the provided group label.
         """
+        from menpo.shape.labelled import (
+            labelled_view_options,
+        )  # to avoid circular import
+
         if not self.has_landmarks:
             raise ValueError(
                 "PointCloud does not have landmarks attached, unable to view landmarks."
@@ -1012,11 +1031,31 @@ class PointCloud(Shape):
         if group is None:
             group = self.landmarks.group_labels[0]
         landmark_view = self.landmarks[group].view(
-            with_labels=with_labels,
-            without_labels=without_labels,
+            **labelled_view_options(
+                self.landmarks[group],
+                with_labels=with_labels,
+                without_labels=without_labels,
+                group=group,
+                render_legend=render_legend,
+                legend_title=legend_title,
+                legend_font_name=legend_font_name,
+                legend_font_style=legend_font_style,
+                legend_font_size=legend_font_size,
+                legend_font_weight=legend_font_weight,
+                legend_marker_scale=legend_marker_scale,
+                legend_location=legend_location,
+                legend_bbox_to_anchor=legend_bbox_to_anchor,
+                legend_border_axes_pad=legend_border_axes_pad,
+                legend_n_columns=legend_n_columns,
+                legend_horizontal_spacing=legend_horizontal_spacing,
+                legend_vertical_spacing=legend_vertical_spacing,
+                legend_border=legend_border,
+                legend_border_padding=legend_border_padding,
+                legend_shadow=legend_shadow,
+                legend_rounded_corners=legend_rounded_corners,
+            ),
             figure_id=self_view.figure_id,
             new_figure=False,
-            group=group,
             image_view=image_view,
             render_lines=render_lines_lms,
             line_colour=line_colour_lms,
@@ -1036,23 +1075,6 @@ class PointCloud(Shape):
             numbers_font_style=numbers_font_style,
             numbers_font_weight=numbers_font_weight,
             numbers_font_colour=numbers_font_colour,
-            render_legend=render_legend,
-            legend_title=legend_title,
-            legend_font_name=legend_font_name,
-            legend_font_style=legend_font_style,
-            legend_font_size=legend_font_size,
-            legend_font_weight=legend_font_weight,
-            legend_marker_scale=legend_marker_scale,
-            legend_location=legend_location,
-            legend_bbox_to_anchor=legend_bbox_to_anchor,
-            legend_border_axes_pad=legend_border_axes_pad,
-            legend_n_columns=legend_n_columns,
-            legend_horizontal_spacing=legend_horizontal_spacing,
-            legend_vertical_spacing=legend_vertical_spacing,
-            legend_border=legend_border,
-            legend_border_padding=legend_border_padding,
-            legend_shadow=legend_shadow,
-            legend_rounded_corners=legend_rounded_corners,
             render_axes=render_axes,
             axes_font_name=axes_font_name,
             axes_font_size=axes_font_size,
@@ -1069,8 +1091,12 @@ class PointCloud(Shape):
 
     def _view_3d(
         self,
+        *,
         figure_id: FigureId = None,
         new_figure: bool = True,
+        render_lines: bool = True,
+        line_colour: Colour = "r",
+        line_width: float = 2,
         render_markers: bool = True,
         marker_style: str = "sphere",
         marker_size: float | None = None,
@@ -1081,7 +1107,6 @@ class PointCloud(Shape):
         render_numbering: bool = False,
         numbers_colour: Colour = "k",
         numbers_size: float | None = None,
-        **kwargs: Any,
     ) -> Renderer:
         r"""
         Visualization of the PointCloud in 3D.
@@ -1092,6 +1117,13 @@ class PointCloud(Shape):
             The id of the figure to be used.
         new_figure : `bool`, optional
             If ``True``, a new figure is created.
+        render_lines : `bool`, optional
+            A :map:`PointCloud` has no edges, so it draws no lines: the line
+            options are those of a :map:`PointGraph`, which any shape takes.
+        line_colour : See Below, optional
+            The colour of the lines (none for a :map:`PointCloud`).
+        line_width : `float`, optional
+            The width of the lines (none for a :map:`PointCloud`).
         render_markers : `bool`, optional
             If ``True``, the markers will be rendered.
         marker_style : `str`, optional
@@ -1150,7 +1182,9 @@ class PointCloud(Shape):
             edges = np.empty(0)
             renderer = PointGraphViewer3d(figure_id, new_figure, self.points, edges)
             renderer.render(
-                render_lines=False,
+                render_lines=render_lines,
+                line_colour=line_colour,
+                line_width=line_width,
                 render_markers=render_markers,
                 marker_style=marker_style,
                 marker_size=marker_size,
@@ -1170,9 +1204,10 @@ class PointCloud(Shape):
 
     def _view_landmarks_3d(
         self,
+        *,
         group: str | None = None,
-        with_labels: None | str | list[str] = None,
-        without_labels: None | str | list[str] = None,
+        with_labels: str | list[str] | None = None,
+        without_labels: str | list[str] | None = None,
         figure_id: FigureId = None,
         new_figure: bool = True,
         render_lines: bool = True,
@@ -1277,14 +1312,21 @@ class PointCloud(Shape):
         renderer : `menpo3d.visualize.LandmarkViewer3d`
             The Menpo3D rendering object.
         """
+        from menpo.shape.labelled import (
+            labelled_view_options,
+        )  # to avoid circular import
+
         if not self.has_landmarks:
             raise ValueError(
                 "PointCloud does not have landmarks attached, unable to view landmarks."
             )
         self_view = self.view(figure_id=figure_id, new_figure=new_figure)
         landmark_view = self.landmarks[group].view(
-            with_labels=with_labels,
-            without_labels=without_labels,
+            **labelled_view_options(
+                self.landmarks[group],
+                with_labels=with_labels,
+                without_labels=without_labels,
+            ),
             figure_id=self_view.figure_id,
             new_figure=False,
             render_lines=render_lines,

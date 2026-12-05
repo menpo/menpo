@@ -480,6 +480,8 @@ def view_image_landmarks(
     """
     import matplotlib.pyplot as plt
 
+    from menpo.shape.labelled import labelled_view_options  # to avoid circular import
+
     if not image.has_landmarks:
         raise ValueError(
             "Image does not have landmarks attached, unable to view landmarks."
@@ -540,9 +542,29 @@ def view_image_landmarks(
 
         # viewer
         landmark_view = image.landmarks[group].view(
-            with_labels=with_labels,
-            without_labels=without_labels,
-            group=group,
+            **labelled_view_options(
+                image.landmarks[group],
+                with_labels=with_labels,
+                without_labels=without_labels,
+                group=group,
+                render_legend=render_legend_tmp,
+                legend_title=legend_title,
+                legend_font_name=legend_font_name,
+                legend_font_style=legend_font_style,
+                legend_font_size=legend_font_size,
+                legend_font_weight=legend_font_weight,
+                legend_marker_scale=legend_marker_scale,
+                legend_location=legend_location,
+                legend_bbox_to_anchor=legend_bbox_to_anchor,
+                legend_border_axes_pad=legend_border_axes_pad,
+                legend_n_columns=legend_n_columns,
+                legend_horizontal_spacing=legend_horizontal_spacing,
+                legend_vertical_spacing=legend_vertical_spacing,
+                legend_border=legend_border,
+                legend_border_padding=legend_border_padding,
+                legend_shadow=legend_shadow,
+                legend_rounded_corners=legend_rounded_corners,
+            ),
             figure_id=self_view.figure_id,
             new_figure=False,
             image_view=True,
@@ -564,23 +586,6 @@ def view_image_landmarks(
             numbers_font_style=numbers_font_style,
             numbers_font_weight=numbers_font_weight,
             numbers_font_colour=numbers_font_colour,
-            render_legend=render_legend_tmp,
-            legend_title=legend_title,
-            legend_font_name=legend_font_name,
-            legend_font_style=legend_font_style,
-            legend_font_size=legend_font_size,
-            legend_font_weight=legend_font_weight,
-            legend_marker_scale=legend_marker_scale,
-            legend_location=legend_location,
-            legend_bbox_to_anchor=legend_bbox_to_anchor,
-            legend_border_axes_pad=legend_border_axes_pad,
-            legend_n_columns=legend_n_columns,
-            legend_horizontal_spacing=legend_horizontal_spacing,
-            legend_vertical_spacing=legend_vertical_spacing,
-            legend_border=legend_border,
-            legend_border_padding=legend_border_padding,
-            legend_shadow=legend_shadow,
-            legend_rounded_corners=legend_rounded_corners,
             render_axes=render_axes,
             axes_font_name=axes_font_name,
             axes_font_size=axes_font_size,

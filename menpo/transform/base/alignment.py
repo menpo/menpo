@@ -124,7 +124,7 @@ class Alignment(Targetable, Transform, Viewable):
         return self.aligned_source()
 
     def _view_2d(
-        self, figure_id: FigureId = None, new_figure: bool = False, **kwargs: Any
+        self, *, figure_id: FigureId = None, new_figure: bool = False, **kwargs: Any
     ) -> Renderer:
         r"""
         Plots the source points and vectors that represent the shift from

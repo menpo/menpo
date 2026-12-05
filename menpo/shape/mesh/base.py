@@ -822,8 +822,9 @@ class TriMesh(PointCloud):
         )
         return PointCloud(interped_points, copy=False)
 
-    def _view_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer  # ty: ignore[incompatible-method-override]
+    def _view_2d(
         self,
+        *,
         figure_id: FigureId = None,
         new_figure: bool = False,
         image_view: bool = True,
@@ -856,7 +857,6 @@ class TriMesh(PointCloud):
         axes_y_ticks: Ticks | None = None,
         figure_size: FigureSize = (7, 7),
         label: str | None = None,
-        **kwargs: Any,
     ) -> Renderer:
         r"""
         Visualization of the TriMesh in 2D.
@@ -1021,8 +1021,9 @@ class TriMesh(PointCloud):
             label=label,
         )
 
-    def _view_landmarks_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer  # ty: ignore[incompatible-method-override]
+    def _view_landmarks_2d(
         self,
+        *,
         group: str | None = None,
         with_labels: None | str | list[str] = None,
         without_labels: None | str | list[str] = None,
@@ -1031,11 +1032,11 @@ class TriMesh(PointCloud):
         image_view: bool = True,
         render_lines: bool = True,
         line_colour: Colours = "k",
-        line_style: str = "-",
+        line_style: LineStyle = "-",
         line_width: float = 2,
         render_markers: bool = True,
         marker_style: MarkerStyle = "s",
-        marker_size: int = 7,
+        marker_size: float = 7,
         marker_face_colour: Colours = "k",
         marker_edge_colour: Colours = "k",
         marker_edge_width: float = 1.0,
@@ -1053,8 +1054,8 @@ class TriMesh(PointCloud):
         numbers_horizontal_align: str = "center",
         numbers_vertical_align: str = "bottom",
         numbers_font_name: FontName = "sans-serif",
-        numbers_font_size: int = 10,
-        numbers_font_style: str = "normal",
+        numbers_font_size: float = 10,
+        numbers_font_style: FontStyle = "normal",
         numbers_font_weight: FontWeight = "normal",
         numbers_font_colour: Colours = "k",
         render_legend: bool = False,
@@ -1076,13 +1077,13 @@ class TriMesh(PointCloud):
         legend_rounded_corners: bool = False,
         render_axes: bool = False,
         axes_font_name: FontName = "sans-serif",
-        axes_font_size: int = 10,
-        axes_font_style: str = "normal",
+        axes_font_size: float = 10,
+        axes_font_style: FontStyle = "normal",
         axes_font_weight: FontWeight = "normal",
-        axes_x_limits: float | tuple[float, float] | None = None,
-        axes_y_limits: tuple[float, float] | None = None,
-        axes_x_ticks: list[Any] | tuple[Any, ...] | None = None,
-        axes_y_ticks: list[Any] | tuple[Any, ...] | None = None,
+        axes_x_limits: Limits | None = None,
+        axes_y_limits: Limits | None = None,
+        axes_x_ticks: Ticks | None = None,
+        axes_y_ticks: Ticks | None = None,
         figure_size: FigureSize = (7, 7),
     ) -> Renderer:
         """
@@ -1318,6 +1319,10 @@ class TriMesh(PointCloud):
         ValueError
             If the landmark manager doesn't contain the provided group label.
         """
+        from menpo.shape.labelled import (
+            labelled_view_options,
+        )  # to avoid circular import
+
         if not self.has_landmarks:
             raise ValueError(
                 "PointGraph does not have landmarks attached, unable to view landmarks."
@@ -1342,11 +1347,31 @@ class TriMesh(PointCloud):
         if group is None:
             group = self.landmarks.group_labels[0]
         landmark_view = self.landmarks[group].view(
-            with_labels=with_labels,
-            without_labels=without_labels,
+            **labelled_view_options(
+                self.landmarks[group],
+                with_labels=with_labels,
+                without_labels=without_labels,
+                group=group,
+                render_legend=render_legend,
+                legend_title=legend_title,
+                legend_font_name=legend_font_name,
+                legend_font_style=legend_font_style,
+                legend_font_size=legend_font_size,
+                legend_font_weight=legend_font_weight,
+                legend_marker_scale=legend_marker_scale,
+                legend_location=legend_location,
+                legend_bbox_to_anchor=legend_bbox_to_anchor,
+                legend_border_axes_pad=legend_border_axes_pad,
+                legend_n_columns=legend_n_columns,
+                legend_horizontal_spacing=legend_horizontal_spacing,
+                legend_vertical_spacing=legend_vertical_spacing,
+                legend_border=legend_border,
+                legend_border_padding=legend_border_padding,
+                legend_shadow=legend_shadow,
+                legend_rounded_corners=legend_rounded_corners,
+            ),
             figure_id=self_view.figure_id,
             new_figure=False,
-            group=group,
             image_view=image_view,
             render_lines=render_lines_lms,
             line_colour=line_colour_lms,
@@ -1366,23 +1391,6 @@ class TriMesh(PointCloud):
             numbers_font_style=numbers_font_style,
             numbers_font_weight=numbers_font_weight,
             numbers_font_colour=numbers_font_colour,
-            render_legend=render_legend,
-            legend_title=legend_title,
-            legend_font_name=legend_font_name,
-            legend_font_style=legend_font_style,
-            legend_font_size=legend_font_size,
-            legend_font_weight=legend_font_weight,
-            legend_marker_scale=legend_marker_scale,
-            legend_location=legend_location,
-            legend_bbox_to_anchor=legend_bbox_to_anchor,
-            legend_border_axes_pad=legend_border_axes_pad,
-            legend_n_columns=legend_n_columns,
-            legend_horizontal_spacing=legend_horizontal_spacing,
-            legend_vertical_spacing=legend_vertical_spacing,
-            legend_border=legend_border,
-            legend_border_padding=legend_border_padding,
-            legend_shadow=legend_shadow,
-            legend_rounded_corners=legend_rounded_corners,
             render_axes=render_axes,
             axes_font_name=axes_font_name,
             axes_font_size=axes_font_size,
@@ -1397,8 +1405,9 @@ class TriMesh(PointCloud):
 
         return landmark_view
 
-    def _view_3d(  # type: ignore[override]  # view hooks take the parameters of their own viewer  # ty: ignore[incompatible-method-override]
+    def _view_3d(
         self,
+        *,
         figure_id: FigureId = None,
         new_figure: bool = True,
         mesh_type: str = "wireframe",
@@ -1415,6 +1424,13 @@ class TriMesh(PointCloud):
         normals_marker_size: float | None = None,
         step: int | None = None,
         alpha: float = 1.0,
+        render_lines: bool = False,
+        line_colour: Colour = "k",
+        render_markers: bool = False,
+        marker_colour: Colour = "k",
+        render_numbering: bool = False,
+        numbers_colour: Colour = "k",
+        numbers_size: float | None = None,
     ) -> Renderer:
         r"""
         Visualization of the TriMesh in 3D.
@@ -1499,6 +1515,44 @@ class TriMesh(PointCloud):
             the 'fancymesh' and if `normals` is not ``None``.
         alpha : `float`, optional
             Defines the transparency (opacity) of the object.
+        render_lines : `bool`, optional
+            If ``True``, the edges of the mesh are drawn over it, as the lines
+            of a :map:`PointGraph` (`line_width` applies to them too).
+        line_colour : See Below, optional
+            The colour of those lines.
+            Example options ::
+
+                {r, g, b, c, m, k, w}
+                or
+                (3, ) ndarray
+
+        render_markers : `bool`, optional
+            If ``True``, the points of the mesh are drawn over it, as the
+            markers of a :map:`PointCloud` (`marker_style`, `marker_size`,
+            `marker_resolution`, `step` and `alpha` apply to them too).
+        marker_colour : See Below, optional
+            The colour of the markers of the points.
+            Example options ::
+
+                {r, g, b, c, m, k, w}
+                or
+                (3, ) ndarray
+
+        render_numbering : `bool`, optional
+            If ``True``, the points of the mesh are numbered.
+        numbers_colour : See Below, optional
+            The colour of the numbers.
+            Example options ::
+
+                {r, g, b, c, m, k, w}
+                or
+                (3, ) ndarray
+
+        numbers_size : `float` or ``None``, optional
+            The size of the numbers. This size can be seen as a scale factor
+            applied to the numbers, which is by default calculated from
+            the inter-marker spacing. If ``None``, then an optimal numbers size
+            value will be set automatically.
 
         Returns
         -------
@@ -1525,8 +1579,66 @@ class TriMesh(PointCloud):
                 step=step,
                 alpha=alpha,
             )
-            return renderer
         except ImportError as e:
             from menpo.visualize import Menpo3dMissingError
 
             raise Menpo3dMissingError(e)
+        self._view_graph_over_3d(
+            renderer,
+            render_lines=render_lines,
+            line_colour=line_colour,
+            line_width=line_width,
+            render_markers=render_markers,
+            marker_style=marker_style,
+            marker_size=marker_size,
+            marker_colour=marker_colour,
+            marker_resolution=marker_resolution,
+            step=step,
+            alpha=alpha,
+            render_numbering=render_numbering,
+            numbers_colour=numbers_colour,
+            numbers_size=numbers_size,
+        )
+        return renderer
+
+    def _view_graph_over_3d(
+        self,
+        mesh_view: Renderer,
+        *,
+        render_lines: bool,
+        line_colour: Colour,
+        line_width: float,
+        render_markers: bool,
+        marker_style: str,
+        marker_size: float | None,
+        marker_colour: Colour,
+        marker_resolution: int,
+        step: int | None,
+        alpha: float,
+        render_numbering: bool,
+        numbers_colour: Colour,
+        numbers_size: float | None,
+    ) -> None:
+        # the edges, points and numbers of the mesh drawn over its 3D view, as a PointGraph draws them
+        if not (render_lines or render_markers or render_numbering):
+            return
+        from menpo3d.visualize import PointGraphViewer3d
+
+        edges = (
+            trilist_to_adjacency_array(self.trilist) if render_lines else np.empty(0)
+        )
+        PointGraphViewer3d(mesh_view.figure_id, False, self.points, edges).render(
+            render_lines=render_lines,
+            line_colour=line_colour,
+            line_width=line_width,
+            render_markers=render_markers,
+            marker_style=marker_style,
+            marker_size=marker_size,
+            marker_colour=marker_colour,
+            marker_resolution=marker_resolution,
+            step=step,
+            alpha=alpha,
+            render_numbering=render_numbering,
+            numbers_colour=numbers_colour,
+            numbers_size=numbers_size,
+        )

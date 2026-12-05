@@ -23,8 +23,12 @@ if TYPE_CHECKING:
         FigureId,
         FigureSize,
         FontName,
+        FontStyle,
         FontWeight,
+        Limits,
+        LineStyle,
         MarkerStyle,
+        Ticks,
     )
 
 
@@ -548,21 +552,23 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
         lms_dict["labels"] = labels
         return lms_dict
 
-    def _view_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer  # ty: ignore[incompatible-method-override]
+    def _view_2d(
         self,
+        *,
         with_labels: None | str | list[str] = None,
         without_labels: None | str | list[str] = None,
         group: str | None = "group",
+        label: str | None = None,
         figure_id: FigureId = None,
         new_figure: bool = False,
         image_view: bool = True,
         render_lines: bool = True,
         line_colour: Colours | None = None,
-        line_style: str = "-",
+        line_style: LineStyle = "-",
         line_width: float = 1,
         render_markers: bool = True,
         marker_style: MarkerStyle = "o",
-        marker_size: int = 5,
+        marker_size: float = 5,
         marker_face_colour: Colours | None = None,
         marker_edge_colour: Colours | None = None,
         marker_edge_width: float = 1.0,
@@ -570,8 +576,8 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
         numbers_horizontal_align: str = "center",
         numbers_vertical_align: str = "bottom",
         numbers_font_name: FontName = "sans-serif",
-        numbers_font_size: int = 10,
-        numbers_font_style: str = "normal",
+        numbers_font_size: float = 10,
+        numbers_font_style: FontStyle = "normal",
         numbers_font_weight: FontWeight = "normal",
         numbers_font_colour: Colours | None = "k",
         render_legend: bool = True,
@@ -593,13 +599,13 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
         legend_rounded_corners: bool = False,
         render_axes: bool = True,
         axes_font_name: FontName = "sans-serif",
-        axes_font_size: int = 10,
-        axes_font_style: str = "normal",
+        axes_font_size: float = 10,
+        axes_font_style: FontStyle = "normal",
         axes_font_weight: FontWeight = "normal",
-        axes_x_limits: float | tuple[float, float] | None = None,
-        axes_y_limits: tuple[float, float] | None = None,
-        axes_x_ticks: list[Any] | tuple[Any, ...] | None = None,
-        axes_y_ticks: list[Any] | tuple[Any, ...] | None = None,
+        axes_x_limits: Limits | None = None,
+        axes_y_limits: Limits | None = None,
+        axes_x_ticks: Ticks | None = None,
+        axes_y_ticks: Ticks | None = None,
         figure_size: FigureSize = (10, 8),
     ) -> Renderer:
         """
@@ -616,6 +622,9 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
         group : `str` or `None`, optional
             The name of the labelled point undirected graph. It is used in
             the legend.
+        label : `str` or `None`, optional
+            The name of the labelled point undirected graph in the legend, as
+            for a :map:`PointGraph`: if given, it is used instead of `group`.
         figure_id : `object`, optional
             The id of the figure to be used.
         new_figure : `bool`, optional
@@ -812,6 +821,8 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
             lmark_group = self.without_labels(without_labels)
         else:
             lmark_group = self  # Fall through
+        if label is not None:
+            group = label
         landmark_viewer = LandmarkViewer2d(figure_id, new_figure, group, lmark_group)
         return landmark_viewer.render(
             image_view=image_view,
@@ -862,8 +873,9 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
             figure_size=figure_size,
         )
 
-    def _view_3d(  # type: ignore[override]  # view hooks take the parameters of their own viewer  # ty: ignore[incompatible-method-override]
+    def _view_3d(
         self,
+        *,
         with_labels: str | list[str] | None = None,
         without_labels: str | list[str] | None = None,
         group: str | None = "group",
@@ -873,7 +885,7 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
         line_colour: Colours | None = None,
         line_width: float = 2,
         render_markers: bool = True,
-        marker_style: MarkerStyle = "sphere",
+        marker_style: str = "sphere",
         marker_size: float | None = None,
         marker_colour: Colours | None = None,
         marker_resolution: int = 8,
@@ -929,3 +941,13 @@ class LabelledPointUndirectedGraph(PointUndirectedGraph):
                 "n_labels": self.n_labels,
             },
         )
+
+
+def labelled_view_options(shape: object, **options: Any) -> dict[str, Any]:
+    r"""
+    The options of the view of a landmark group that only a
+    :map:`LabelledPointUndirectedGraph` takes (it selects its labels and draws
+    a legend of them): the given ones for a labelled graph, none for any other
+    shape, which has no labels.
+    """
+    return options if isinstance(shape, LabelledPointUndirectedGraph) else {}

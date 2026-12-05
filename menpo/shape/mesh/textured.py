@@ -366,8 +366,9 @@ class TexturedTriMesh(TriMesh):
             texture = texture.as_unmasked(copy=False)
         return texture.sample(sample_points, order=order).T
 
-    def _view_3d(  # type: ignore[override]  # view hooks take the parameters of their own viewer  # ty: ignore[incompatible-method-override]
+    def _view_3d(
         self,
+        *,
         figure_id: FigureId = None,
         new_figure: bool = True,
         render_texture: bool = True,
@@ -384,7 +385,16 @@ class TexturedTriMesh(TriMesh):
         normals_marker_size: float | None = None,
         step: int | None = None,
         alpha: float = 1.0,
-        **kwargs: Any,
+        marker_style: str = "sphere",
+        marker_size: float | None = None,
+        marker_resolution: int = 8,
+        render_lines: bool = False,
+        line_colour: Colour = "k",
+        render_markers: bool = False,
+        marker_colour: Colour = "k",
+        render_numbering: bool = False,
+        numbers_colour: Colour = "k",
+        numbers_size: float | None = None,
     ) -> Renderer:
         r"""
         Visualize the Textured TriMesh in 3D.
@@ -454,6 +464,50 @@ class TexturedTriMesh(TriMesh):
             `normals` is not ``None``.
         alpha : `float`, optional
             Defines the transparency (opacity) of the object.
+        marker_style : `str`, optional
+            The style of the markers of the points (`render_markers`), and of
+            the 'fancymesh' when `render_texture` is ``False``.
+        marker_size : `float` or ``None``, optional
+            The size of those markers. If ``None``, then an optimal marker size
+            value will be set automatically.
+        marker_resolution : `int`, optional
+            The resolution of those markers. For spheres, for instance, this is
+            the number of divisions along theta and phi.
+        render_lines : `bool`, optional
+            If ``True``, the edges of the mesh are drawn over it, as the lines
+            of a :map:`PointGraph` (`line_width` applies to them too).
+        line_colour : See Below, optional
+            The colour of those lines.
+            Example options ::
+
+                {r, g, b, c, m, k, w}
+                or
+                (3, ) ndarray
+
+        render_markers : `bool`, optional
+            If ``True``, the points of the mesh are drawn over it, as the
+            markers of a :map:`PointCloud`.
+        marker_colour : See Below, optional
+            The colour of the markers of the points.
+            Example options ::
+
+                {r, g, b, c, m, k, w}
+                or
+                (3, ) ndarray
+
+        render_numbering : `bool`, optional
+            If ``True``, the points of the mesh are numbered.
+        numbers_colour : See Below, optional
+            The colour of the numbers.
+            Example options ::
+
+                {r, g, b, c, m, k, w}
+                or
+                (3, ) ndarray
+
+        numbers_size : `float` or ``None``, optional
+            The size of the numbers. If ``None``, then an optimal numbers size
+            value will be set automatically.
 
         Returns
         -------
@@ -485,39 +539,58 @@ class TexturedTriMesh(TriMesh):
                     step=step,
                     alpha=alpha,
                 )
-                return renderer
             except ImportError as e:
                 from menpo.visualize import Menpo3dMissingError
 
                 raise Menpo3dMissingError(e)
-        else:
-            try:
-                from menpo3d.visualize import TriMeshViewer3d
+            self._view_graph_over_3d(
+                renderer,
+                render_lines=render_lines,
+                line_colour=line_colour,
+                line_width=line_width,
+                render_markers=render_markers,
+                marker_style=marker_style,
+                marker_size=marker_size,
+                marker_colour=marker_colour,
+                marker_resolution=marker_resolution,
+                step=step,
+                alpha=alpha,
+                render_numbering=render_numbering,
+                numbers_colour=numbers_colour,
+                numbers_size=numbers_size,
+            )
+            return renderer
+        # without its texture or colours, the view of a TriMesh
+        return TriMesh._view_3d(
+            self,
+            figure_id=figure_id,
+            new_figure=new_figure,
+            mesh_type=mesh_type,
+            line_width=line_width,
+            colour=colour,
+            marker_style=marker_style,
+            marker_size=marker_size,
+            marker_resolution=marker_resolution,
+            normals=normals,
+            normals_colour=normals_colour,
+            normals_line_width=normals_line_width,
+            normals_marker_style=normals_marker_style,
+            normals_marker_resolution=normals_marker_resolution,
+            normals_marker_size=normals_marker_size,
+            step=step,
+            alpha=alpha,
+            render_lines=render_lines,
+            line_colour=line_colour,
+            render_markers=render_markers,
+            marker_colour=marker_colour,
+            render_numbering=render_numbering,
+            numbers_colour=numbers_colour,
+            numbers_size=numbers_size,
+        )
 
-                viewer = TriMeshViewer3d(
-                    figure_id, new_figure, self.points, self.trilist
-                )
-                viewer.render(
-                    mesh_type=mesh_type,
-                    line_width=line_width,
-                    colour=colour,
-                    normals=normals,
-                    normals_colour=normals_colour,
-                    normals_line_width=normals_line_width,
-                    normals_marker_style=normals_marker_style,
-                    normals_marker_resolution=normals_marker_resolution,
-                    normals_marker_size=normals_marker_size,
-                    step=step,
-                    alpha=alpha,
-                )
-                return viewer
-            except ImportError as e:
-                from menpo.visualize import Menpo3dMissingError
-
-                raise Menpo3dMissingError(e)
-
-    def _view_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer
+    def _view_2d(
         self,
+        *,
         figure_id: FigureId = None,
         new_figure: bool = False,
         image_view: bool = True,
@@ -550,7 +623,6 @@ class TexturedTriMesh(TriMesh):
         axes_y_ticks: Ticks | None = None,
         figure_size: FigureSize = (7, 7),
         label: str | None = None,
-        **kwargs: Any,
     ) -> Renderer:
         r"""
         Visualization of the TriMesh in 2D. Currently, explicit textured TriMesh
