@@ -40,6 +40,57 @@ def _covariance_matrix_inverse(
             return np.linalg.inv(cov_mat)
 
 
+def _tree_degrees(graph: UndirectedGraph | DirectedGraph | Tree) -> NDArray[Any] | None:
+    # The degree of each vertex if the graph, its edges taken as undirected, is a
+    # tree (connected and acyclic: n_vertices - 1 edges that connect every
+    # vertex), otherwise None
+    n_vertices = graph.n_vertices
+    if n_vertices < 2 or graph.n_edges != n_vertices - 1:
+        return None
+    # union-find: with n_vertices - 1 edges the graph is a tree if and only if
+    # no edge joins two vertices that are already connected
+    parent = list(range(n_vertices))
+
+    def root(v: int) -> int:
+        while parent[v] != v:
+            parent[v] = parent[parent[v]]
+            v = parent[v]
+        return v
+
+    for v1, v2 in graph.edges:
+        r1, r2 = root(int(v1)), root(int(v2))
+        if r1 == r2:
+            return None
+        parent[r1] = r2
+    return np.bincount(np.asarray(graph.edges).ravel(), minlength=n_vertices)
+
+
+def _tree_separator_precisions(
+    graph: UndirectedGraph | DirectedGraph | Tree,
+    vertex_covariances: dict[int, NDArray[Any]],
+    n_components: float | None,
+) -> list[tuple[int, NDArray[Any]]]:
+    # For a tree the maximum likelihood precision of a GMRF (in concatenation
+    # mode) is
+    #     Q = sum_edges inv(S_e) - sum_vertices (deg(v) - 1) inv(S_v)
+    # (each block in its place), with S_e and S_v the covariances of the edges
+    # and vertices: its covariance has the empirical covariances on every
+    # edge and vertex. These are the vertex blocks (deg(v) - 1) inv(S_v) to
+    # subtract from the sum over the edges; none if the graph is not a tree.
+    degrees = _tree_degrees(graph)
+    if degrees is None:
+        return []
+    return [
+        (
+            v,
+            (degrees[v] - 1)
+            * _covariance_matrix_inverse(vertex_covariances[v], n_components),
+        )
+        for v in range(graph.n_vertices)
+        if degrees[v] != 1
+    ]
+
+
 @overload
 def _create_sparse_precision(
     X: NDArray[Any],
@@ -119,6 +170,7 @@ def _create_sparse_precision(
     else:
         edges = range(graph.n_edges)
 
+    vertex_covariances: dict[int, NDArray[Any]] = {}
     # Compute covariance matrix for each edge, invert it and store it
     count = -1
     for e in edges:
@@ -142,6 +194,13 @@ def _create_sparse_precision(
         covmat = np.cov(edge_data, rowvar=False, bias=bool(bias))
         if return_covariances:
             all_covariances[e] = covmat
+        if mode == "concatenation":
+            vertex_covariances[v1] = covmat[
+                :n_features_per_vertex, :n_features_per_vertex
+            ]
+            vertex_covariances[v2] = covmat[
+                n_features_per_vertex:, n_features_per_vertex:
+            ]
 
         # invert it
         covmat = _covariance_matrix_inverse(covmat, n_components)
@@ -189,6 +248,18 @@ def _create_sparse_precision(
             all_blocks[count] = -covmat
             rows[count] = v2
             columns[count] = v1
+
+    # for a tree, subtract the separators' precisions (see
+    # _tree_separator_precisions)
+    if mode == "concatenation":
+        separators = _tree_separator_precisions(graph, vertex_covariances, n_components)
+        if separators:
+            vertices = np.array([v for v, _ in separators])
+            all_blocks = np.concatenate(
+                (all_blocks, -np.array([b for _, b in separators], dtype=dtype))
+            )
+            rows = np.concatenate((rows, vertices))
+            columns = np.concatenate((columns, vertices))
 
     # sort rows, columns and all_blocks
     rows_arg_sort = rows.argsort()
@@ -301,6 +372,7 @@ def _create_dense_precision(
     else:
         edges = range(graph.n_edges)
 
+    vertex_covariances: dict[int, NDArray[Any]] = {}
     # Compute covariance matrix for each edge, invert it and store it
     for e in edges:
         # edge vertices
@@ -323,6 +395,13 @@ def _create_dense_precision(
         covmat = np.cov(edge_data, rowvar=False, bias=bool(bias))
         if return_covariances:
             all_covariances[e] = covmat
+        if mode == "concatenation":
+            vertex_covariances[v1] = covmat[
+                :n_features_per_vertex, :n_features_per_vertex
+            ]
+            vertex_covariances[v2] = covmat[
+                n_features_per_vertex:, n_features_per_vertex:
+            ]
 
         # invert it
         covmat = _covariance_matrix_inverse(covmat, n_components)
@@ -354,6 +433,16 @@ def _create_dense_precision(
             precision[v1_from:v1_to, v1_from:v1_to] += covmat
             # v2, v2
             precision[v2_from:v2_to, v2_from:v2_to] += covmat
+
+    # for a tree, subtract the separators' precisions (see
+    # _tree_separator_precisions)
+    if mode == "concatenation":
+        for v, block in _tree_separator_precisions(
+            graph, vertex_covariances, n_components
+        ):
+            i_from = v * n_features_per_vertex
+            i_to = (v + 1) * n_features_per_vertex
+            precision[i_from:i_to, i_from:i_to] -= block
 
     # return covariances
     if return_covariances:
@@ -604,6 +693,7 @@ def _increment_sparse_precision(
     else:
         edges = range(graph.n_edges)
 
+    vertex_covariances: dict[int, NDArray[Any]] = {}
     # Compute covariance matrix for each edge, invert it and store it
     count = -1
     for e in edges:
@@ -629,6 +719,13 @@ def _increment_sparse_precision(
         _, covariances[e] = _increment_multivariate_gaussian_cov(
             edge_data, m, covariances[e], n, bias=bias
         )
+        if mode == "concatenation":
+            vertex_covariances[v1] = covariances[e][
+                :n_features_per_vertex, :n_features_per_vertex
+            ]
+            vertex_covariances[v2] = covariances[e][
+                n_features_per_vertex:, n_features_per_vertex:
+            ]
 
         # invert it
         covmat = _covariance_matrix_inverse(covariances[e], n_components)
@@ -676,6 +773,18 @@ def _increment_sparse_precision(
             all_blocks[count] = -covmat
             rows[count] = v2
             columns[count] = v1
+
+    # for a tree, subtract the separators' precisions (see
+    # _tree_separator_precisions)
+    if mode == "concatenation":
+        separators = _tree_separator_precisions(graph, vertex_covariances, n_components)
+        if separators:
+            vertices = np.array([v for v, _ in separators])
+            all_blocks = np.concatenate(
+                (all_blocks, -np.array([b for _, b in separators], dtype=dtype))
+            )
+            rows = np.concatenate((rows, vertices))
+            columns = np.concatenate((columns, vertices))
 
     # sort rows, columns and all_blocks
     rows_arg_sort = rows.argsort()
@@ -741,6 +850,7 @@ def _increment_dense_precision(
     else:
         edges = range(graph.n_edges)
 
+    vertex_covariances: dict[int, NDArray[Any]] = {}
     # Compute covariance matrix for each edge, invert it and store it
     for e in edges:
         # edge vertices
@@ -765,6 +875,13 @@ def _increment_dense_precision(
         _, covariances[e] = _increment_multivariate_gaussian_cov(
             edge_data, m, covariances[e], n, bias=bias
         )
+        if mode == "concatenation":
+            vertex_covariances[v1] = covariances[e][
+                :n_features_per_vertex, :n_features_per_vertex
+            ]
+            vertex_covariances[v2] = covariances[e][
+                n_features_per_vertex:, n_features_per_vertex:
+            ]
 
         # invert it
         covmat = _covariance_matrix_inverse(covariances[e], n_components)
@@ -796,6 +913,16 @@ def _increment_dense_precision(
             precision[v1_from:v1_to, v1_from:v1_to] += covmat
             # v2, v2
             precision[v2_from:v2_to, v2_from:v2_to] += covmat
+
+    # for a tree, subtract the separators' precisions (see
+    # _tree_separator_precisions)
+    if mode == "concatenation":
+        for v, block in _tree_separator_precisions(
+            graph, vertex_covariances, n_components
+        ):
+            i_from = v * n_features_per_vertex
+            i_to = (v + 1) * n_features_per_vertex
+            precision[i_from:i_to, i_from:i_to] -= block
 
     # return covariances
     return precision, covariances
@@ -1091,6 +1218,27 @@ class GMRFVectorModel(InstanceConversions[InstanceT]):
 
     .. math::
        \mathbf{Q}_{ij}=\mathbf{0}_{k\times k},\forall i,j:(v_i,v_j)\notin E
+
+    In ``'concatenation'`` mode, when the graph (its edges taken as undirected)
+    is a tree, :math:`\mathbf{Q}` is the maximum likelihood estimate of the
+    GMRF [1]
+
+    .. math::
+       \mathbf{Q} = \sum_{(v_i,v_j)\in E} {\boldsymbol{\Sigma}_{ij}}^{-1}
+       - \sum_{v_i\in V} (\deg(v_i) - 1) {\boldsymbol{\Sigma}_i}^{-1}
+
+    where :math:`\boldsymbol{\Sigma}_{ij}` and :math:`\boldsymbol{\Sigma}_i`
+    are the sample covariances of the edge's and the vertex's features, each
+    inverse placed in the blocks of its vertices: the model's covariance
+    has the sample covariance of every edge and vertex. For a graph with
+    cycles (or one that is not connected) :math:`\mathbf{Q}` is the sum of
+    the edges' inverse covariances alone, the construction of [2], which
+    counts the variance of the vertices shared by several edges more than
+    once and so is more confident (has less variance) than the samples. In
+    ``'subtraction'`` mode :math:`\mathbf{Q}` is the sum over the edges of
+    the inverse covariance of :math:`\mathbf{x}_i - \mathbf{x}_j`, placed
+    as :math:`\left[\begin{smallmatrix}1 & -1\\ -1 & 1\end{smallmatrix}\right]
+    \otimes {\boldsymbol{\Sigma}_{i-j}}^{-1}` in the blocks of its vertices [2].
 
     References
     ----------
@@ -1470,6 +1618,27 @@ class GMRFModel(VectorizableBackedModel[VectorizableT], GMRFVectorModel[Vectoriz
 
     .. math::
        \mathbf{Q}_{ij}=\mathbf{0}_{k\times k},\forall i,j:(v_i,v_j)\notin E
+
+    In ``'concatenation'`` mode, when the graph (its edges taken as undirected)
+    is a tree, :math:`\mathbf{Q}` is the maximum likelihood estimate of the
+    GMRF [1]
+
+    .. math::
+       \mathbf{Q} = \sum_{(v_i,v_j)\in E} {\boldsymbol{\Sigma}_{ij}}^{-1}
+       - \sum_{v_i\in V} (\deg(v_i) - 1) {\boldsymbol{\Sigma}_i}^{-1}
+
+    where :math:`\boldsymbol{\Sigma}_{ij}` and :math:`\boldsymbol{\Sigma}_i`
+    are the sample covariances of the edge's and the vertex's features, each
+    inverse placed in the blocks of its vertices: the model's covariance
+    has the sample covariance of every edge and vertex. For a graph with
+    cycles (or one that is not connected) :math:`\mathbf{Q}` is the sum of
+    the edges' inverse covariances alone, the construction of [2], which
+    counts the variance of the vertices shared by several edges more than
+    once and so is more confident (has less variance) than the samples. In
+    ``'subtraction'`` mode :math:`\mathbf{Q}` is the sum over the edges of
+    the inverse covariance of :math:`\mathbf{x}_i - \mathbf{x}_j`, placed
+    as :math:`\left[\begin{smallmatrix}1 & -1\\ -1 & 1\end{smallmatrix}\right]
+    \otimes {\boldsymbol{\Sigma}_{i-j}}^{-1}` in the blocks of its vertices [2].
 
     References
     ----------
