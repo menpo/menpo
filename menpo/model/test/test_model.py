@@ -464,3 +464,27 @@ def test_pca_whitened_projection_does_not_depend_on_where_the_data_is():
     # the components are only defined up to sign
     assert_allclose(np.abs(w_shifted), np.abs(w), rtol=1e-8)
     assert_allclose(model.project_whitened(X[0]), w)
+
+
+@pytest.mark.parametrize("n, d", [(40, 12), (10, 50)])
+def test_pca_noise_variance_is_the_probabilistic_pca_maximum_likelihood(n, d):
+    rng = np.random.RandomState(3)
+    X = rng.standard_normal((n, d)) * np.linspace(4, 1, d)
+    # every eigenvalue of the (d, d) covariance, zeros included
+    all_eigenvalues = np.linalg.eigvalsh(np.cov(X.T))[::-1]
+    model = PCAVectorModel(X.copy())
+    assert_allclose(model.original_variance(), all_eigenvalues.sum())
+    for q in (1, 3, 7):
+        trimmed = model.trim_components(q)
+        noise = all_eigenvalues[q:].sum() / (d - q)
+        assert_allclose(trimmed.noise_variance(), noise)
+        assert_allclose(trimmed.noise_variance_ratio(), noise / all_eigenvalues.sum())
+        assert_allclose(trimmed.original_variance(), all_eigenvalues.sum())
+        assert_allclose(trimmed.variance(), all_eigenvalues[:q].sum())
+        inplace = model.copy()
+        inplace.trim_components_inplace(q)
+        assert_allclose(inplace.noise_variance(), noise)
+        # trimming twice is trimming once
+        assert_allclose(
+            model.trim_components(q + 2).trim_components(q).noise_variance(), noise
+        )
