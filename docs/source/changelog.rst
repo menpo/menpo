@@ -126,11 +126,13 @@ Other breaking changes:
 New:
 
 - ``procrustes_alignment`` and the ``AlignmentSimilarity`` that it keeps in
-  sync with its target compute their matrix directly (`#933`_), with the same
-  operations in the same order as the transforms they are composed of, so the
-  same matrix, without building those transforms: about a quarter faster (183
-  to 141 microseconds for 68 points). Fitting an AAM aligns a similarity at
-  every iteration.
+  sync with its target compute their matrix directly (`#933`_), without
+  building the transforms it is composed of: in 2D in closed form (the optimal
+  rotation, or reflection when mirroring is allowed, from the 2 x 2
+  correlation, without an SVD), the same to rounding; in 3D with the same
+  operations in the same order, so the same matrix. In 2D about three times
+  faster (117 to 36 microseconds for 68 points). Fitting an AAM aligns a
+  similarity at every iteration.
 - The closest point on a mesh and barycentric coordinates moved from menpo3d
   into menpo (`#929`_), now that they need only NumPy and SciPy (they needed
   VTK). ``TriMesh`` has ``snap_pointcloud_to_surface``,
