@@ -244,6 +244,12 @@ Fixes:
   most 8.0%) for iBUG ones. The rotation is the same. Without rotation the
   scale is the least-squares one too, the inner product of the centred points
   over the squared norm of the centred source.
+- ``PiecewiseAffine`` keeps the points on the edges of its triangles: a point
+  within ``1e-10`` of the size of a triangle (its longest edge or its largest
+  coordinate) is in it. Rounding lost points exactly on edges (on 44 random
+  landmarks, 273 of 6,050 points on interior edges and 47 of 200 on the hull
+  raised ``TriangleContainmentError``). A point near a triangle but in none
+  raised ``IndexError`` instead of ``TriangleContainmentError``.
 - The documentation says that interpolation orders above 1 can leave pixel
   values slightly outside the range of the image, and what ``clip_pixels`` does
   about it (`#898`_).

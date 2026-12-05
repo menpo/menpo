@@ -36,6 +36,8 @@ class TriangleContainmentError(Exception):
 
 # how many triangles index_alpha_beta looks for the points of at a time
 _TRIANGLES_PER_CHUNK = 1024
+# how far outside a triangle, relative to its size, a point is still in it (for index_alpha_beta)
+_CONTAINMENT_TOLERANCE = 1e-10
 
 
 def containment_from_alpha_beta(
@@ -139,7 +141,11 @@ def index_alpha_beta(
         alpha >= 0
         beta >= 0
 
-    for each triangle result.
+    for each triangle result, up to a tolerance: a point within ``1e-10`` of
+    the size of a triangle (its longest edge, or its largest coordinate) is in
+    it, so that a point on an edge, inside the mesh or on its boundary, is not
+    lost to a rounding error. A point in more than one triangle (on an edge or
+    a vertex) belongs to the one with the highest index.
 
     Trying to map a point that does not exist in a triangle throws a
     `TriangleContainmentError`.
@@ -192,13 +198,32 @@ def index_alpha_beta(
         scale = max(
             1.0, float(np.abs(points[finite]).max()), float(np.abs(vertices).max())
         )
-        radii = np.hypot(*(upper - lower).T) / 2 * (1 + 1e-9) + 1e-12 * scale
-        tree = cKDTree(points[finite])
-
         dot_jj = np.einsum("dt, dt -> t", ij, ij)
         dot_kk = np.einsum("dt, dt -> t", ik, ik)
         dot_jk = np.einsum("dt, dt -> t", ij, ik)
         d = 1.0 / (dot_jj * dot_kk - dot_jk * dot_jk)
+        # A point on an edge must not fall between the triangles (or off the mesh) by a rounding error, so a point
+        # within a distance of _CONTAINMENT_TOLERANCE of the size of a triangle (its longest edge, or its
+        # coordinates, whichever is larger) is in it. A coordinate is that distance from its edge times the
+        # length of the edge over twice the area: alpha (of ij) from ik, beta (of ik) from ij, 1 - alpha - beta
+        # from jk. A triangle with no area (to the rounding of its squared area: one whose height is under 1e-8 of
+        # its longest edge) contains nothing.
+        dot_jk_edge = dot_jj + dot_kk - 2 * dot_jk
+        area2 = np.sqrt(np.maximum(dot_jj * dot_kk - dot_jk * dot_jk, 0))
+        longest = np.sqrt(np.maximum(np.maximum(dot_jj, dot_kk), dot_jk_edge))
+        size = np.maximum(longest, np.abs(vertices).max(axis=(0, 1)))
+        flat = area2 <= 1e-8 * longest * longest
+        reach = _CONTAINMENT_TOLERANCE * size / np.where(flat, 1, area2)
+        tol_alpha = np.where(flat, -np.inf, reach * np.sqrt(dot_kk))
+        tol_beta = np.where(flat, -np.inf, reach * np.sqrt(dot_jj))
+        tol_gamma = np.where(flat, -np.inf, reach * np.sqrt(dot_jk_edge))
+        # (a ball also holds the points within that tolerance of its triangle)
+        radii = (
+            np.hypot(*(upper - lower).T) / 2 * (1 + 1e-9)
+            + 2 * _CONTAINMENT_TOLERANCE * size
+            + 1e-12 * scale
+        )
+        tree = cKDTree(points[finite])
 
         # in chunks of triangles, so that the candidates of a mesh whose triangles overlap a lot cannot all be
         # in memory at once. Later chunks have the higher triangle indices, which win a point that is in several.
@@ -218,8 +243,14 @@ def index_alpha_beta(
             dot_pk = np.einsum("md, dm -> m", ip, ik[:, tri])
             a = (dot_kk[tri] * dot_pj - dot_jk[tri] * dot_pk) * d[tri]
             b = (dot_jj[tri] * dot_pk - dot_jk[tri] * dot_pj) * d[tri]
-            inside = np.logical_and(np.logical_and(a >= 0, b >= 0), a + b <= 1)
+            inside = (
+                (a >= -tol_alpha[tri])
+                & (b >= -tol_beta[tri])
+                & (a + b <= 1 + tol_gamma[tri])
+            )
             point, tri, a, b = point[inside], tri[inside], a[inside], b[inside]
+            if not len(point):
+                continue
             # a point that is in more than one triangle (on an edge or a vertex) belongs to the last of them
             order = np.lexsort((tri, point))
             point, tri, a, b = point[order], tri[order], a[order], b[order]
