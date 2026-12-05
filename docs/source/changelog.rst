@@ -129,9 +129,8 @@ New:
   sync with its target compute their matrix directly (`#933`_), without
   building the transforms it is composed of: in 2D in closed form (the optimal
   rotation, or reflection when mirroring is allowed, from the 2 x 2
-  correlation, without an SVD), the same to rounding; in 3D with the same
-  operations in the same order, so the same matrix. In 2D about three times
-  faster (117 to 36 microseconds for 68 points). Fitting an AAM aligns a
+  correlation, without an SVD). In 2D about three times faster (117 to 36
+  microseconds for 68 points). Fitting an AAM aligns a
   similarity at every iteration.
 - With OpenCV installed (``pip install menpo[opencv]``), ``Image.sample`` uses
   OpenCV's ``remap`` (`#934`_), as ``warp_to_shape`` already used it for
@@ -232,6 +231,19 @@ Fixes:
   ``AlignmentAffine`` replaced the target it was given with the aligned source,
   so its ``alignment_error()`` was always 0. ``AlignmentSimilarity(...,
   rotation=False)`` aligned with a rotation after ``set_target``.
+- ``procrustes_alignment``, ``AlignmentSimilarity`` and so
+  ``GeneralizedProcrustesAnalysis`` give the least-squares similarity
+  (Umeyama, 1991), as documented: the scale is the sum of the singular values
+  of the correlation of the centred points over the squared norm of the
+  centred source. It was the ratio of the norms of the centred target and
+  source, which is larger by the inverse of the correlation of the aligned
+  shapes, so the aligned source did not minimize the squared distance to the
+  target (with noise of 2 on 30 points: 230.8 instead of 209.4). Aligning the
+  mean of 300 Helen training shapes to a 300-W shape now gives a scale
+  smaller by 1.0% (median; at most 5.1%) for Helen test shapes and 3.7% (at
+  most 8.0%) for iBUG ones. The rotation is the same. Without rotation the
+  scale is the least-squares one too, the inner product of the centred points
+  over the squared norm of the centred source.
 - The documentation says that interpolation orders above 1 can leave pixel
   values slightly outside the range of the image, and what ``clip_pixels`` does
   about it (`#898`_).
