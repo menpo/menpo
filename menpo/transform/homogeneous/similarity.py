@@ -188,8 +188,8 @@ class Similarity(Affine):
 class AlignmentSimilarity(HomogFamilyAlignment, Similarity):
     """
     Infers the similarity transform relating two vectors with the same
-    dimensionality. This is simply the procrustes alignment of the
-    `source` to the `target`.
+    dimensionality. This is the least-squares Procrustes alignment of the
+    `source` to the `target`, as in :func:`procrustes_alignment`.
 
     Parameters
     ----------
@@ -302,6 +302,23 @@ def procrustes_alignment(
     transform : :map:`Similarity`
         A :map:`Similarity` transform that optimally aligns the `source` to
         `target`.
+
+    Notes
+    -----
+    The alignment minimizes the sum of squared distances between the aligned
+    source and the target (Umeyama, 1991). With :math:`X` and :math:`Y` the
+    centred source and target and :math:`R` the optimal rotation (the identity
+    without rotation), the scale is
+
+    .. math::
+
+        s = \frac{\operatorname{tr}(R^T Y^T X)}{\|X\|^2},
+
+    the sum of the singular values of the correlation :math:`Y^T X` (the last
+    one negated when a reflection would be better but is not allowed) over the
+    squared norm of the centred source. Without rotation it is
+    :math:`\langle X, Y \rangle / \|X\|^2`, which is negative if the target
+    is nearer a half turn of the source.
     """
     return Similarity(
         _procrustes_h_matrix(
@@ -315,31 +332,31 @@ def procrustes_alignment(
 def _procrustes_h_matrix_2d(
     source: NDArray[Any], target: NDArray[Any], rotation: bool, allow_mirror: bool
 ) -> NDArray[Any]:
-    # The 2D similarity that aligns the source to the target, in closed form: the scale is the ratio of the
-    # norms of the centred points, and with the correlation [[a, b], [c, d]] of the centred target and source the
-    # optimal rotation is by atan2(c - b, a + d) and the optimal reflection (when mirroring is allowed and it is
-    # better: a larger trace of R^T times the correlation) about atan2(c + b, a - d). The same as the SVD of the
-    # correlation to rounding, about three times faster.
+    # The 2D similarity that aligns the source to the target, in closed form. With the correlation
+    # [[a, b], [c, d]] of the centred target and source, the optimal rotation is by atan2(c - b, a + d) and the
+    # optimal reflection (when mirroring is allowed and it is better: a larger trace of R^T times the correlation)
+    # about atan2(c + b, a - d); that trace, hypot(a + d, c - b) or hypot(a - d, c + b), is the sum of the signed
+    # singular values of the correlation, and over the squared norm of the centred source is the least-squares
+    # scale. The same as the SVD of the correlation to rounding, about three times faster.
     source_centre = source.mean(axis=0)
     target_centre = target.mean(axis=0)
     centred_source = source - source_centre
     centred_target = target - target_centre
-    scale = math.sqrt(
-        float((centred_target * centred_target).sum())
-        / float((centred_source * centred_source).sum())
-    )
+    source_norm2 = float((centred_source * centred_source).sum())
+    (a, b), (c, d) = centred_target.T.dot(centred_source)
     if rotation:
-        (a, b), (c, d) = centred_target.T.dot(centred_source)
         if allow_mirror and math.hypot(a - d, c + b) > math.hypot(a + d, c - b):
             angle = math.atan2(c + b, a - d)
             cos, sin = math.cos(angle), math.sin(angle)
+            scale = math.hypot(a - d, c + b) / source_norm2
             linear = scale * np.array([[cos, sin], [sin, -cos]])
         else:
             angle = math.atan2(c - b, a + d)
             cos, sin = math.cos(angle), math.sin(angle)
+            scale = math.hypot(a + d, c - b) / source_norm2
             linear = scale * np.array([[cos, -sin], [sin, cos]])
     else:
-        linear = scale * np.eye(2)
+        linear = (a + d) / source_norm2 * np.eye(2)
     h_matrix = np.eye(3)
     h_matrix[:2, :2] = linear
     h_matrix[:2, 2] = target_centre - linear.dot(source_centre)
@@ -352,40 +369,37 @@ def _procrustes_h_matrix(
     rotation: bool = True,
     allow_mirror: bool = False,
 ) -> NDArray[Any]:
-    # The homogeneous matrix of procrustes_alignment, of the points of the source and the target. In 2D the
-    # optimal rotation (or reflection) has a closed form; otherwise the operations of composing the centring
-    # translation of the source, the scale, the optimal rotation and the translation to the target's centre, in
-    # the same order (so the same matrix), without building the transforms, which is most of the time of a
-    # Procrustes alignment of a few points.
+    # The homogeneous matrix of procrustes_alignment, of the points of the source and the target. In 2D in closed
+    # form.
+    if source.shape[1] == 2:
+        return _procrustes_h_matrix_2d(source, target, rotation, allow_mirror)
+    return _procrustes_h_matrix_nd(source, target, rotation, allow_mirror)
+
+
+def _procrustes_h_matrix_nd(
+    source: NDArray[Any], target: NDArray[Any], rotation: bool, allow_mirror: bool
+) -> NDArray[Any]:
+    # The similarity that aligns the source to the target in any dimension (Umeyama, 1991): the optimal rotation R
+    # of the centred points (the identity without rotation), then the least-squares scale
+    # trace(R^T C) / ||centred source||^2 of their correlation C, and the translation that takes the source's
+    # centre to the target's.
     from .rotation import _optimal_rotation_matrix
 
     n_dims = source.shape[1]
-    if n_dims == 2:
-        return _procrustes_h_matrix_2d(source, target, rotation, allow_mirror)
-    target_centre = np.mean(target, axis=0)
-    source_centre = np.mean(source, axis=0)
-    scale = np.linalg.norm(target - target_centre) / np.linalg.norm(
-        source - source_centre
-    )
-    # the translation of the source to its centre, then the scale
-    h_matrix = np.eye(n_dims + 1)
-    source_translation = np.eye(n_dims + 1)
-    source_translation[:-1, -1] = -source_centre
-    h_matrix = np.dot(source_translation, h_matrix)
-    scaling = np.eye(n_dims + 1)
-    np.fill_diagonal(scaling, scale)
-    scaling[-1, -1] = 1
-    h_matrix = np.dot(scaling, h_matrix)
+    source_centre = source.mean(axis=0)
+    target_centre = target.mean(axis=0)
+    centred_source = source - source_centre
+    centred_target = target - target_centre
     if rotation:
-        # the rotation between the source, centred and scaled, and the centred target
-        aligned_source = np.dot(source, h_matrix[:-1, :-1].T) + h_matrix[:-1, -1]
-        aligned_target = np.dot(target, np.eye(n_dims).T) + -target_centre
-        rotating = np.eye(n_dims + 1)
-        rotating[:-1, :-1] = _optimal_rotation_matrix(
-            aligned_source, aligned_target, allow_mirror=allow_mirror
+        rotating = _optimal_rotation_matrix(
+            centred_source, centred_target, allow_mirror=allow_mirror
         )
-        h_matrix = np.dot(rotating, h_matrix)
-    # finally, the translation to the target's centre
-    target_translation = np.eye(n_dims + 1)
-    target_translation[:-1, -1] = -(-target_centre)
-    return np.dot(target_translation, h_matrix)
+    else:
+        rotating = np.eye(n_dims)
+    scale = float((centred_source.dot(rotating.T) * centred_target).sum()) / float(
+        (centred_source * centred_source).sum()
+    )
+    h_matrix = np.eye(n_dims + 1)
+    h_matrix[:-1, :-1] = scale * rotating
+    h_matrix[:-1, -1] = target_centre - h_matrix[:-1, :-1].dot(source_centre)
+    return h_matrix
