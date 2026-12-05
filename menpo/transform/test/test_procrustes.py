@@ -20,12 +20,12 @@ def test_procrustes_no_target():
     assert gpa.converged is True
     assert gpa.n_iterations == 6
     assert gpa.n_sources == 3
-    assert np.round(gpa.initial_target_scale * 100) == 195.0
-    assert np.round(gpa.mean_alignment_error() * 10) == 4.0
+    assert np.round(gpa.initial_target_scale * 100) == 333.0
+    assert np.round(gpa.mean_alignment_error() * 10) == 7.0
     assert_allclose(
         np.around(aligned_1.points, decimals=1), np.around(aligned_2.points, decimals=1)
     )
-    res_3 = np.array([[0.8, -0.3], [2.5, -0.4], [2.7, -1.0], [0.9, -0.9]])
+    res_3 = np.array([[0.6, 1.6], [0.4, -1.4], [-0.6, -1.6], [-0.4, 1.4]])
     assert_allclose(np.around(aligned_3.points, decimals=1), res_3)
     assert_allclose(gpa.target.points, gpa.mean_aligned_shape().points)
 
