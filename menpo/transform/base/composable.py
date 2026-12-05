@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from functools import reduce
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any
 
 from menpo.transform.base import Transform
 
@@ -70,8 +70,7 @@ class ComposableTransform(Transform):
             be returned. If not, a :map:`TransformChain` is returned instead.
         """
         if isinstance(transform, self.composes_with):
-            # composes_with is a class (or classes) of ComposableTransforms
-            return self._compose_before(cast(ComposableTransform, transform))
+            return self._compose_before(transform)
         else:
             # best we can do is a TransformChain, let Transform handle that.
             return Transform.compose_before(self, transform)
@@ -105,7 +104,7 @@ class ComposableTransform(Transform):
             be returned. If not, a :map:`TransformChain` is returned instead.
         """
         if isinstance(transform, self.composes_with):
-            return self._compose_after(cast(ComposableTransform, transform))
+            return self._compose_after(transform)
         else:
             # best we can do is a TransformChain, let Transform handle that.
             return Transform.compose_after(self, transform)
@@ -133,8 +132,7 @@ class ComposableTransform(Transform):
             If ``transform`` isn't an instance of :attr:`composes_inplace_with`
         """
         if isinstance(transform, self.composes_inplace_with):
-            # composes_inplace_with is what this class's hook takes
-            self._compose_before_inplace(cast("ComposableTransform", transform))
+            self._compose_before_inplace(transform)
         else:
             raise ValueError(
                 "{} can only compose inplace with {} - not {}".format(
@@ -165,8 +163,7 @@ class ComposableTransform(Transform):
             If ``transform`` isn't an instance of :attr:`composes_inplace_with`
         """
         if isinstance(transform, self.composes_inplace_with):
-            # composes_inplace_with is what this class's hook takes
-            self._compose_after_inplace(cast("ComposableTransform", transform))
+            self._compose_after_inplace(transform)
         else:
             raise ValueError(
                 "{} can only compose inplace with {} - not {}".format(
@@ -174,19 +171,19 @@ class ComposableTransform(Transform):
                 )
             )
 
-    def _compose_before(self, transform: ComposableTransform) -> ComposableTransform:
+    def _compose_before(self, transform: Transform) -> ComposableTransform:
         r"""
         Naive implementation of composition, ``self.copy()`` and then
         :meth:``compose_before_inplace``. Apply this transform **first**.
 
         Parameters
         ----------
-        transform : :map:`ComposableTransform`
+        transform : :map:`Transform`
             Transform to be applied **after** ``self``
 
         Returns
         -------
-        transform : :map:`ComposableTransform`
+        transform : :map:`Transform`
             The resulting transform.
         """
         # naive approach - copy followed by the inplace operation
@@ -194,19 +191,19 @@ class ComposableTransform(Transform):
         self_copy._compose_before_inplace(transform)
         return self_copy
 
-    def _compose_after(self, transform: ComposableTransform) -> ComposableTransform:
+    def _compose_after(self, transform: Transform) -> ComposableTransform:
         r"""
         Naive implementation of composition, ``self.copy()`` and then
         :meth:``compose_after_inplace``. Apply this transform **second**.
 
         Parameters
         ----------
-        transform : :map:`ComposableTransform`
+        transform : :map:`Transform`
             Transform to be applied **before** ``self``
 
         Returns
         -------
-        transform : :map:`ComposableTransform`
+        transform : :map:`Transform`
             The resulting transform.
         """
         # naive approach - copy followed by the inplace operation
@@ -214,7 +211,7 @@ class ComposableTransform(Transform):
         self_copy._compose_after_inplace(transform)
         return self_copy
 
-    def _compose_before_inplace(self, transform: ComposableTransform) -> None:
+    def _compose_before_inplace(self, transform: Transform) -> None:
         r"""
         Specialised inplace composition. This should be overridden to provide
         specific cases of composition as defined in
@@ -227,7 +224,7 @@ class ComposableTransform(Transform):
         """
         raise NotImplementedError()
 
-    def _compose_after_inplace(self, transform: ComposableTransform) -> None:
+    def _compose_after_inplace(self, transform: Transform) -> None:
         r"""
         Specialised inplace composition. This should be overridden to provide
         specific cases of composition as defined in
@@ -315,26 +312,26 @@ class TransformChain(ComposableTransform):
         """
         return Transform
 
-    def _compose_before_inplace(self, transform: ComposableTransform) -> None:
+    def _compose_before_inplace(self, transform: Transform) -> None:
         r"""
         Specialised inplace composition. In this case we merely keep a `list`
         of :map:`Transform` s to apply in order.
 
         Parameters
         ----------
-        transform : :map:`ComposableTransform`
+        transform : :map:`Transform`
             Transform to be applied **after** ``self``
         """
         self.transforms.append(transform)
 
-    def _compose_after_inplace(self, transform: ComposableTransform) -> None:
+    def _compose_after_inplace(self, transform: Transform) -> None:
         r"""
         Specialised inplace composition. In this case we merely keep a `list`
         of :map:`Transform`s to apply in order.
 
         Parameters
         ----------
-        transform : :map:`ComposableTransform`
+        transform : :map:`Transform`
             Transform to be applied **before** ``self``
         """
         self.transforms.insert(0, transform)
