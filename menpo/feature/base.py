@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from functools import wraps
-from typing import TYPE_CHECKING, Any, Concatenate, ParamSpec, TypeVar, cast
+from functools import update_wrapper
+from typing import TYPE_CHECKING, Any, Concatenate, ParamSpec, Protocol, cast, overload
 
 import numpy as np
 
+from menpo.base import partial_doc
 from menpo.image import Image, MaskedImage
 from menpo.image.boolean import mask_from_array
 from menpo.transform import NonUniformScale, Translation
@@ -16,8 +17,25 @@ if TYPE_CHECKING:
     from menpo.transform.base.composable import ComposableTransform
 
 P = ParamSpec("P")
-#: a feature takes an Image and returns an Image, or takes an array and returns an array
-ImageOrArray = TypeVar("ImageOrArray", Image, np.ndarray)
+
+
+class Feature(Protocol[P]):
+    r"""
+    What :func:`imgfeature`, :func:`ndfeature` and :func:`winitfeature` make of a function: it takes an image and
+    returns an image of the features (a :map:`MaskedImage` keeps its mask, so it is a :map:`MaskedImage` too), or takes
+    an array of pixels and returns an array. The other arguments are those of the function.
+    """
+
+    @overload
+    def __call__(
+        self, image: NDArray[Any], *args: P.args, **kwargs: P.kwargs
+    ) -> NDArray[Any]: ...
+    @overload
+    def __call__(
+        self, image: MaskedImage, *args: P.args, **kwargs: P.kwargs
+    ) -> MaskedImage: ...
+    @overload
+    def __call__(self, image: Image, *args: P.args, **kwargs: P.kwargs) -> Image: ...
 
 
 def lm_centres_correction(centres: NDArray[Any]) -> ComposableTransform:
@@ -105,53 +123,68 @@ def rebuild_feature_image_with_centres(
     return new_image
 
 
-def imgfeature(
-    wrapped: Callable[Concatenate[Image, P], Image],
-) -> Callable[Concatenate[ImageOrArray, P], ImageOrArray]:
-    @wraps(wrapped)
-    def wrapper(image: ImageOrArray, *args: P.args, **kwargs: P.kwargs) -> ImageOrArray:
+def partial_feature(feature: Feature[P], **kwargs: Any) -> Feature[...]:
+    r"""
+    A feature with some of its keyword arguments fixed, and the documentation of ``feature``: unlike a
+    :func:`functools.partial`, a type checker knows it gives what ``feature`` gives.
+    """
+    return cast("Feature[...]", partial_doc(feature, **kwargs))
+
+
+def _as_feature(
+    wrapper: Callable[Concatenate[Image | NDArray[Any], P], Image | NDArray[Any]],
+    wrapped: Callable[..., Any],
+) -> Feature[P]:
+    # what kind of result the wrapper gives follows from what it is given (an array for an array, otherwise an image of
+    # the class rebuild_feature_image makes, which keeps a mask), which is what the overloads of Feature say
+    update_wrapper(wrapper, wrapped)
+    return cast("Feature[P]", wrapper)
+
+
+def imgfeature(wrapped: Callable[Concatenate[Image, P], Image]) -> Feature[P]:
+    def wrapper(
+        image: Image | NDArray[Any], *args: P.args, **kwargs: P.kwargs
+    ) -> Image | NDArray[Any]:
         if isinstance(image, np.ndarray):
             # ndarray supplied to Image feature - build a
             # temp image for it and just return the pixels
-            pixels = wrapped(Image(image, copy=False), *args, **kwargs).pixels
-            return cast("ImageOrArray", pixels)
+            return wrapped(Image(image, copy=False), *args, **kwargs).pixels
         else:
-            return cast("ImageOrArray", wrapped(image, *args, **kwargs))
+            return wrapped(image, *args, **kwargs)
 
-    return wrapper
+    return _as_feature(wrapper, wrapped)
 
 
 def ndfeature(
     wrapped: Callable[Concatenate[NDArray[Any], P], NDArray[Any]],
-) -> Callable[Concatenate[ImageOrArray, P], ImageOrArray]:
-    @wraps(wrapped)
-    def wrapper(image: ImageOrArray, *args: P.args, **kwargs: P.kwargs) -> ImageOrArray:
+) -> Feature[P]:
+    def wrapper(
+        image: Image | NDArray[Any], *args: P.args, **kwargs: P.kwargs
+    ) -> Image | NDArray[Any]:
         if not isinstance(image, np.ndarray):
             # Image supplied to ndarray feature -
             # extract pixels and go
             feature = wrapped(image.pixels, *args, **kwargs)
-            return cast("ImageOrArray", rebuild_feature_image(image, feature))
+            return rebuild_feature_image(image, feature)
         else:
-            return cast("ImageOrArray", wrapped(image, *args, **kwargs))
+            return wrapped(image, *args, **kwargs)
 
-    return wrapper
+    return _as_feature(wrapper, wrapped)
 
 
 def winitfeature(
     wrapped: Callable[Concatenate[NDArray[Any], P], tuple[NDArray[Any], Any]],
-) -> Callable[Concatenate[ImageOrArray, P], ImageOrArray]:
-    @wraps(wrapped)
-    def wrapper(image: ImageOrArray, *args: P.args, **kwargs: P.kwargs) -> ImageOrArray:
+) -> Feature[P]:
+    def wrapper(
+        image: Image | NDArray[Any], *args: P.args, **kwargs: P.kwargs
+    ) -> Image | NDArray[Any]:
         if not isinstance(image, np.ndarray):
             # Image supplied to ndarray feature -
             # extract pixels and go
             feature, centres = wrapped(image.pixels, *args, **kwargs)
-            return cast(
-                "ImageOrArray",
-                rebuild_feature_image_with_centres(image, feature, centres),
-            )
+            return rebuild_feature_image_with_centres(image, feature, centres)
         else:
             # user just supplied ndarray - give them ndarray back
-            return cast("ImageOrArray", wrapped(image, *args, **kwargs)[0])
+            return wrapped(image, *args, **kwargs)[0]
 
-    return wrapper
+    return _as_feature(wrapper, wrapped)

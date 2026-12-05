@@ -112,6 +112,26 @@ def test_homogeneous_transforms_compose_to_a_homogeneous_one() -> None:
     assert isinstance(chain, TransformChain)
 
 
+def test_a_feature_gives_what_it_is_given() -> None:
+    from menpo.feature import double_igo, gradient, igo, normalize_std
+
+    pixels = np.random.RandomState(0).rand(1, 8, 8)
+    image = Image(pixels)
+    masked = MaskedImage(pixels)
+    assert_type(igo(pixels), NDArray[Any])
+    assert_type(igo(image, double_angles=True), Image)
+    # a masked image keeps its mask, so it is a masked image of features
+    assert_type(gradient(masked), MaskedImage)
+    assert isinstance(gradient(masked), MaskedImage)
+    assert_type(normalize_std(masked), MaskedImage)
+    assert isinstance(normalize_std(masked), MaskedImage)
+    assert_type(double_igo(masked), MaskedImage)
+    assert isinstance(double_igo(masked), MaskedImage)
+
+    def misspelt() -> None:  # only for the type checkers: it would fail when run
+        igo(image, double_angle=True)  # type: ignore[call-overload]  # ty: ignore[no-matching-overload]
+
+
 def test_predefined_graphs_have_the_type_of_their_class() -> None:
     from menpo.shape import PointDirectedGraph, PointTree, PointUndirectedGraph, Tree
     from menpo.shape.graph_predefined import chain_graph, complete_graph, star_graph
