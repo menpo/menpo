@@ -488,3 +488,21 @@ def test_pca_noise_variance_is_the_probabilistic_pca_maximum_likelihood(n, d):
         assert_allclose(
             model.trim_components(q + 2).trim_components(q).noise_variance(), noise
         )
+
+
+@pytest.mark.parametrize("centre", [True, False])
+def test_pca_increments_with_forgetting_are_the_weighted_batch_pca(centre):
+    rng = np.random.RandomState(5)
+    X = rng.standard_normal((30, 6)) @ rng.standard_normal((6, 6)) + 2
+    f = 0.5
+    model = PCAVectorModel(X[:10].copy(), centre=centre)
+    model.increment_inplace(X[10:20], forgetting_factor=f)
+    model.increment_inplace(X[20:], forgetting_factor=f)
+    # the first ten samples have been forgotten twice
+    w = np.hstack((np.full(10, f * f), np.full(10, f), np.ones(10)))
+    assert_allclose(model.n_samples, w.sum())
+    m = (w[:, None] * X).sum(axis=0) / w.sum() if centre else np.zeros(6)
+    Xc = X - m
+    eigenvalues = np.linalg.eigvalsh((w[:, None] * Xc).T @ Xc / (w.sum() - 1))
+    assert_allclose(model.mean(), m, atol=1e-12)
+    assert_allclose(model.eigenvalues, eigenvalues[::-1], rtol=1e-10)
