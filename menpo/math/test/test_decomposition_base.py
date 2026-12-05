@@ -163,10 +163,10 @@ def test_ipca_samples_yescentre():
 def test_ipca_samples_nocentre():
     n_a = large_samples_data_matrix.shape[0] // 2
     A = large_samples_data_matrix[:n_a, :]
-    U_a, l_a, m_a = pca(A, centre=False)
+    U_a, l_a, _ = pca(A, centre=False)
 
     B = large_samples_data_matrix[n_a:, :]
-    i_U, i_l, i_m = ipca(B, U_a, l_a, n_a, m_a=m_a)
+    i_U, i_l, i_m = ipca(B, U_a, l_a, n_a, m_a=None)
 
     b_U, b_l, b_m = pca(large_samples_data_matrix, centre=False)
 
@@ -197,10 +197,10 @@ def test_ipca_features_nocentre():
 
     n_a = C.shape[0] // 2
     A = C[:n_a, :]
-    U_a, l_a, m_a = pca(A, centre=False)
+    U_a, l_a, _ = pca(A, centre=False)
 
     B = C[n_a:, :]
-    i_U, i_l, i_m = ipca(B, U_a, l_a, n_a, m_a=m_a)
+    i_U, i_l, i_m = ipca(B, U_a, l_a, n_a, m_a=None)
 
     b_U, b_l, b_m = pca(C, centre=False)
 

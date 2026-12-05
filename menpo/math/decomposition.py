@@ -234,6 +234,12 @@ def ipca(
     Perform Incremental PCA on the eigenvectors ``U_a``, eigenvalues ``l_a`` and
     mean vector ``m_a`` (if present) given a new data matrix ``B``.
 
+    The result is the PCA of :func:`pca` on all the samples, old and new, with
+    the old samples weighted by the forgetting factor ``f``: the mean is the
+    weighted mean and the eigenvalues are those of the weighted scatter
+    matrix divided by ``n - 1``, where ``n = f * n_a + n_b`` is the weighted
+    number of samples (the ``n_a`` of the next increment).
+
     Parameters
     ----------
     B : ``(n_samples, n_dims)`` `ndarray`
@@ -242,21 +248,25 @@ def ipca(
         Eigenvectors to be updated.
     l_a : (n_components) `ndarray`
         Eigenvalues to be updated.
-    n_a : `int`
-        Total number of samples used to produce U_a, s_a and m_a.
+    n_a : `float`
+        Number of samples used to produce U_a, l_a and m_a (the weighted
+        number, if they come from an increment with ``f < 1``).
     m_a : ``(n_dims,)`` `ndarray`, optional
-        Mean to be updated. If ``None`` or ``(n_dims,)`` `ndarray` filled
-        with 0s the data matrix will not be centred.
+        Mean to be updated, for a centred PCA. If ``None`` the PCA is not
+        centred (as :func:`pca` with ``centre=False``): the data are not
+        centred and the returned mean is zero.
     f : ``[0, 1]`` `float`, optional
-        Forgetting factor that weights the relative contribution of new
-        samples vs old samples. If 1.0, all samples are weighted equally
-        and, hence, the results is the exact same as performing batch
-        PCA on the concatenated list of old and new simples. If <1.0,
-        more emphasis is put on the new samples. See [1] for details.
+        Forgetting factor: the weight of each old sample relative to a new
+        one, in both the mean and the scatter matrix. If 1.0, all samples are
+        weighted equally and, hence, the result is the same as performing
+        batch PCA on the concatenated list of old and new samples. If <1.0,
+        more emphasis is put on the new samples. (Ross et al. [1] scale the
+        singular values by ``f``, which weights the old scatter by ``f**2``
+        but the old mean by ``f``; here they are scaled by ``sqrt(f)``.)
     eps : `float`, optional
         Tolerance value for positive eigenvalue. Those eigenvalues smaller
-        than the specified eps value, together with their corresponding
-        eigenvectors, will be automatically discarded.
+        than ``eps`` times the largest one, together with their corresponding
+        eigenvectors, are discarded, as in :func:`pca`.
 
     Returns
     -------
@@ -272,26 +282,25 @@ def ipca(
     .. [1] David Ross, Jongwoo Lim, Ruei-Sung Lin, Ming-Hsuan Yang.
        "Incremental Learning for Robust Visual Tracking". IJCV, 2007.
     """
-    # multiply current eigenvalues by total number of samples and square
-    # root them to obtain singular values of the original data.
+    # the singular values of the (centred) old data: its scatter matrix is
+    # (n_a - 1) times its covariance
     s_a = np.sqrt((n_a - 1) * l_a)
 
     # obtain number of dimensions and number of samples of new data.
     n_b, d = B.shape
-    # multiply the number of samples of the original data by the forgetting
-    # factor
+    # the weighted number of old samples, and of all of them
     n_a *= f
-    # total number of samples
     n = n_a + n_b
 
-    if m_a is not None and not np.all(m_a == 0):
+    if m_a is not None:
         # centred ipca; compute mean of new data
         m_b = np.mean(B, axis=0)
-        # compute new mean
+        # compute new (weighted) mean
         m = (n_a / n) * m_a + (n_b / n) * m_b
         # centre new data
         B = B - m_b
-        # augment centred data with extra sample
+        # augment centred data with extra sample: the scatter of the two means
+        # about the new one
         B = np.vstack((B, np.sqrt((n_a * n_b) / n) * (m_b - m_a)))
     else:
         m = np.zeros(d, dtype=B.dtype)
@@ -301,11 +310,12 @@ def ipca(
     # orthogonalise the previous projection using QR
     B_tilde = np.linalg.qr(PB.T)[0].T
 
-    # form R matrix
-    S_a = np.diag(s_a)
+    # form R matrix: the old scatter weighted by f is that of the singular
+    # values scaled by sqrt(f)
+    S_a = np.diag(np.sqrt(f) * s_a)
     R = np.hstack(
         (
-            np.vstack((f * S_a, B.dot(U_a.T))),
+            np.vstack((S_a, B.dot(U_a.T))),
             np.vstack(
                 (
                     np.zeros((S_a.shape[0], B_tilde.shape[0]), dtype=B.dtype),
@@ -320,8 +330,9 @@ def ipca(
 
     # compute new eigenvalues
     l = s_tilde**2 / (n - 1)
-    # keep only positive eigenvalues within tolerance
-    l = l[l > eps]
+    # keep only positive eigenvalues within tolerance (relative to the largest
+    # one, as pca does)
+    l = l[l > l.max(initial=0.0) * eps]
 
     U = Vt_tilde.dot(np.vstack((U_a, B_tilde)))[: len(l), :]
 
