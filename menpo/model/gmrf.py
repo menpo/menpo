@@ -934,6 +934,35 @@ def _increment_dense_diagonal_precision(
     return precision, covariances
 
 
+def _precision_function(
+    graph: UndirectedGraph | DirectedGraph | Tree,
+    sparse: bool,
+    mode: str,
+    increment: bool,
+) -> Callable[..., Any]:
+    """The function that creates (or increments) the precision matrix of a GMRF: block diagonal when the graph has no
+    edges, sparse or dense as asked."""
+    if graph.n_edges == 0:
+        if increment:
+            return (
+                _increment_sparse_diagonal_precision
+                if sparse
+                else _increment_dense_diagonal_precision
+            )
+        return (
+            _create_sparse_diagonal_precision
+            if sparse
+            else _create_dense_diagonal_precision
+        )
+    if increment:
+        if sparse:
+            return partial(_increment_sparse_precision, mode=mode)
+        return partial(_increment_dense_precision, mode=mode)
+    if sparse:
+        return partial(_create_sparse_precision, mode=mode)
+    return partial(_create_dense_precision, mode=mode)
+
+
 def _increment_multivariate_gaussian_mean(
     X: NDArray[Any], m: NDArray[Any], n: float
 ) -> NDArray[Any]:
@@ -1109,27 +1138,9 @@ class GMRFVectorModel(InstanceConversions[InstanceT]):
 
         # Select correct method to create the precision matrix based on the
         # graph type and the sparse flag
-        constructor: Callable[..., Any]
-        if self.graph.n_edges == 0:
-            if self.sparse:
-                constructor = cast(
-                    "Callable[..., Any]", _create_sparse_diagonal_precision
-                )
-            else:
-                constructor = cast(
-                    "Callable[..., Any]", _create_dense_diagonal_precision
-                )
-        else:
-            if self.sparse:
-                constructor = cast(
-                    "Callable[..., Any]",
-                    partial(_create_sparse_precision, mode=self.mode),
-                )
-            else:
-                constructor = cast(
-                    "Callable[..., Any]",
-                    partial(_create_dense_precision, mode=self.mode),
-                )
+        constructor = _precision_function(
+            self.graph, self.sparse, self.mode, increment=False
+        )
 
         # Create the precision matrix and optionally store the covariance
         # matrices
@@ -1222,27 +1233,9 @@ class GMRFVectorModel(InstanceConversions[InstanceT]):
 
         # Select correct method to create the precision matrix based on the
         # graph type and the sparse flag
-        constructor: Callable[..., Any]
-        if self.graph.n_edges == 0:
-            if self.sparse:
-                constructor = cast(
-                    "Callable[..., Any]", _increment_sparse_diagonal_precision
-                )
-            else:
-                constructor = cast(
-                    "Callable[..., Any]", _increment_dense_diagonal_precision
-                )
-        else:
-            if self.sparse:
-                constructor = cast(
-                    "Callable[..., Any]",
-                    partial(_increment_sparse_precision, mode=self.mode),
-                )
-            else:
-                constructor = cast(
-                    "Callable[..., Any]",
-                    partial(_increment_dense_precision, mode=self.mode),
-                )
+        constructor = _precision_function(
+            self.graph, self.sparse, self.mode, increment=True
+        )
 
         # Create the precision matrix and optionally store the covariance
         # matrices
