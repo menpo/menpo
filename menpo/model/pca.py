@@ -476,19 +476,40 @@ class PCAVectorModel(MeanLinearVectorModel[InstanceT]):
 
     def noise_variance(self) -> float:
         r"""
-        Returns the average variance captured by the inactive components,
-        i.e. the sample noise assumed in a Probabilistic PCA formulation.
+        Returns the variance of the isotropic noise of a Probabilistic PCA
+        model with these components: the maximum likelihood estimate of
+        Tipping and Bishop [1],
 
-        If all components are active, then ``noise_variance == 0.0``.
+        .. math::
+
+            \sigma^2 = \frac{1}{d - q} \sum_{j = q + 1}^{d} \lambda_j,
+
+        the variance the components do not capture (:meth:`original_variance`
+        minus :meth:`variance`) spread over the ``d - q`` directions they do not
+        span, where ``d`` is ``n_features`` and ``q`` is ``n_components``. The
+        eigenvalues of the covariance that are zero (there are at least
+        ``d - n_samples + 1`` when ``n_samples <= d``) count among those
+        directions.
+
+        If no components have been trimmed, or the components span all
+        ``n_features`` dimensions, then ``noise_variance == 0.0``.
 
         Returns
         -------
         noise_variance : `float`
-            The mean variance of the inactive components.
+            The variance not captured by the components, per remaining
+            dimension.
+
+        References
+        ----------
+        .. [1] M. E. Tipping, C. M. Bishop. "Probabilistic Principal Component
+           Analysis". Journal of the Royal Statistical Society B, 1999.
         """
-        if self._trimmed_eigenvalues.size != 0:
-            return self._trimmed_eigenvalues.mean()
-        return 0.0
+        if self._trimmed_eigenvalues.size == 0 or self.n_components >= self.n_features:
+            return 0.0
+        return float(self._trimmed_eigenvalues.sum()) / (
+            self.n_features - self.n_components
+        )
 
     def noise_variance_ratio(self) -> float:
         r"""
