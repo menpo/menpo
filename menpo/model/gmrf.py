@@ -27,17 +27,35 @@ if TYPE_CHECKING:
 def _covariance_matrix_inverse(
     cov_mat: NDArray[Any], n_components: float | None
 ) -> NDArray[Any]:
-    if n_components is None:
-        return np.linalg.inv(cov_mat)
-    else:
-        try:
-            s, v, d = np.linalg.svd(cov_mat)
-            s = s[:, :n_components]
-            v = v[:n_components]
-            d = d[:n_components, :]
-            return s.dot(np.diag(1 / v)).dot(d)
-        except:
-            return np.linalg.inv(cov_mat)
+    # The (pseudo-)inverse of a sample covariance over its numerical range,
+    # truncated to its n_components largest eigenvalues if given. With fewer
+    # samples than features the covariance is singular, and inverting it
+    # outright gives a meaningless, indefinite matrix of huge values; over its
+    # range the inverse is positive semi-definite and equals the inverse of a
+    # full rank covariance to rounding.
+    eigenvalues, eigenvectors = _covariance_eigenpairs(cov_mat, n_components)
+    return (eigenvectors / eigenvalues).dot(eigenvectors.T)
+
+
+def _covariance_eigenpairs(
+    cov_mat: NDArray[Any], n_components: float | None
+) -> tuple[NDArray[Any], NDArray[Any]]:
+    # The eigenpairs of a sample covariance that _covariance_matrix_inverse
+    # inverts: those of its numerical range, at most n_components of them,
+    # largest first
+    eigenvalues, eigenvectors = np.linalg.eigh(cov_mat)
+    eigenvalues, eigenvectors = eigenvalues[::-1], eigenvectors[:, ::-1]
+    tolerance = eigenvalues[0] * cov_mat.shape[0] * np.finfo(cov_mat.dtype).eps
+    rank = int(np.sum(eigenvalues > tolerance))
+    if n_components is not None:
+        rank = min(rank, int(n_components))
+    return eigenvalues[:rank], eigenvectors[:, :rank]
+
+
+def _is_inverted_exactly(cov_mat: NDArray[Any], n_components: float | None) -> bool:
+    # whether _covariance_matrix_inverse gives the true inverse (full rank,
+    # not truncated)
+    return _covariance_eigenpairs(cov_mat, n_components)[0].size == cov_mat.shape[0]
 
 
 def _tree_degrees(graph: UndirectedGraph | DirectedGraph | Tree) -> NDArray[Any] | None:
@@ -69,6 +87,7 @@ def _tree_separator_precisions(
     graph: UndirectedGraph | DirectedGraph | Tree,
     vertex_covariances: dict[int, NDArray[Any]],
     n_components: float | None,
+    edges_inverted_exactly: bool,
 ) -> list[tuple[int, NDArray[Any]]]:
     # For a tree the maximum likelihood precision of a GMRF (in concatenation
     # mode) is
@@ -77,8 +96,12 @@ def _tree_separator_precisions(
     # and vertices: its covariance has the empirical covariances on every
     # edge and vertex. These are the vertex blocks (deg(v) - 1) inv(S_v) to
     # subtract from the sum over the edges; none if the graph is not a tree.
+    # The formula needs the edge covariances inverted exactly: if one is
+    # singular (fewer samples than features) or truncated to n_components,
+    # the difference can be indefinite, so the sum over the edges (positive
+    # semi-definite) is kept, as for a graph with cycles.
     degrees = _tree_degrees(graph)
-    if degrees is None:
+    if degrees is None or not edges_inverted_exactly:
         return []
     return [
         (
@@ -171,6 +194,7 @@ def _create_sparse_precision(
         edges = range(graph.n_edges)
 
     vertex_covariances: dict[int, NDArray[Any]] = {}
+    edges_inverted_exactly = True
     # Compute covariance matrix for each edge, invert it and store it
     count = -1
     for e in edges:
@@ -203,6 +227,8 @@ def _create_sparse_precision(
             ]
 
         # invert it
+        if mode == "concatenation":
+            edges_inverted_exactly &= _is_inverted_exactly(covmat, n_components)
         covmat = _covariance_matrix_inverse(covmat, n_components)
 
         # store it
@@ -252,7 +278,9 @@ def _create_sparse_precision(
     # for a tree, subtract the separators' precisions (see
     # _tree_separator_precisions)
     if mode == "concatenation":
-        separators = _tree_separator_precisions(graph, vertex_covariances, n_components)
+        separators = _tree_separator_precisions(
+            graph, vertex_covariances, n_components, edges_inverted_exactly
+        )
         if separators:
             vertices = np.array([v for v, _ in separators])
             all_blocks = np.concatenate(
@@ -373,6 +401,7 @@ def _create_dense_precision(
         edges = range(graph.n_edges)
 
     vertex_covariances: dict[int, NDArray[Any]] = {}
+    edges_inverted_exactly = True
     # Compute covariance matrix for each edge, invert it and store it
     for e in edges:
         # edge vertices
@@ -404,6 +433,8 @@ def _create_dense_precision(
             ]
 
         # invert it
+        if mode == "concatenation":
+            edges_inverted_exactly &= _is_inverted_exactly(covmat, n_components)
         covmat = _covariance_matrix_inverse(covmat, n_components)
 
         # store it
@@ -438,7 +469,7 @@ def _create_dense_precision(
     # _tree_separator_precisions)
     if mode == "concatenation":
         for v, block in _tree_separator_precisions(
-            graph, vertex_covariances, n_components
+            graph, vertex_covariances, n_components, edges_inverted_exactly
         ):
             i_from = v * n_features_per_vertex
             i_to = (v + 1) * n_features_per_vertex
@@ -694,6 +725,7 @@ def _increment_sparse_precision(
         edges = range(graph.n_edges)
 
     vertex_covariances: dict[int, NDArray[Any]] = {}
+    edges_inverted_exactly = True
     # Compute covariance matrix for each edge, invert it and store it
     count = -1
     for e in edges:
@@ -728,6 +760,8 @@ def _increment_sparse_precision(
             ]
 
         # invert it
+        if mode == "concatenation":
+            edges_inverted_exactly &= _is_inverted_exactly(covariances[e], n_components)
         covmat = _covariance_matrix_inverse(covariances[e], n_components)
 
         # store it
@@ -777,7 +811,9 @@ def _increment_sparse_precision(
     # for a tree, subtract the separators' precisions (see
     # _tree_separator_precisions)
     if mode == "concatenation":
-        separators = _tree_separator_precisions(graph, vertex_covariances, n_components)
+        separators = _tree_separator_precisions(
+            graph, vertex_covariances, n_components, edges_inverted_exactly
+        )
         if separators:
             vertices = np.array([v for v, _ in separators])
             all_blocks = np.concatenate(
@@ -851,6 +887,7 @@ def _increment_dense_precision(
         edges = range(graph.n_edges)
 
     vertex_covariances: dict[int, NDArray[Any]] = {}
+    edges_inverted_exactly = True
     # Compute covariance matrix for each edge, invert it and store it
     for e in edges:
         # edge vertices
@@ -884,6 +921,8 @@ def _increment_dense_precision(
             ]
 
         # invert it
+        if mode == "concatenation":
+            edges_inverted_exactly &= _is_inverted_exactly(covariances[e], n_components)
         covmat = _covariance_matrix_inverse(covariances[e], n_components)
 
         # store it
@@ -918,7 +957,7 @@ def _increment_dense_precision(
     # _tree_separator_precisions)
     if mode == "concatenation":
         for v, block in _tree_separator_precisions(
-            graph, vertex_covariances, n_components
+            graph, vertex_covariances, n_components, edges_inverted_exactly
         ):
             i_from = v * n_features_per_vertex
             i_to = (v + 1) * n_features_per_vertex
