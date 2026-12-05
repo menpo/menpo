@@ -81,6 +81,20 @@ changes when the code runs, but:
 
 Other breaking changes:
 
+- The options of ``view()`` and ``view_landmarks()`` are keyword-only and the
+  same across the shapes (`#932`_): each shape takes every option of the shape it
+  extends, so a ``TriMesh`` takes those of a ``PointCloud``, and nothing else. A
+  misspelt or unknown option raises a ``TypeError``: several views took and
+  dropped any option (``PointCloud``, ``PointGraph``, ``TriMesh`` and the coloured
+  and textured meshes). A ``PointCloud`` takes the line options of a
+  ``PointGraph`` (it has no edges, so it draws no lines). The 3D view of a
+  ``TriMesh`` (and of a coloured or textured one) can draw its edges, points and
+  numbers over it (``render_lines``, ``render_markers``, ``render_numbering``,
+  off by default), and without its texture takes the marker options of a
+  ``TriMesh``. A ``LabelledPointUndirectedGraph`` takes ``label``, its name in the
+  legend as for a ``PointGraph``. The landmark views give the label and legend
+  options only to a labelled landmark group (``labelled_view_options``). The
+  options with the same name have the same type in every view.
 - ``BooleanImage`` and ``MaskedImage`` take the arguments of ``Image`` where they overrode a method with fewer (`#915`_):
   ``BooleanImage.from_vector(vector, n_channels, copy)`` (the second positional argument was ``copy``; only ``1`` or ``None``
   channels are accepted), ``MaskedImage.from_vector(vector, n_channels, copy)``, ``MaskedImage.normalize_std(mode,
@@ -356,6 +370,7 @@ Github Pull Requests
 .. _#929: https://github.com/menpo/menpo/pull/929
 .. _#930: https://github.com/menpo/menpo/pull/930
 .. _#931: https://github.com/menpo/menpo/pull/931
+.. _#932: https://github.com/menpo/menpo/pull/932
 .. _#920: https://github.com/menpo/menpo/pull/920
 .. _#921: https://github.com/menpo/menpo/pull/921
 .. _#922: https://github.com/menpo/menpo/pull/922

@@ -31,6 +31,7 @@ if TYPE_CHECKING:
         FontStyle,
         FontWeight,
         Limits,
+        LineStyle,
         MarkerStyle,
         Ticks,
     )
@@ -523,8 +524,9 @@ class MaskedImage(Image[DT]):
         """
         self._set_masked_pixels(vector.reshape((self.n_channels, -1)), copy=copy)
 
-    def _view_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer  # ty: ignore[incompatible-method-override]
+    def _view_2d(
         self,
+        *,
         figure_id: FigureId = None,
         new_figure: bool = False,
         channels: int | Sequence[int] | str | None = None,
@@ -640,8 +642,9 @@ class MaskedImage(Image[DT]):
             figure_size=figure_size,
         )
 
-    def _view_landmarks_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer  # ty: ignore[incompatible-method-override]
+    def _view_landmarks_2d(
         self,
+        *,
         channels: int | Sequence[int] | str | None = None,
         masked: bool = True,
         group: str | None = None,
@@ -654,11 +657,11 @@ class MaskedImage(Image[DT]):
         alpha: float = 1.0,
         render_lines: bool = True,
         line_colour: Colours | None = None,
-        line_style: str = "-",
+        line_style: LineStyle = "-",
         line_width: float = 1,
         render_markers: bool = True,
         marker_style: MarkerStyle = "o",
-        marker_size: int = 5,
+        marker_size: float = 5,
         marker_face_colour: Colours | None = None,
         marker_edge_colour: Colours | None = None,
         marker_edge_width: float = 1.0,
@@ -666,8 +669,8 @@ class MaskedImage(Image[DT]):
         numbers_horizontal_align: str = "center",
         numbers_vertical_align: str = "bottom",
         numbers_font_name: FontName = "sans-serif",
-        numbers_font_size: int = 10,
-        numbers_font_style: str = "normal",
+        numbers_font_size: float = 10,
+        numbers_font_style: FontStyle = "normal",
         numbers_font_weight: FontWeight = "normal",
         numbers_font_colour: Colours | None = "k",
         render_legend: bool = False,
@@ -689,13 +692,13 @@ class MaskedImage(Image[DT]):
         legend_rounded_corners: bool = False,
         render_axes: bool = False,
         axes_font_name: FontName = "sans-serif",
-        axes_font_size: int = 10,
-        axes_font_style: str = "normal",
+        axes_font_size: float = 10,
+        axes_font_style: FontStyle = "normal",
         axes_font_weight: FontWeight = "normal",
-        axes_x_limits: float | tuple[float, float] | None = None,
-        axes_y_limits: tuple[float, float] | None = None,
-        axes_x_ticks: list[Any] | tuple[Any, ...] | None = None,
-        axes_y_ticks: list[Any] | tuple[Any, ...] | None = None,
+        axes_x_limits: Limits | None = None,
+        axes_y_limits: Limits | None = None,
+        axes_x_ticks: Ticks | None = None,
+        axes_y_ticks: Ticks | None = None,
         figure_size: FigureSize = (7, 7),
     ) -> Renderer:
         """

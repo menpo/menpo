@@ -1924,8 +1924,9 @@ class PointGraph(Graph, PointCloud):
         json_dict["landmarks"]["connectivity"] = self.edges.tolist()
         return json_dict
 
-    def _view_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer  # ty: ignore[incompatible-method-override]
+    def _view_2d(
         self,
+        *,
         figure_id: FigureId = None,
         new_figure: bool = False,
         image_view: bool = True,
@@ -1958,7 +1959,6 @@ class PointGraph(Graph, PointCloud):
         axes_y_ticks: Ticks | None = None,
         figure_size: FigureSize = (7, 7),
         label: str | None = None,
-        **kwargs: Any,
     ) -> Renderer:
         r"""
         Visualization of the PointGraph in 2D.
@@ -2123,8 +2123,9 @@ class PointGraph(Graph, PointCloud):
         )
         return renderer
 
-    def _view_landmarks_2d(  # type: ignore[override]  # view hooks take the parameters of their own viewer  # ty: ignore[incompatible-method-override]
+    def _view_landmarks_2d(
         self,
+        *,
         group: str | None = None,
         with_labels: None | str | list[str] = None,
         without_labels: None | str | list[str] = None,
@@ -2133,11 +2134,11 @@ class PointGraph(Graph, PointCloud):
         image_view: bool = True,
         render_lines: bool = True,
         line_colour: Colours = "k",
-        line_style: str = "-",
+        line_style: LineStyle = "-",
         line_width: float = 2,
         render_markers: bool = True,
         marker_style: MarkerStyle = "s",
-        marker_size: int = 7,
+        marker_size: float = 7,
         marker_face_colour: Colours = "k",
         marker_edge_colour: Colours = "k",
         marker_edge_width: float = 1.0,
@@ -2155,8 +2156,8 @@ class PointGraph(Graph, PointCloud):
         numbers_horizontal_align: str = "center",
         numbers_vertical_align: str = "bottom",
         numbers_font_name: FontName = "sans-serif",
-        numbers_font_size: int = 10,
-        numbers_font_style: str = "normal",
+        numbers_font_size: float = 10,
+        numbers_font_style: FontStyle = "normal",
         numbers_font_weight: FontWeight = "normal",
         numbers_font_colour: Colours = "k",
         render_legend: bool = False,
@@ -2178,13 +2179,13 @@ class PointGraph(Graph, PointCloud):
         legend_rounded_corners: bool = False,
         render_axes: bool = False,
         axes_font_name: FontName = "sans-serif",
-        axes_font_size: int = 10,
-        axes_font_style: str = "normal",
+        axes_font_size: float = 10,
+        axes_font_style: FontStyle = "normal",
         axes_font_weight: FontWeight = "normal",
-        axes_x_limits: float | tuple[float, float] | None = None,
-        axes_y_limits: tuple[float, float] | None = None,
-        axes_x_ticks: list[Any] | tuple[Any, ...] | None = None,
-        axes_y_ticks: list[Any] | tuple[Any, ...] | None = None,
+        axes_x_limits: Limits | None = None,
+        axes_y_limits: Limits | None = None,
+        axes_x_ticks: Ticks | None = None,
+        axes_y_ticks: Ticks | None = None,
         figure_size: FigureSize = (7, 7),
     ) -> Renderer:
         """
@@ -2420,6 +2421,10 @@ class PointGraph(Graph, PointCloud):
         ValueError
             If the landmark manager doesn't contain the provided group label.
         """
+        from menpo.shape.labelled import (
+            labelled_view_options,
+        )  # to avoid circular import
+
         if not self.has_landmarks:
             raise ValueError(
                 "PointGraph does not have landmarks attached, unable to view landmarks."
@@ -2444,11 +2449,31 @@ class PointGraph(Graph, PointCloud):
         if group is None:
             group = self.landmarks.group_labels[0]
         landmark_view = self.landmarks[group].view(
-            with_labels=with_labels,
-            without_labels=without_labels,
+            **labelled_view_options(
+                self.landmarks[group],
+                with_labels=with_labels,
+                without_labels=without_labels,
+                group=group,
+                render_legend=render_legend,
+                legend_title=legend_title,
+                legend_font_name=legend_font_name,
+                legend_font_style=legend_font_style,
+                legend_font_size=legend_font_size,
+                legend_font_weight=legend_font_weight,
+                legend_marker_scale=legend_marker_scale,
+                legend_location=legend_location,
+                legend_bbox_to_anchor=legend_bbox_to_anchor,
+                legend_border_axes_pad=legend_border_axes_pad,
+                legend_n_columns=legend_n_columns,
+                legend_horizontal_spacing=legend_horizontal_spacing,
+                legend_vertical_spacing=legend_vertical_spacing,
+                legend_border=legend_border,
+                legend_border_padding=legend_border_padding,
+                legend_shadow=legend_shadow,
+                legend_rounded_corners=legend_rounded_corners,
+            ),
             figure_id=self_view.figure_id,
             new_figure=False,
-            group=group,
             image_view=image_view,
             render_lines=render_lines_lms,
             line_colour=line_colour_lms,
@@ -2468,23 +2493,6 @@ class PointGraph(Graph, PointCloud):
             numbers_font_style=numbers_font_style,
             numbers_font_weight=numbers_font_weight,
             numbers_font_colour=numbers_font_colour,
-            render_legend=render_legend,
-            legend_title=legend_title,
-            legend_font_name=legend_font_name,
-            legend_font_style=legend_font_style,
-            legend_font_size=legend_font_size,
-            legend_font_weight=legend_font_weight,
-            legend_marker_scale=legend_marker_scale,
-            legend_location=legend_location,
-            legend_bbox_to_anchor=legend_bbox_to_anchor,
-            legend_border_axes_pad=legend_border_axes_pad,
-            legend_n_columns=legend_n_columns,
-            legend_horizontal_spacing=legend_horizontal_spacing,
-            legend_vertical_spacing=legend_vertical_spacing,
-            legend_border=legend_border,
-            legend_border_padding=legend_border_padding,
-            legend_shadow=legend_shadow,
-            legend_rounded_corners=legend_rounded_corners,
             render_axes=render_axes,
             axes_font_name=axes_font_name,
             axes_font_size=axes_font_size,
@@ -2499,8 +2507,9 @@ class PointGraph(Graph, PointCloud):
 
         return landmark_view
 
-    def _view_3d(  # type: ignore[override]  # view hooks take the parameters of their own viewer  # ty: ignore[incompatible-method-override]
+    def _view_3d(
         self,
+        *,
         figure_id: FigureId = None,
         new_figure: bool = True,
         render_lines: bool = True,
