@@ -494,7 +494,8 @@ class PCAVectorModel(MeanLinearVectorModel[InstanceT]):
         ``d - n_samples + 1`` when ``n_samples <= d``) count among those
         directions.
 
-        If no components have been trimmed, then ``noise_variance == 0.0``.
+        If no components have been trimmed, or the components span all
+        ``n_features`` dimensions, then ``noise_variance == 0.0``.
 
         Returns
         -------
@@ -507,7 +508,7 @@ class PCAVectorModel(MeanLinearVectorModel[InstanceT]):
         .. [1] M. E. Tipping, C. M. Bishop. "Probabilistic Principal Component
            Analysis". Journal of the Royal Statistical Society B, 1999.
         """
-        if self._trimmed_eigenvalues.size == 0:
+        if self._trimmed_eigenvalues.size == 0 or self.n_components >= self.n_features:
             return 0.0
         return float(self._trimmed_eigenvalues.sum()) / (
             self.n_features - self.n_components
@@ -954,12 +955,19 @@ class PCAVectorModel(MeanLinearVectorModel[InstanceT]):
             f=forgetting_factor,
         )
 
+        # the variance of the trimmed components was the scatter
+        # (n_samples - 1) * eigenvalue, which is now weighted by the forgetting
+        # factor and divided by the new (n_samples - 1), as the eigenvalues are
+        n_total = forgetting_factor * self.n_samples + n_new_samples
+        self._trimmed_eigenvalues = self._trimmed_eigenvalues * (
+            forgetting_factor * (self.n_samples - 1) / (n_total - 1)
+        )
         # update mean, components, eigenvalues and the (weighted) number of
         # samples
         self._mean = m_vector
         self._components = e_vectors
         self._eigenvalues = e_values
-        self.n_samples = forgetting_factor * self.n_samples + n_new_samples
+        self.n_samples = n_total
 
     def plot_eigenvalues(
         self,
