@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Self, cast
+from typing import TYPE_CHECKING, Any, Self, overload
 from warnings import warn
 
 import numpy as np
@@ -9,6 +9,7 @@ from menpo.base import MenpoDeprecationWarning, Vectorizable, describe
 from menpo.transform.base import (
     Alignment,
     ComposableTransform,
+    Transform,
     VComposable,
     VInvertible,
 )
@@ -323,10 +324,24 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         """
         return Homogeneous
 
+    @overload
+    def compose_before(self, transform: Homogeneous) -> Homogeneous: ...
+    @overload
+    def compose_before(self, transform: Transform) -> ComposableTransform: ...
+    def compose_before(self, transform: Transform) -> ComposableTransform:
+        # only for the type checkers: composing with another Homogeneous gives a Homogeneous (the first class the two
+        # share), anything else a TransformChain
+        return ComposableTransform.compose_before(self, transform)
+
+    @overload
+    def compose_after(self, transform: Homogeneous) -> Homogeneous: ...
+    @overload
+    def compose_after(self, transform: Transform) -> ComposableTransform: ...
+    def compose_after(self, transform: Transform) -> ComposableTransform:
+        return ComposableTransform.compose_after(self, transform)
+
     # noinspection PyProtectedMember
-    def _compose_before(
-        self, transform: ComposableTransform
-    ) -> Rotation | Similarity | Homogeneous:
+    def _compose_before(self, transform: ComposableTransform) -> Homogeneous:
         r"""
         Chains an Homogeneous family transform with another transform of the
         same family, producing a new transform that is the composition of
@@ -352,6 +367,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         # note that this overload of the basic _compose_before is just to
         # deal with the complexities of maintaining the correct class of
         # transform upon composition
+        transform = _as_homogeneous(transform)
         if isinstance(transform, type(self)):
             # He is a subclass of me - I can swallow him.
             # What if I'm an Alignment though? Rules of composition state we
@@ -364,7 +380,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
             new_self._compose_before_inplace(transform)
         elif isinstance(self, type(transform)):
             # I am a subclass of him - he can swallow me
-            new_self = cast("Homogeneous", transform._compose_after(self))
+            new_self = transform._compose_after(self)
         elif isinstance(self, Similarity) and isinstance(transform, Similarity):
             # we're both in the Similarity family
             new_self = Similarity(self.h_matrix)
@@ -380,9 +396,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         return new_self
 
     # noinspection PyProtectedMember
-    def _compose_after(
-        self, transform: ComposableTransform
-    ) -> Similarity | Affine | Homogeneous:
+    def _compose_after(self, transform: ComposableTransform) -> Homogeneous:
         r"""
         Chains an Homogeneous family transform with another transform of the
         same family, producing a new transform that is the composition of
@@ -409,6 +423,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         # note that this overload of the basic _compose_after is just to
         # deal with the complexities of maintaining the correct class of
         # transform upon composition
+        transform = _as_homogeneous(transform)
         if isinstance(transform, type(self)):
             # He is a subclass of me - I can swallow him.
             # What if I'm an Alignment though? Rules of composition state we
@@ -421,7 +436,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
             new_self._compose_after_inplace(transform)
         elif isinstance(self, type(transform)):
             # I am a subclass of him - he can swallow me
-            new_self = cast("Homogeneous", transform._compose_before(self))
+            new_self = transform._compose_before(self)
         elif isinstance(self, Similarity) and isinstance(transform, Similarity):
             # we're both in the Similarity family
             new_self = Similarity(self.h_matrix)
@@ -441,7 +456,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         # circumstances (e.g. the types will match) so we don't need to block
         # the setting of the matrix
         self._set_h_matrix(
-            np.dot(cast("Homogeneous", transform).h_matrix, self.h_matrix),
+            np.dot(_as_homogeneous(transform).h_matrix, self.h_matrix),
             copy=False,
             skip_checks=True,
         )
@@ -451,7 +466,7 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         # circumstances (e.g. the types will match) so we don't need to block
         # the setting of the matrix
         self._set_h_matrix(
-            np.dot(self.h_matrix, cast("Homogeneous", transform).h_matrix),
+            np.dot(self.h_matrix, _as_homogeneous(transform).h_matrix),
             copy=False,
             skip_checks=True,
         )
@@ -483,10 +498,18 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         return np.linalg.inv(self.h_matrix)
 
 
+def _as_homogeneous(transform: ComposableTransform) -> Homogeneous:
+    # a Homogeneous composes (in place too) only with what its composes_with and composes_inplace_with allow, all of
+    # them Homogeneous, so its composition hooks are only given those
+    if not isinstance(transform, Homogeneous):
+        raise TypeError(
+            f"a Homogeneous transform composes only with Homogeneous transforms, not {type(transform).__name__}"
+        )
+    return transform
+
+
 from .affine import Affine
 from .similarity import Similarity
 
 if TYPE_CHECKING:
     from numpy.typing import NDArray
-
-    from menpo.transform.homogeneous.rotation import Rotation

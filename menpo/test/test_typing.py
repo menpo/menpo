@@ -13,7 +13,7 @@ from menpo.io.types import LandmarkGroups
 from menpo.model import GMRFModel, GMRFVectorModel, PCAModel, PCAVectorModel
 from menpo.shape import DirectedGraph, PointCloud
 from menpo.transform import Homogeneous
-from menpo.transform.base import Transform
+from menpo.transform.base import ComposableTransform, Transform
 
 
 def test_return_transform_decides_the_type_of_the_result() -> None:
@@ -93,6 +93,23 @@ def test_a_transform_gives_back_what_it_is_given() -> None:
     cloud = PointCloud(np.zeros((3, 2)))
     assert_type(shift.apply(cloud), PointCloud)
     assert shift.apply(np.zeros((3, 2))).shape == (3, 2)
+
+
+def test_homogeneous_transforms_compose_to_a_homogeneous_one() -> None:
+    from menpo.transform import Rotation, Scale, ThinPlateSplines, Translation
+    from menpo.transform.base.composable import TransformChain
+
+    shift = Translation([1.0, 2.0])
+    rotate = Rotation.init_from_2d_ccw_angle(30.0)
+    composed = shift.compose_before(rotate).compose_after(Scale(2.0, n_dims=2))
+    assert_type(composed, Homogeneous)
+    assert isinstance(composed, Homogeneous)
+    assert_type(composed.h_matrix, NDArray[Any])
+    # anything else makes a chain, which is all the type checker is told
+    cloud = PointCloud(np.random.RandomState(0).rand(4, 2))
+    chain = shift.compose_before(ThinPlateSplines(cloud, cloud))
+    assert_type(chain, ComposableTransform)
+    assert isinstance(chain, TransformChain)
 
 
 def test_predefined_graphs_have_the_type_of_their_class() -> None:
