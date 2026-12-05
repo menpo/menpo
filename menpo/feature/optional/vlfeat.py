@@ -4,10 +4,10 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
-from menpo.base import MenpoMissingDependencyError, partial_doc
+from menpo.base import MenpoMissingDependencyError
 from menpo.image.base import normalize_pixels_range
 
-from ..base import winitfeature
+from ..base import partial_feature, winitfeature
 
 if TYPE_CHECKING:
     from numpy.typing import DTypeLike, NDArray
@@ -153,7 +153,7 @@ def dsift(
 
 
 # A predefined method for a 'faster' dsift method
-fast_dsift = partial_doc(
+fast_dsift = partial_feature(
     dsift,
     fast=True,
     cell_size_vertical=5,

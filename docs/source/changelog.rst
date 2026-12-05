@@ -55,6 +55,13 @@ changes when the code runs, but:
   ``compose_after`` gives a ``Homogeneous`` to a type checker (`#927`_), as it
   does when the code runs: composing with any other transform is still a
   ``ComposableTransform`` (a ``TransformChain``).
+- A feature (``igo``, ``gradient``, ``normalize_std``, ``double_igo``... and
+  any function decorated with ``ndfeature``, ``imgfeature`` or
+  ``winitfeature``) is a ``menpo.feature.base.Feature`` (`#928`_): given a
+  ``MaskedImage`` it gives a ``MaskedImage`` to a type checker (it was an
+  ``Image``), given an ``Image`` an ``Image`` and given an array an array, and
+  its other arguments are checked. ``partial_feature`` fixes some of them and
+  keeps that, which ``functools.partial`` does not.
 - The parameters of ``project``, ``reconstruct``, ``impute`` and ``project_out``
   of the linear models are named ``instance`` (they were ``vector``), as they
   were in ``PCAModel``, and ``PCAVectorModel.increment_inplace`` takes
@@ -320,6 +327,7 @@ Github Pull Requests
 .. _#925: https://github.com/menpo/menpo/pull/925
 .. _#926: https://github.com/menpo/menpo/pull/926
 .. _#927: https://github.com/menpo/menpo/pull/927
+.. _#928: https://github.com/menpo/menpo/pull/928
 .. _#920: https://github.com/menpo/menpo/pull/920
 .. _#921: https://github.com/menpo/menpo/pull/921
 .. _#922: https://github.com/menpo/menpo/pull/922
