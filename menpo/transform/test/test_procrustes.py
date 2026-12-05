@@ -94,10 +94,11 @@ def _procrustes_by_composing_transforms(source, target, rotation, allow_mirror):
 @pytest.mark.parametrize("n_dims", [2, 3])
 @pytest.mark.parametrize("rotation", [True, False])
 @pytest.mark.parametrize("allow_mirror", [True, False])
-def test_procrustes_is_exactly_the_composition_of_its_transforms(
+def test_procrustes_is_the_composition_of_its_transforms(
     n_dims, rotation, allow_mirror
 ):
-    # it computes the matrix directly, with the same operations in the same order
+    # it computes the matrix directly: in 3D with the same operations in the same order (so exactly), in 2D in
+    # closed form (to rounding)
     from menpo.transform import AlignmentSimilarity
     from menpo.transform.homogeneous.similarity import procrustes_alignment
 
@@ -111,8 +112,36 @@ def test_procrustes_is_exactly_the_composition_of_its_transforms(
         h_matrix = procrustes_alignment(
             source, target, rotation=rotation, allow_mirror=allow_mirror
         ).h_matrix
-        np.testing.assert_array_equal(h_matrix, expected)
+        same = (
+            np.testing.assert_array_equal
+            if n_dims == 3
+            else lambda x, y: assert_allclose(
+                x, y, rtol=0, atol=1e-12 * np.abs(y).max()
+            )
+        )
+        same(h_matrix, expected)
         if rotation:
             alignment = AlignmentSimilarity(source, source, allow_mirror=allow_mirror)
             alignment.set_target(target)
-            np.testing.assert_array_equal(alignment.h_matrix, expected)
+            same(alignment.h_matrix, expected)
+
+
+@pytest.mark.parametrize("allow_mirror", [True, False])
+def test_a_mirrored_copy_is_aligned_by_a_reflection_only_if_mirroring_is_allowed(
+    allow_mirror,
+):
+    from menpo.transform.homogeneous.similarity import procrustes_alignment
+
+    rng = np.random.RandomState(0)
+    source = PointCloud(rng.randn(20, 2))
+    angle = 0.7
+    reflection = np.array(
+        [[np.cos(angle), np.sin(angle)], [np.sin(angle), -np.cos(angle)]]
+    )
+    target = PointCloud(2.5 * source.points.dot(reflection.T) + [3.0, -1.0])
+    h_matrix = procrustes_alignment(source, target, allow_mirror=allow_mirror).h_matrix
+    if allow_mirror:
+        assert_allclose(h_matrix[:2, :2], 2.5 * reflection, atol=1e-12)
+        assert_allclose(h_matrix[:2, 2], [3.0, -1.0], atol=1e-12)
+    else:
+        assert np.linalg.det(h_matrix[:2, :2]) > 0
