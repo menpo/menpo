@@ -334,6 +334,38 @@ class TexturedTriMesh(TriMesh):
         )
         return instance
 
+    def sample_texture_with_barycentric_coordinates(
+        self, bcoords: NDArray[Any], tri_indices: NDArray[Any], order: int = 1
+    ) -> NDArray[Any]:
+        r"""The colour of this mesh at points given by their barycentric coordinates.
+
+        Parameters
+        ----------
+        bcoords : ``(n_samples, 3)`` `ndarray`
+            The barycentric coordinates of the points.
+        tri_indices : ``(n_samples, )`` `ndarray`
+            The index of the triangle that each of ``bcoords`` is in.
+        order : `int`, optional
+            The order of the interpolation of the texture.
+
+        Returns
+        -------
+        `ndarray` : ``(n_samples, n_channels)``
+            The colour at each point.
+        """
+        from menpo.image import MaskedImage
+
+        sample_points = self.barycentric_coordinate_interpolation(
+            self.tcoords_pixel_scaled().points, bcoords, tri_indices
+        )
+        texture = self.texture
+        if isinstance(texture, MaskedImage):
+            # TODO this as_unmasked should not be needed, but it is (we can fall
+            # off the texture at bcoords). This means the sampled texture contains
+            # wrong (black) values.
+            texture = texture.as_unmasked(copy=False)
+        return texture.sample(sample_points, order=order).T
+
     def _view_3d(  # type: ignore[override]  # view hooks take the parameters of their own viewer  # ty: ignore[incompatible-method-override]
         self,
         figure_id: FigureId = None,

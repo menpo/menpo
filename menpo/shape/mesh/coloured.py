@@ -268,6 +268,27 @@ class ColouredTriMesh(TriMesh):
         instance.colours = ((colours - min_) * sf) + minimum
         return instance
 
+    def sample_texture_with_barycentric_coordinates(
+        self, bcoords: NDArray[Any], tri_indices: NDArray[Any]
+    ) -> NDArray[Any]:
+        r"""The colour of this mesh at points given by their barycentric coordinates.
+
+        Parameters
+        ----------
+        bcoords : ``(n_samples, 3)`` `ndarray`
+            The barycentric coordinates of the points.
+        tri_indices : ``(n_samples, )`` `ndarray`
+            The index of the triangle that each of ``bcoords`` is in.
+
+        Returns
+        -------
+        `ndarray` : ``(n_samples, n_channels)``
+            The colour at each point.
+        """
+        return self.barycentric_coordinate_interpolation(
+            self.colours, bcoords, tri_indices
+        )
+
     def _view_3d(  # type: ignore[override]  # view hooks take the parameters of their own viewer  # ty: ignore[incompatible-method-override]
         self,
         figure_id: FigureId = None,
