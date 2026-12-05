@@ -295,21 +295,14 @@ class AlignmentAffine(HomogFamilyAlignment, Affine):
 
     Notes
     -----
-    We want to find the optimal transform M which satisfies :math:`M a = b`
-    where :math:`a` and :math:`b` are the `source` and `target` homogeneous
-    vectors respectively. ::
-
-       (M a)' = b'
-       a' M' = b'
-       a a' M' = a b'
-
-    `a a'` is of shape `(n_dim + 1, n_dim + 1)` and so can be inverted
-    to solve for `M`.
-
-    This approach is the analytical linear least squares solution to the
-    problem at hand. It will have a solution as long as `(a a')` is
-    non-singular, which generally means at least 2 corresponding points are
-    required.
+    The affine transform minimizes the sum of squared distances between the
+    transformed source and the target. Its linear part :math:`A` is the
+    least-squares solution of :math:`X A^T = Y` for the centred source
+    :math:`X` and target :math:`Y` (solved with ``numpy.linalg.lstsq``, so it
+    is accurate far from the origin too), and its translation takes the
+    centre of the source to the centre of the target. It is unique if the
+    centred source spans every dimension (in 2D, at least 3 points that are
+    not on a line); otherwise a ``numpy.linalg.LinAlgError`` is raised.
     """
 
     def __init__(self, source: PointCloud, target: PointCloud) -> None:
@@ -333,9 +326,20 @@ class AlignmentAffine(HomogFamilyAlignment, Affine):
         target : :map:`PointCloud`
             The target pointcloud instance used in the alignment
         """
-        a = source.h_points()
-        b = target.h_points()
-        return np.linalg.solve(np.dot(a, a.T), np.dot(a, b.T)).T
+        source_centre = source.points.mean(axis=0)
+        target_centre = target.points.mean(axis=0)
+        linear_t, _, rank, _ = np.linalg.lstsq(
+            source.points - source_centre, target.points - target_centre, rcond=None
+        )
+        if rank < source.n_dims:
+            raise np.linalg.LinAlgError(
+                "The source points do not span {} dimensions: the affine "
+                "alignment is not unique.".format(source.n_dims)
+            )
+        h_matrix = np.eye(source.n_dims + 1)
+        h_matrix[:-1, :-1] = linear_t.T
+        h_matrix[:-1, -1] = target_centre - linear_t.T.dot(source_centre)
+        return h_matrix
 
     def _set_h_matrix(
         self, value: NDArray[Any], copy: bool = True, skip_checks: bool = False
