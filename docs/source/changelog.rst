@@ -62,6 +62,11 @@ changes when the code runs, but:
   ``Image``), given an ``Image`` an ``Image`` and given an array an array, and
   its other arguments are checked. ``partial_feature`` fixes some of them and
   keeps that, which ``functools.partial`` does not.
+- The ``source`` of a ``PiecewiseAffine`` is a ``TriMesh`` to a type checker
+  (`#930`_), as it is when the code runs (a ``PointCloud`` source is
+  triangulated). The composition hooks of a ``ComposableTransform``
+  (``_compose_before`` and the others) take any ``Transform``, as a
+  ``TransformChain`` is given one.
 - The parameters of ``project``, ``reconstruct``, ``impute`` and ``project_out``
   of the linear models are named ``instance`` (they were ``vector``), as they
   were in ``PCAModel``, and ``PCAVectorModel.increment_inplace`` takes
@@ -342,6 +347,7 @@ Github Pull Requests
 .. _#927: https://github.com/menpo/menpo/pull/927
 .. _#928: https://github.com/menpo/menpo/pull/928
 .. _#929: https://github.com/menpo/menpo/pull/929
+.. _#930: https://github.com/menpo/menpo/pull/930
 .. _#920: https://github.com/menpo/menpo/pull/920
 .. _#921: https://github.com/menpo/menpo/pull/921
 .. _#922: https://github.com/menpo/menpo/pull/922

@@ -11,8 +11,8 @@ from menpo.base import LazyList
 from menpo.image import Image, MaskedImage
 from menpo.io.types import LandmarkGroups
 from menpo.model import GMRFModel, GMRFVectorModel, PCAModel, PCAVectorModel
-from menpo.shape import DirectedGraph, PointCloud
-from menpo.transform import Homogeneous
+from menpo.shape import DirectedGraph, PointCloud, TriMesh
+from menpo.transform import Homogeneous, PiecewiseAffine
 from menpo.transform.base import ComposableTransform, Transform
 
 
@@ -268,3 +268,12 @@ def test_a_gmrf_is_typed_by_its_samples() -> None:
     vectors = GMRFVectorModel(rng.rand(5, 6), graph)
     assert_type(vectors.mean(), NDArray[Any])
     assert_type(vectors.principal_components_analysis(), PCAVectorModel[NDArray[Any]])
+
+
+def test_the_source_of_a_piecewise_affine_is_a_mesh() -> None:
+    # a PointCloud source is triangulated
+    points = PointCloud(np.array([[0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [1.0, 1.0]]))
+    pwa = PiecewiseAffine(points, points)
+    assert_type(pwa.source, TriMesh)
+    assert isinstance(pwa.source, TriMesh)
+    assert pwa.n_tris == pwa.source.n_tris == 2
