@@ -5,6 +5,7 @@ from itertools import chain
 from typing import TYPE_CHECKING, Any, Self
 
 import numpy as np
+from scipy.sparse import csr_matrix
 from scipy.spatial import cKDTree
 
 from menpo.base import Copyable, describe
@@ -496,24 +497,78 @@ class PythonPWA(AbstractPWA):
 
 
 class CachedPWA(PythonPWA):
+    r"""
+    A piecewise affine transformation that remembers where the last points it
+    was applied to are in its source triangles.
+
+    The barycentric coordinates of points in the source triangles depend only
+    on the source, so applying the transform to the same points again (the
+    usual case when warping an image to a fixed template while the target
+    changes) costs one sparse product with the target's vertices.
+    """
+
     def __init__(self, source: PointCloud, target: PointCloud) -> None:
         super(CachedPWA, self).__init__(source, target)
         self._applied_points: NDArray[Any] | None = None
         self._iab: tuple[NDArray[Any], NDArray[Any], NDArray[Any]] | None = None
+        self._weights: csr_matrix | None = None
+
+    def _cache(self, points: NDArray[Any]) -> None:
+        if (
+            self._applied_points is not None
+            and points.shape == self._applied_points.shape
+            and np.array_equal(points, self._applied_points)
+        ):
+            return
+        # index_alpha_beta can raise TriangleContainmentError: the cache is
+        # only replaced once it has succeeded
+        iab = PythonPWA.index_alpha_beta(self, points)
+        tri_index, alpha, beta = iab
+        # each point is (1 - alpha - beta) of its triangle's first vertex,
+        # alpha of the second and beta of the third
+        weights = np.stack([1 - alpha - beta, alpha, beta], axis=1)
+        self._weights = csr_matrix(
+            (
+                weights.ravel(),
+                (np.repeat(np.arange(len(points)), 3), self.trilist[tri_index].ravel()),
+            ),
+            shape=(len(points), self.n_points),
+        )
+        self._iab = iab
+        # a copy: the caller may change its array in place
+        self._applied_points = points.copy()
 
     def index_alpha_beta(
         self, points: NDArray[Any]
     ) -> tuple[NDArray[Any], NDArray[Any], NDArray[Any]]:
-        if (
-            self._applied_points is None
-            or not points.shape == self._applied_points.shape
-            or not np.allclose(points, self._applied_points)
-        ):
-            # This must happen first in case index_alpha_beta throws a
-            # TriangleContainmentError
-            iab = PythonPWA.index_alpha_beta(self, points)
-            self._iab = iab
-            self._applied_points = points
-            return iab
-        assert self._iab is not None  # set together with the points
+        self._cache(points)
+        assert self._iab is not None  # set by _cache
         return self._iab
+
+    def barycentric_weights(self, points: NDArray[Any]) -> csr_matrix:
+        r"""
+        The sparse ``(n_points, n_vertices)`` matrix of the barycentric weights
+        of the points in the source triangles that contain them, so that the
+        transform maps them to ``weights @ target.points``.
+
+        Parameters
+        ----------
+        points : ``(n_points, 2)`` `ndarray`
+            Points inside the source triangles.
+
+        Returns
+        -------
+        weights : ``(n_points, n_vertices)`` `scipy.sparse.csr_matrix`
+            Three weights per row, summing to one.
+
+        Raises
+        ------
+        TriangleContainmentError
+            If a point is not in any source triangle.
+        """
+        self._cache(points)
+        assert self._weights is not None  # set by _cache
+        return self._weights
+
+    def _apply(self, x: NDArray[Any], **kwargs: Any) -> NDArray[Any]:
+        return np.asarray(self.barycentric_weights(x) @ self.target.points)
