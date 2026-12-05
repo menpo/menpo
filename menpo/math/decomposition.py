@@ -4,7 +4,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
-from scipy.sparse import issparse
+from scipy.sparse import csr_array, issparse
 
 from .linalg import dot_inplace_right
 
@@ -21,10 +21,10 @@ def eigenvalue_decomposition(
     Parameters
     ----------
     C : ``(N, N)`` `ndarray` or `scipy.sparse`
-        The Covariance/Scatter matrix. If it is a `numpy.array`, then
-        `numpy.linalg.eigh` is used. If it is an instance of `scipy.sparse`,
-        then `scipy.sparse.linalg.eigsh` is used. If it is a precision matrix
-        (inverse covariance), then set `is_inverse=True`.
+        The Covariance/Scatter matrix, decomposed by `numpy.linalg.eigh` (a
+        `scipy.sparse` matrix is made dense first, so that all the eigenpairs
+        are found). If it is a precision matrix (inverse covariance), then set
+        `is_inverse=True`.
     is_inverse : `bool`, optional
         It ``True``, then it is assumed that `C` is a precision matrix (
         inverse covariance). Thus, the eigenvalues will be inverted. If
@@ -44,13 +44,11 @@ def eigenvalue_decomposition(
     pos_eigenvalues : ``(p,)`` `ndarray`
         The array of positive eigenvalues.
     """
-    # compute eigenvalue decomposition
+    # compute the full eigenvalue decomposition (a sparse solver can only find
+    # some of the eigenpairs, and the eigenvectors are dense anyway)
     if issparse(C):
-        from scipy.sparse.linalg import eigsh
-
-        eigenvalues, eigenvectors = eigsh(C, k=C.shape[0] - 1)
-    else:
-        eigenvalues, eigenvectors = np.linalg.eigh(C)
+        C = csr_array(C).toarray()
+    eigenvalues, eigenvectors = np.linalg.eigh(C)
 
     # sort eigenvalues from largest to smallest
     index = np.argsort(eigenvalues)[::-1]
