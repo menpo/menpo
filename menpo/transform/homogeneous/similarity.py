@@ -205,6 +205,9 @@ class AlignmentSimilarity(HomogFamilyAlignment, Similarity):
         of the Rotation matrix is permitted.
     """
 
+    # (a class attribute too, for alignments pickled before it was kept, which aligned with rotation)
+    rotation: bool = True
+
     def __init__(
         self,
         source: PointCloud,
@@ -213,17 +216,48 @@ class AlignmentSimilarity(HomogFamilyAlignment, Similarity):
         allow_mirror: bool = False,
     ) -> None:
         HomogFamilyAlignment.__init__(self, source, target)
-        x = procrustes_alignment(
-            source, target, rotation=rotation, allow_mirror=allow_mirror
-        )
-        Similarity.__init__(self, x.h_matrix, copy=False, skip_checks=True)
+        self.rotation = rotation
         self.allow_mirror = allow_mirror
+        h_matrix = _procrustes_h_matrix(
+            source.points, target.points, rotation=rotation, allow_mirror=allow_mirror
+        )
+        Similarity.__init__(self, h_matrix, copy=False, skip_checks=True)
+
+    def _set_h_matrix(
+        self, value: NDArray[Any], copy: bool = True, skip_checks: bool = False
+    ) -> None:
+        r"""
+        Updates ``h_matrix``, optionally performing sanity checks.
+
+        .. note::
+
+            Updating the ``h_matrix`` of an :map:`AlignmentSimilarity` (by
+            composing it, or from a vector) after it is made moves the target
+            to the aligned source.
+
+        Parameters
+        ----------
+        value : `ndarray`
+            The new homogeneous matrix to set
+        copy : `bool`, optional
+            If ``False`` do not copy the h_matrix. Useful for performance.
+        skip_checks : `bool`, optional
+            If ``True`` skip checking. Useful for performance.
+        """
+        made = self._h_matrix is not None
+        Similarity._set_h_matrix(self, value, copy=copy, skip_checks=skip_checks)
+        if made:
+            self._sync_target_from_state()
 
     def _sync_state_from_target(self) -> None:
         h_matrix = _procrustes_h_matrix(
-            self.source.points, self.target.points, allow_mirror=self.allow_mirror
+            self.source.points,
+            self.target.points,
+            rotation=self.rotation,
+            allow_mirror=self.allow_mirror,
         )
-        self._set_h_matrix(h_matrix, copy=False, skip_checks=True)
+        # the plain setter, which does not move the target
+        Similarity._set_h_matrix(self, h_matrix, copy=False, skip_checks=True)
 
     def as_non_alignment(self) -> Similarity:
         r"""
@@ -236,30 +270,6 @@ class AlignmentSimilarity(HomogFamilyAlignment, Similarity):
             without the alignment logic.
         """
         return Similarity(self.h_matrix, skip_checks=True)
-
-    def _from_vector_inplace(self, vector: NDArray[Any]) -> None:
-        r"""
-        Returns an instance of the transform from the given parameters,
-        expected to be in Fortran ordering.
-
-        Supports rebuilding from 2D parameter sets.
-
-        2D Similarity: 4 parameters ::
-
-            [a, b, tx, ty]
-
-        Parameters
-        ----------
-        vector : ``(P,)`` `ndarray`
-            The array of parameters.
-
-        Raises
-        ------
-        DimensionalityError, NotImplementedError
-            Only 2D transforms are supported.
-        """
-        Similarity._from_vector_inplace(self, vector)
-        self._sync_target_from_state()
 
 
 def procrustes_alignment(

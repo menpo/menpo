@@ -222,6 +222,16 @@ Fixes:
   them, and at small coordinates it no longer went through the landmarks.
   ``min_singular_val`` is removed. Source points that coincide are one
   landmark, mapped to the mean of their targets, as before.
+- Every homogeneous alignment (``AlignmentAffine``, ``AlignmentSimilarity``,
+  ``AlignmentRotation``, ``AlignmentUniformScale``, ``AlignmentTranslation``)
+  moves its target to the aligned source when its matrix changes after it is
+  made (composed in place, from a vector), and keeps the target it is given
+  when it is made. ``AlignmentSimilarity`` kept a stale target after a
+  composition (a Lucas-Kanade fit with a similarity gave back its initial
+  shape), and so did the rotation, scale and translation alignments;
+  ``AlignmentAffine`` replaced the target it was given with the aligned source,
+  so its ``alignment_error()`` was always 0. ``AlignmentSimilarity(...,
+  rotation=False)`` aligned with a rotation after ``set_target``.
 - The documentation says that interpolation orders above 1 can leave pixel
   values slightly outside the range of the image, and what ``clip_pixels`` does
   about it (`#898`_).
