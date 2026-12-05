@@ -17,7 +17,7 @@ class MultipleAlignment(object):
         List of pointclouds to be aligned.
     target : :map:`PointCloud`, optional
         The target :map:`PointCloud` to align each source to.
-        If ``None``, then the mean of the sources is used.
+        If ``None``, then the first source is used.
 
     Raises
     ------
@@ -40,10 +40,8 @@ class MultipleAlignment(object):
         self.n_points, self.n_dims = sources[0].n_points, sources[0].n_dims
         self.sources = sources
         if target is None:
-            # set the target to the mean source position
-            self.target = PointCloud(
-                sum([s.points for s in self.sources]) / self.n_sources
-            )
+            # the first source is the reference
+            self.target = PointCloud(self.sources[0].points)
         else:
             if (target.n_points, target.n_dims) != (self.n_points, self.n_dims):
                 raise ValueError(
