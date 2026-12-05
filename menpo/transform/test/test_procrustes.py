@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 from numpy.testing import assert_allclose
 
 from menpo.shape import PointCloud
@@ -63,3 +64,55 @@ def test_procrustes_target_of_the_wrong_size_is_a_value_error():
         GeneralizedProcrustesAnalysis(sources, target=PointCloud(np.random.rand(7, 2)))
     with raises(ValueError):
         GeneralizedProcrustesAnalysis(sources, target=PointCloud(np.random.rand(5, 3)))
+
+
+def _procrustes_by_composing_transforms(source, target, rotation, allow_mirror):
+    # procrustes_alignment as it was written, composing the transforms it is made of
+    from menpo.transform import Rotation, Similarity, Translation, UniformScale
+    from menpo.transform.homogeneous.rotation import optimal_rotation_matrix
+
+    tgt_t = Translation(-target.centre(), skip_checks=True)
+    src_t = Translation(-source.centre(), skip_checks=True)
+    src_s = UniformScale(target.norm() / source.norm(), source.n_dims, skip_checks=True)
+    p = Similarity.init_identity(source.n_dims)
+    p.compose_before_inplace(src_t)
+    p.compose_before_inplace(src_s)
+    if rotation:
+        aligned_src = p.apply(source)
+        aligned_tgt = tgt_t.apply(target)
+        r = Rotation(
+            optimal_rotation_matrix(
+                aligned_src, aligned_tgt, allow_mirror=allow_mirror
+            ),
+            skip_checks=True,
+        )
+        p.compose_before_inplace(r)
+    p.compose_before_inplace(tgt_t.pseudoinverse())
+    return p.h_matrix
+
+
+@pytest.mark.parametrize("n_dims", [2, 3])
+@pytest.mark.parametrize("rotation", [True, False])
+@pytest.mark.parametrize("allow_mirror", [True, False])
+def test_procrustes_is_exactly_the_composition_of_its_transforms(
+    n_dims, rotation, allow_mirror
+):
+    # it computes the matrix directly, with the same operations in the same order
+    from menpo.transform import AlignmentSimilarity
+    from menpo.transform.homogeneous.similarity import procrustes_alignment
+
+    rng = np.random.RandomState(n_dims)
+    for _ in range(20):
+        source = PointCloud(rng.randn(15, n_dims))
+        target = PointCloud(rng.randn(15, n_dims) * 2 + 1)
+        expected = _procrustes_by_composing_transforms(
+            source, target, rotation, allow_mirror
+        )
+        h_matrix = procrustes_alignment(
+            source, target, rotation=rotation, allow_mirror=allow_mirror
+        ).h_matrix
+        np.testing.assert_array_equal(h_matrix, expected)
+        if rotation:
+            alignment = AlignmentSimilarity(source, source, allow_mirror=allow_mirror)
+            alignment.set_target(target)
+            np.testing.assert_array_equal(alignment.h_matrix, expected)

@@ -219,10 +219,10 @@ class AlignmentSimilarity(HomogFamilyAlignment, Similarity):
         self.allow_mirror = allow_mirror
 
     def _sync_state_from_target(self) -> None:
-        similarity = procrustes_alignment(
-            self.source, self.target, allow_mirror=self.allow_mirror
+        h_matrix = _procrustes_h_matrix(
+            self.source.points, self.target.points, allow_mirror=self.allow_mirror
         )
-        self._set_h_matrix(similarity.h_matrix, copy=False, skip_checks=True)
+        self._set_h_matrix(h_matrix, copy=False, skip_checks=True)
 
     def as_non_alignment(self) -> Similarity:
         r"""
@@ -290,34 +290,52 @@ def procrustes_alignment(
         A :map:`Similarity` transform that optimally aligns the `source` to
         `target`.
     """
-    from .rotation import Rotation, optimal_rotation_matrix
-    from .scale import UniformScale
-    from .translation import Translation
+    return Similarity(
+        _procrustes_h_matrix(
+            source.points, target.points, rotation=rotation, allow_mirror=allow_mirror
+        ),
+        copy=False,
+        skip_checks=True,
+    )
 
-    # Compute the transforms we need - centering translations
-    tgt_t = Translation(-target.centre(), skip_checks=True)
-    src_t = Translation(-source.centre(), skip_checks=True)
-    # and a scale that matches the norm of the source to the norm of the target
-    src_s = UniformScale(target.norm() / source.norm(), source.n_dims, skip_checks=True)
 
-    # start building the Procrustes Alignment - src translation followed by
-    # scale
-    p = Similarity.init_identity(source.n_dims)
-    p.compose_before_inplace(src_t)
-    p.compose_before_inplace(src_s)
+def _procrustes_h_matrix(
+    source: NDArray[Any],
+    target: NDArray[Any],
+    rotation: bool = True,
+    allow_mirror: bool = False,
+) -> NDArray[Any]:
+    # The homogeneous matrix of procrustes_alignment, of the points of the source and the target: the
+    # operations of composing the centring translation of the source, the scale, the optimal rotation and the
+    # translation to the target's centre, in the same order (so the same matrix), without building the
+    # transforms, which is most of the time of a Procrustes alignment of a few points.
+    from .rotation import _optimal_rotation_matrix
 
+    n_dims = source.shape[1]
+    target_centre = np.mean(target, axis=0)
+    source_centre = np.mean(source, axis=0)
+    scale = np.linalg.norm(target - target_centre) / np.linalg.norm(
+        source - source_centre
+    )
+    # the translation of the source to its centre, then the scale
+    h_matrix = np.eye(n_dims + 1)
+    source_translation = np.eye(n_dims + 1)
+    source_translation[:-1, -1] = -source_centre
+    h_matrix = np.dot(source_translation, h_matrix)
+    scaling = np.eye(n_dims + 1)
+    np.fill_diagonal(scaling, scale)
+    scaling[-1, -1] = 1
+    h_matrix = np.dot(scaling, h_matrix)
     if rotation:
-        # to calculate optimal rotation we need the source and target in the
-        # centre and of the correct size. Use the current p to do this
-        aligned_src = p.apply(source)
-        aligned_tgt = tgt_t.apply(target)
-        r = Rotation(
-            optimal_rotation_matrix(
-                aligned_src, aligned_tgt, allow_mirror=allow_mirror
-            ),
-            skip_checks=True,
+        # the rotation between the source, centred and scaled, and the centred target
+        aligned_source = np.dot(source, h_matrix[:-1, :-1].T) + h_matrix[:-1, -1]
+        aligned_target = np.dot(target, np.eye(n_dims).T) + -target_centre
+        rotating = np.eye(n_dims + 1)
+        rotating[:-1, :-1] = _optimal_rotation_matrix(
+            aligned_source, aligned_target, allow_mirror=allow_mirror
         )
-        p.compose_before_inplace(r)
-    # finally, translate the target back
-    p.compose_before_inplace(tgt_t.pseudoinverse())
-    return p
+        h_matrix = np.dot(rotating, h_matrix)
+    # finally, the translation to the target's centre
+    target_translation = np.eye(n_dims + 1)
+    target_translation[:-1, -1] = -(-target_centre)
+    return np.dot(target_translation, h_matrix)

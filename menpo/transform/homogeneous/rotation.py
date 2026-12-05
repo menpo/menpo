@@ -66,7 +66,16 @@ def optimal_rotation_matrix(
     rotation : `ndarray`
         The optimal square rotation matrix.
     """
-    correlation = np.dot(target.points.T, source.points)
+    return _optimal_rotation_matrix(
+        source.points, target.points, allow_mirror=allow_mirror
+    )
+
+
+def _optimal_rotation_matrix(
+    source: NDArray[Any], target: NDArray[Any], allow_mirror: bool = False
+) -> NDArray[Any]:
+    # optimal_rotation_matrix, of the points of the source and the target
+    correlation = np.dot(target.T, source)
     U, D, Vt = np.linalg.svd(correlation)
     R = np.dot(U, Vt)
 
