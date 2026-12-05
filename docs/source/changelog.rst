@@ -125,6 +125,12 @@ Other breaking changes:
 
 New:
 
+- ``procrustes_alignment`` and the ``AlignmentSimilarity`` that it keeps in
+  sync with its target compute their matrix directly (`#933`_), with the same
+  operations in the same order as the transforms they are composed of, so the
+  same matrix, without building those transforms: about a quarter faster (183
+  to 141 microseconds for 68 points). Fitting an AAM aligns a similarity at
+  every iteration.
 - The closest point on a mesh and barycentric coordinates moved from menpo3d
   into menpo (`#929`_), now that they need only NumPy and SciPy (they needed
   VTK). ``TriMesh`` has ``snap_pointcloud_to_surface``,
@@ -371,6 +377,7 @@ Github Pull Requests
 .. _#930: https://github.com/menpo/menpo/pull/930
 .. _#931: https://github.com/menpo/menpo/pull/931
 .. _#932: https://github.com/menpo/menpo/pull/932
+.. _#933: https://github.com/menpo/menpo/pull/933
 .. _#920: https://github.com/menpo/menpo/pull/920
 .. _#921: https://github.com/menpo/menpo/pull/921
 .. _#922: https://github.com/menpo/menpo/pull/922
