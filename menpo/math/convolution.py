@@ -28,9 +28,13 @@ if TYPE_CHECKING:
 
 def __adjusted_meshgrid(shape: Sequence[Any]) -> tuple[Any, ...]:
     """
-    Creates an adjusted meshgrid that accounts for odd image sizes. Linearly
-    interpolates the values. This meshgrid assumes 'ij' indexing - which is
-    due to the 1st dimension of an image being the y-dimension.
+    Creates a meshgrid of the frequencies of the discrete Fourier transform of
+    an array of the given shape (in cycles per sample, as
+    `numpy.fft.fftfreq`), with the zero frequency at the centre (as
+    `numpy.fft.fftshift` arranges them): ``numpy.fft.ifftshift`` of it is in
+    the order of `numpy.fft.fftn`, with the zero frequency at index 0, for
+    even and odd sizes. This meshgrid assumes 'ij' indexing - which is due to
+    the 1st dimension of an image being the y-dimension.
 
     Parameters
     ----------
@@ -45,11 +49,8 @@ def __adjusted_meshgrid(shape: Sequence[Any]) -> tuple[Any, ...]:
         The meshgrid over each dimension given by the shape.
 
     """
-    adjust_range = []
-    for dim in shape:
-        adjust_range.append(np.linspace(-0.5, 0.5, dim))
-
-    return np.meshgrid(*adjust_range, indexing="ij")
+    frequencies = [np.fft.fftshift(np.fft.fftfreq(dim)) for dim in shape]
+    return np.meshgrid(*frequencies, indexing="ij")
 
 
 def __frequency_butterworth_filter(
@@ -279,7 +280,7 @@ def __log_gabor_3d(
         l[0, 0, 0] = 0.0
 
         log_gabor[s, :, :, :] = l
-        bandpass[s, :, :, :] = np.fft.ifft2(image_fft * l)
+        bandpass[s, :, :, :] = np.fft.ifftn(image_fft * l)
 
     # Computer angular component of filter
     for e in range(num_theta_orientations):
@@ -315,9 +316,9 @@ def __log_gabor_3d(
                 shifted_filter = np.fft.fftshift(filter_bank)
                 S += shifted_filter * np.conjugate(shifted_filter)
 
-                tmp_complex_conv[s, :, :] = np.fft.ifft2(image_fft * filter_bank)
+                tmp_complex_conv[s] = np.fft.ifftn(image_fft * filter_bank)
 
-            complex_conv[:, e, a, :, :] = tmp_complex_conv[None, None, ...]
+            complex_conv[:, e, a] = tmp_complex_conv
 
     # TODO: Do we need to flip S as in the 2D version?
     return complex_conv, bandpass, S
