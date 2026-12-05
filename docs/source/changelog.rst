@@ -133,6 +133,17 @@ New:
   operations in the same order, so the same matrix. In 2D about three times
   faster (117 to 36 microseconds for 68 points). Fitting an AAM aligns a
   similarity at every iteration.
+- With OpenCV installed (``pip install menpo[opencv]``), ``Image.sample`` uses
+  OpenCV's ``remap`` (`#934`_), as ``warp_to_shape`` already used it for
+  homogeneous warps: for 2D images of ``uint8``, ``uint16``, ``int16``,
+  ``float32``, ``float64`` or ``bool`` pixels, ``order`` 0 or 1 and the
+  ``constant`` or ``nearest`` mode, which ``warp_to_mask`` and every other
+  sampling go through. About 4 times faster (100,000 points in 0.8 ms instead
+  of 3.3 ms); building an AAM is about 1.3 times faster. Nearest neighbour
+  sampling gives what scipy gives; linear interpolation differs by up to 1/32
+  of the step between neighbouring pixels, as OpenCV quantizes sub-pixel
+  positions to 1/32 of a pixel. Points beyond the edge pixels are ``cval``, as
+  with scipy. Without OpenCV nothing changes.
 - The closest point on a mesh and barycentric coordinates moved from menpo3d
   into menpo (`#929`_), now that they need only NumPy and SciPy (they needed
   VTK). ``TriMesh`` has ``snap_pointcloud_to_surface``,
@@ -380,6 +391,7 @@ Github Pull Requests
 .. _#931: https://github.com/menpo/menpo/pull/931
 .. _#932: https://github.com/menpo/menpo/pull/932
 .. _#933: https://github.com/menpo/menpo/pull/933
+.. _#934: https://github.com/menpo/menpo/pull/934
 .. _#920: https://github.com/menpo/menpo/pull/920
 .. _#921: https://github.com/menpo/menpo/pull/921
 .. _#922: https://github.com/menpo/menpo/pull/922
