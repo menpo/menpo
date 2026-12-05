@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from copy import deepcopy
 from itertools import chain
-from typing import TYPE_CHECKING, Any, Self, cast
+from typing import TYPE_CHECKING, Any, Self
 
 import numpy as np
 from scipy.spatial import cKDTree
@@ -295,6 +295,8 @@ class AbstractPWA(Alignment, Transform, Invertible):
         `error.points_outside_source_domain` to handle this case.
     """
 
+    _source: TriMesh  # a PointCloud is triangulated before Alignment stores it
+
     def __init__(self, source: PointCloud, target: PointCloud) -> None:
         from menpo.shape import TriMesh  # to avoid circular import
 
@@ -312,13 +314,25 @@ class AbstractPWA(Alignment, Transform, Invertible):
         return describe(self, {"n_dims": self.n_dims, "n_tris": self.n_tris})
 
     @property
+    def source(self) -> TriMesh:
+        r"""
+        The source :map:`TriMesh` that is used in the alignment, a Delaunay
+        triangulation of the source if a :map:`PointCloud` was given.
+
+        The source is not mutable.
+
+        :type: :map:`TriMesh`
+        """
+        return self._source
+
+    @property
     def n_tris(self) -> int:
         r"""
         The number of triangles in the triangle list.
 
         :type: `int`
         """
-        return cast("TriMesh", self.source).n_tris  # the source of a PWA is a TriMesh
+        return self.source.n_tris
 
     @property
     def trilist(self) -> NDArray[Any]:
@@ -327,7 +341,7 @@ class AbstractPWA(Alignment, Transform, Invertible):
 
         :type: ``(n_tris, 3)`` `ndarray`
         """
-        return cast("TriMesh", self.source).trilist  # the source of a PWA is a TriMesh
+        return self.source.trilist
 
     def _rebuild_target_vectors(self) -> None:
         r"""
@@ -462,7 +476,7 @@ class AbstractPWA(Alignment, Transform, Invertible):
 
         new_source = TriMesh(
             self.target.points,
-            cast("TriMesh", self.source).trilist,
+            self.source.trilist,
             skip_checks=True,
         )
         new_target = PointCloud(self.source.points)
