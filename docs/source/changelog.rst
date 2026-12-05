@@ -51,6 +51,10 @@ changes when the code runs, but:
   is a ``GMRFModel[PointCloud]``, whose ``mean()`` is a ``PointCloud``,
   ``mahalanobis_distance()`` takes shapes and ``principal_components_analysis()``
   is a ``PCAModel[PointCloud]``.
+- Composing two ``Homogeneous`` transforms with ``compose_before`` or
+  ``compose_after`` gives a ``Homogeneous`` to a type checker (`#927`_), as it
+  does when the code runs: composing with any other transform is still a
+  ``ComposableTransform`` (a ``TransformChain``).
 - The parameters of ``project``, ``reconstruct``, ``impute`` and ``project_out``
   of the linear models are named ``instance`` (they were ``vector``), as they
   were in ``PCAModel``, and ``PCAVectorModel.increment_inplace`` takes
@@ -315,6 +319,7 @@ Github Pull Requests
 .. _#919: https://github.com/menpo/menpo/pull/919
 .. _#925: https://github.com/menpo/menpo/pull/925
 .. _#926: https://github.com/menpo/menpo/pull/926
+.. _#927: https://github.com/menpo/menpo/pull/927
 .. _#920: https://github.com/menpo/menpo/pull/920
 .. _#921: https://github.com/menpo/menpo/pull/921
 .. _#922: https://github.com/menpo/menpo/pull/922

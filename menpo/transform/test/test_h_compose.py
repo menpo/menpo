@@ -104,3 +104,15 @@ def test_translation_compose_after_uniformscale():
     s = UniformScale(2, 2)
     res = t.compose_after(s)
     assert type(res) == Similarity
+
+
+def test_the_homogeneous_composition_hooks_take_only_homogeneous_transforms():
+    # compose_before and compose_after never give them anything else (they make a TransformChain instead)
+    from menpo.transform import ThinPlateSplines, TransformChain
+
+    cloud = PointCloud(np.random.RandomState(0).rand(4, 2))
+    chain = TransformChain([ThinPlateSplines(cloud, cloud)])
+    with raises(TypeError, match="TransformChain"):
+        Translation([1.0, 2.0])._compose_before_inplace(chain)
+    with raises(TypeError, match="TransformChain"):
+        Translation([1.0, 2.0])._compose_after(chain)

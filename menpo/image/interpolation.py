@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
@@ -128,10 +128,7 @@ try:
         sampled_image : `ndarray`
             The pixel information sampled at each of the points.
         """
-        # all homogeneous, so is what they compose to
-        matrix = cast(
-            Homogeneous, xy_yx.compose_before(h_transform).compose_before(xy_yx)
-        ).h_matrix
+        matrix = xy_yx.compose_before(h_transform).compose_before(xy_yx).h_matrix
         # Ensure template shape is a tuple (as required by OpenCV)
         template_shape = tuple(template_shape)
         cv_template_shape = template_shape[::-1]  # Flip to (W, H)

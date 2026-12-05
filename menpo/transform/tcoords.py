@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
@@ -43,12 +43,8 @@ def tcoords_to_image_coords(image_shape: tuple[Any, ...]) -> Homogeneous:
         np.array([[0.0, 1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])
     )
 
-    # every transform here is homogeneous, and so is what they compose to
-    return cast(
-        Homogeneous,
-        invert_unit_y.compose_before(flip_xy_yx).compose_before(
-            Scale(np.array(image_shape) - 1)
-        ),
+    return invert_unit_y.compose_before(flip_xy_yx).compose_before(
+        Scale(np.array(image_shape) - 1)
     )
 
 
