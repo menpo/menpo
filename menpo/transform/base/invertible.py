@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Protocol, Self, cast
+from typing import TYPE_CHECKING, Any, Protocol, Self
 
 if TYPE_CHECKING:
     from numpy.typing import NDArray
@@ -59,7 +59,9 @@ class VInvertible(Invertible):
     and are, for instance, needed by some of the machinery of fit.
     """
 
-    def pseudoinverse_vector(self, vector: NDArray[Any]) -> NDArray[Any]:
+    def pseudoinverse_vector(
+        self: _VectorizableInvertible, vector: NDArray[Any]
+    ) -> NDArray[Any]:
         r"""
         The vectorized pseudoinverse of a provided vector instance.
         Syntactic sugar for::
@@ -79,6 +81,4 @@ class VInvertible(Invertible):
         pseudoinverse_vector : ``(n_parameters,)`` `ndarray`
             The pseudoinverse of the vector provided
         """
-        # from_vector comes from the Vectorizable this is mixed into
-        host = cast(_VectorizableInvertible, self)
-        return host.from_vector(vector).pseudoinverse().as_vector()
+        return self.from_vector(vector).pseudoinverse().as_vector()
