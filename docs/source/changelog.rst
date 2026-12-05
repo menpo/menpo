@@ -99,6 +99,19 @@ Other breaking changes:
 
 New:
 
+- The closest point on a mesh and barycentric coordinates moved from menpo3d
+  into menpo (`#929`_), now that they need only NumPy and SciPy (they needed
+  VTK). ``TriMesh`` has ``snap_pointcloud_to_surface``,
+  ``barycentric_coordinates_of_pointcloud``,
+  ``barycentric_coordinate_interpolation`` and
+  ``project_barycentric_coordinates``, and ``ColouredTriMesh`` and
+  ``TexturedTriMesh`` have ``sample_texture_with_barycentric_coordinates``, as
+  real methods: they no longer need ``import menpo3d``, which added them at
+  import time, and type checkers know them. ``ClosestPointLocator`` and
+  ``closest_points_on_triangles`` are in ``menpo.shape.mesh.closest_point``, and
+  ``barycentric_coordinates``, ``barycentric_coordinates_for_indices`` and
+  ``barycentric_points_from_contained_points`` in
+  ``menpo.shape.mesh.barycentric``.
 - ``impute(vector, mask)`` and ``impute_vectors`` on the linear and PCA models
   fill in the features that are missing from a vector (`#887`_).
 - ``PCAModel.init_from_data_matrix`` builds a model from a data matrix and a
@@ -328,6 +341,7 @@ Github Pull Requests
 .. _#926: https://github.com/menpo/menpo/pull/926
 .. _#927: https://github.com/menpo/menpo/pull/927
 .. _#928: https://github.com/menpo/menpo/pull/928
+.. _#929: https://github.com/menpo/menpo/pull/929
 .. _#920: https://github.com/menpo/menpo/pull/920
 .. _#921: https://github.com/menpo/menpo/pull/921
 .. _#922: https://github.com/menpo/menpo/pull/922

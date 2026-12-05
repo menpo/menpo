@@ -96,6 +96,17 @@ Triangular Meshes
   ColouredTriMesh
   TexturedTriMesh
 
+The closest point on a mesh, and barycentric coordinates on its triangles (the methods of :map:`TriMesh` use them):
+
+.. toctree::
+  :maxdepth: 2
+
+  ClosestPointLocator
+  closest_points_on_triangles
+  barycentric_coordinates
+  barycentric_coordinates_for_indices
+  barycentric_points_from_contained_points
+
 
 Group Operations
 ----------------

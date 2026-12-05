@@ -132,6 +132,25 @@ def test_a_feature_gives_what_it_is_given() -> None:
         igo(image, double_angle=True)  # type: ignore[call-overload]  # ty: ignore[no-matching-overload]
 
 
+def test_the_barycentric_methods_are_methods_of_the_meshes() -> None:
+    from menpo.shape import ColouredTriMesh, TriMesh
+
+    grid = TriMesh.init_2d_grid((4, 4))
+    mesh = ColouredTriMesh(
+        np.column_stack([grid.points, np.zeros(grid.n_points)]),
+        trilist=grid.trilist,
+        colours=np.ones((grid.n_points, 3)),
+    )
+    snapped, tri_indices = mesh.snap_pointcloud_to_surface(PointCloud(mesh.points[:3]))
+    assert_type(snapped, PointCloud)
+    bcoords, tri_indices = mesh.barycentric_coordinates_of_pointcloud(snapped)
+    assert_type(mesh.project_barycentric_coordinates(bcoords, tri_indices), PointCloud)
+    assert_type(
+        mesh.sample_texture_with_barycentric_coordinates(bcoords, tri_indices),
+        NDArray[Any],
+    )
+
+
 def test_predefined_graphs_have_the_type_of_their_class() -> None:
     from menpo.shape import PointDirectedGraph, PointTree, PointUndirectedGraph, Tree
     from menpo.shape.graph_predefined import chain_graph, complete_graph, star_graph
