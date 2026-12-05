@@ -962,12 +962,19 @@ class PCAVectorModel(MeanLinearVectorModel[InstanceT]):
             f=forgetting_factor,
         )
 
+        # the variance of the trimmed components was the scatter
+        # (n_samples - 1) * eigenvalue, which is now weighted by the forgetting
+        # factor and divided by the new (n_samples - 1), as the eigenvalues are
+        n_total = forgetting_factor * self.n_samples + n_new_samples
+        self._trimmed_eigenvalues = self._trimmed_eigenvalues * (
+            forgetting_factor * (self.n_samples - 1) / (n_total - 1)
+        )
         # update mean, components, eigenvalues and the (weighted) number of
         # samples
         self._mean = m_vector
         self._components = e_vectors
         self._eigenvalues = e_values
-        self.n_samples = forgetting_factor * self.n_samples + n_new_samples
+        self.n_samples = n_total
 
     def plot_eigenvalues(
         self,
