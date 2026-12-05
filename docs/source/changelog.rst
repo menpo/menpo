@@ -261,6 +261,11 @@ Fixes:
   a shape and its half turn it is a single point, and the alignment gave NaN
   and did not converge. The mean of 300 Helen training shapes is the same
   shape (to 2e-4 of its size) and 2.3% larger.
+- ``AlignmentAffine`` is accurate far from the origin: it solves the least
+  squares of the centred points with ``lstsq``. It solved the normal equations
+  of the homogeneous points, whose condition number is the square of the
+  offset: 68 points 1e5 from the origin gave a matrix off by 1.1 (now
+  3e-8).
 - The documentation says that interpolation orders above 1 can leave pixel
   values slightly outside the range of the image, and what ``clip_pixels`` does
   about it (`#898`_).
