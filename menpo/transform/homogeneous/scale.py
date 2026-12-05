@@ -335,6 +335,32 @@ class AlignmentUniformScale(HomogFamilyAlignment, UniformScale):
         UniformScale._from_vector_inplace(self, vector)
         self._sync_target_from_state()
 
+    def _set_h_matrix(
+        self, value: NDArray[Any], copy: bool = True, skip_checks: bool = False
+    ) -> None:
+        r"""
+        Updates ``h_matrix``, optionally performing sanity checks.
+
+        .. note::
+
+            Updating the ``h_matrix`` of an :map:`AlignmentUniformScale` (by
+            composing it) after it is made moves the target to the aligned
+            source.
+
+        Parameters
+        ----------
+        value : `ndarray`
+            The new homogeneous matrix to set
+        copy : `bool`, optional
+            If ``False`` do not copy the h_matrix. Useful for performance.
+        skip_checks : `bool`, optional
+            If ``True`` skip checking. Useful for performance.
+        """
+        made = self._h_matrix is not None
+        UniformScale._set_h_matrix(self, value, copy=copy, skip_checks=skip_checks)
+        if made:
+            self._sync_target_from_state()
+
     def _sync_state_from_target(self) -> None:
         new_scale = self.target.norm() / self.source.norm()
         np.fill_diagonal(self.h_matrix, new_scale)

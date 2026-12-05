@@ -133,6 +133,32 @@ class AlignmentTranslation(HomogFamilyAlignment, Translation):
         Translation._from_vector_inplace(self, vector)
         self._sync_target_from_state()
 
+    def _set_h_matrix(
+        self, value: NDArray[Any], copy: bool = True, skip_checks: bool = False
+    ) -> None:
+        r"""
+        Updates ``h_matrix``, optionally performing sanity checks.
+
+        .. note::
+
+            Updating the ``h_matrix`` of an :map:`AlignmentTranslation` (by
+            composing it) after it is made moves the target to the aligned
+            source.
+
+        Parameters
+        ----------
+        value : `ndarray`
+            The new homogeneous matrix to set
+        copy : `bool`, optional
+            If ``False`` do not copy the h_matrix. Useful for performance.
+        skip_checks : `bool`, optional
+            If ``True`` skip checking. Useful for performance.
+        """
+        made = self._h_matrix is not None
+        Translation._set_h_matrix(self, value, copy=copy, skip_checks=skip_checks)
+        if made:
+            self._sync_target_from_state()
+
     def _sync_state_from_target(self) -> None:
         translation = self.target.centre() - self.source.centre()
         self.h_matrix[:-1, -1] = translation
