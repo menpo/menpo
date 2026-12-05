@@ -66,6 +66,10 @@ class PCAVectorModel(MeanLinearVectorModel[InstanceT]):
     of this one, is free, and the two can never change each other.
     """
 
+    # the number of samples the model was built from: a weighted number after
+    # an increment with a forgetting factor (see increment_inplace)
+    n_samples: float
+
     def __init__(
         self,
         samples: NDArray[Any] | Sequence[Any] | LazyList,
@@ -900,11 +904,14 @@ class PCAVectorModel(MeanLinearVectorModel[InstanceT]):
             ``n_samples``. If not provided then samples has to be a
             list (so we know how large the data matrix needs to be).
         forgetting_factor : ``[0.0, 1.0]`` `float`, optional
-            Forgetting factor that weights the relative contribution of new
-            samples vs old samples. If 1.0, all samples are weighted equally
-            and, hence, the results is the exact same as performing batch
-            PCA on the concatenated list of old and new simples. If <1.0,
-            more emphasis is put on the new samples. See [1] for details.
+            Forgetting factor: the weight of each old sample relative to a new
+            one, in both the mean and the covariance. If 1.0, all samples are
+            weighted equally and, hence, the result is the exact same as
+            performing batch PCA on the concatenated list of old and new
+            samples. If <1.0, more emphasis is put on the new samples, and
+            ``n_samples`` becomes the weighted number of samples,
+            ``forgetting_factor * n_samples + n_new_samples``. See :func:`ipca`
+            and [1].
         verbose : `bool`, optional
             Whether to print the progress of building the data matrix.
 
@@ -921,15 +928,16 @@ class PCAVectorModel(MeanLinearVectorModel[InstanceT]):
             self._components,
             self._eigenvalues,
             self.n_samples,
-            m_a=self._mean,
+            m_a=self._mean if self.centred else None,
             f=forgetting_factor,
         )
 
-        # update mean, components, eigenvalues and number of samples
+        # update mean, components, eigenvalues and the (weighted) number of
+        # samples
         self._mean = m_vector
         self._components = e_vectors
         self._eigenvalues = e_values
-        self.n_samples += n_new_samples
+        self.n_samples = forgetting_factor * self.n_samples + n_new_samples
 
     def plot_eigenvalues(
         self,
