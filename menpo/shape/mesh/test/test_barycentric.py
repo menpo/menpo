@@ -76,4 +76,5 @@ def test_a_textured_mesh_samples_its_texture() -> None:
         tri_indices = np.arange(5)
         sampled = mesh.sample_texture_with_barycentric_coordinates(bcoords, tri_indices)
         rows = mesh.tcoords_pixel_scaled().points[mesh.trilist[tri_indices, 2], 0]
-        assert_allclose(sampled[:, 0], rows)
+        # with OpenCV installed the sampling quantizes positions to 1/32 of a pixel, and the texture changes by 1 a row
+        assert_allclose(sampled[:, 0], rows, atol=1 / 32)

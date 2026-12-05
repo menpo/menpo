@@ -41,11 +41,19 @@ from menpo.visualize.base import ImageViewer, LandmarkableViewable, Viewable
 from .interpolation import scipy_interpolation
 
 cv2_perspective_interpolation: Callable[..., NDArray[Any]] | None
+cv2_remap_interpolation: Callable[..., NDArray[Any]] | None
+cv2_remap_supports: Callable[..., bool] | None
 try:
-    from .interpolation import cv2_perspective_interpolation
+    from .interpolation import (
+        cv2_perspective_interpolation,
+        cv2_remap_interpolation,
+        cv2_remap_supports,
+    )
 except ImportError:
     warn("Falling back to scipy interpolation for affine warps")
     cv2_perspective_interpolation = None
+    cv2_remap_interpolation = None
+    cv2_remap_supports = None
 from .patches import (
     extract_patches_by_sampling,
     extract_patches_with_slice,
@@ -2412,6 +2420,15 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable, Generic[
             if isinstance(points_to_sample, PointCloud)
             else points_to_sample
         )
+        if (
+            cv2_remap_interpolation is not None
+            and cv2_remap_supports is not None
+            and cv2_remap_supports(self.pixels, order, mode)
+        ):
+            # OpenCV samples 2D images several times faster
+            return cv2_remap_interpolation(
+                self.pixels, points, order=order, mode=mode, cval=cval
+            )
         return scipy_interpolation(
             self.pixels, points, order=order, mode=mode, cval=cval
         )
