@@ -214,6 +214,14 @@ Fixes:
   left the grid on, because ``plt.grid("off")`` is a truthy string (`#909`_).
 - ``LazyList.map`` with a generator of callables raised ``TypeError``, and importing a video with no
   video stream raised ``AttributeError`` instead of a ``ValueError`` that names the file (`#910`_).
+- ``ThinPlateSplines`` solves its system exactly (an LU factorization of the
+  source's matrix, reused by ``set_target``). It pseudo-inverted it, dropping
+  singular values under ``min_singular_val`` (``1e-4``), which at pixel
+  coordinates dropped a real one: for points in ``[0, 100]`` the warp was 2
+  pixels off the thin plate spline between the landmarks and far off beyond
+  them, and at small coordinates it no longer went through the landmarks.
+  ``min_singular_val`` is removed. Source points that coincide are one
+  landmark, mapped to the mean of their targets, as before.
 - The documentation says that interpolation orders above 1 can leave pixel
   values slightly outside the range of the image, and what ``clip_pixels`` does
   about it (`#898`_).
