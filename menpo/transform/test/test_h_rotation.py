@@ -17,7 +17,24 @@ def test_basic_2d_rotation_axis_angle():
     axis, angle = rotation.axis_and_angle_of_rotation()
     assert axis is not None and angle is not None
     assert_allclose(axis, np.array([0, 0, 1]))
-    assert_allclose((90 * np.pi) / 180, angle)
+    # it takes x to -y: a quarter turn clockwise
+    assert_allclose((-90 * np.pi) / 180, angle)
+
+
+def test_2d_rotation_angle_is_signed():
+    for degrees in [-179.0, -120.0, -30.0, 0.0, 30.0, 120.0, 179.0, 180.0]:
+        rotation = Rotation.init_from_2d_ccw_angle(degrees)
+        angle = rotation.axis_and_angle_of_rotation()[1]
+        assert angle is not None
+        assert_allclose(np.degrees(angle), degrees, atol=1e-12)
+
+
+def test_rotation_pseudoinverse_is_the_transpose():
+    rng = np.random.RandomState(0)
+    for n_dims in [2, 3]:
+        q, _ = np.linalg.qr(rng.randn(n_dims, n_dims))
+        rotation = Rotation(q)
+        np.testing.assert_array_equal(rotation.pseudoinverse().rotation_matrix, q.T)
 
 
 def test_basic_3d_rotation():
