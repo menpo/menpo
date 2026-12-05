@@ -76,3 +76,22 @@ def test_tps_apply_batched():
     result = tps.apply(pts, batch_size=2)
     expected = np.array([[-0.2, -2.0], [-1.0, 2.0], [4.2, -5.0]])
     assert_allclose(result.points, expected)
+
+
+def test_the_pseudoinverse_of_a_tps_subclass_is_of_that_subclass() -> None:
+    # a subclass whose initialiser takes other parameters, as menpofit's differentiable TPS does
+    class LoggedTPS(ThinPlateSplines):
+        def __init__(self, source: PointCloud, target: PointCloud) -> None:
+            ThinPlateSplines.__init__(self, source, target)
+
+    rng = np.random.RandomState(0)
+    source = PointCloud(rng.rand(10, 2))
+    target = PointCloud(source.points + 0.05 * rng.rand(10, 2))
+    tps = LoggedTPS(source, target)
+    inverse = tps.pseudoinverse()
+    assert type(inverse) is LoggedTPS
+    assert_allclose(inverse.source.points, target.points)
+    assert_allclose(inverse.target.points, source.points)
+    expected = ThinPlateSplines(source, target).pseudoinverse()
+    points = rng.rand(5, 2)
+    assert_allclose(inverse.apply(points), expected.apply(points))

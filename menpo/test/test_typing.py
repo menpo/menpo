@@ -12,7 +12,7 @@ from menpo.image import Image, MaskedImage
 from menpo.io.types import LandmarkGroups
 from menpo.model import GMRFModel, GMRFVectorModel, PCAModel, PCAVectorModel
 from menpo.shape import DirectedGraph, PointCloud, TriMesh
-from menpo.transform import Homogeneous, PiecewiseAffine
+from menpo.transform import Affine, Homogeneous, PiecewiseAffine, Similarity
 from menpo.transform.base import ComposableTransform, Transform
 
 
@@ -277,3 +277,11 @@ def test_the_source_of_a_piecewise_affine_is_a_mesh() -> None:
     assert_type(pwa.source, TriMesh)
     assert isinstance(pwa.source, TriMesh)
     assert pwa.n_tris == pwa.source.n_tris == 2
+
+
+def test_the_pseudoinverse_of_a_homogeneous_transform_is_of_its_class() -> None:
+    affine = Affine.init_identity(2)
+    assert_type(affine.pseudoinverse(), Affine)
+    similarity = Similarity.init_identity(2)
+    assert_type(similarity.pseudoinverse(), Similarity)
+    assert type(similarity.pseudoinverse()) is Similarity

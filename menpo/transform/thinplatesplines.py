@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Self
 
 import numpy as np
 
@@ -142,7 +142,7 @@ class ThinPlateSplines(Alignment, Transform, Invertible):
         """
         return False
 
-    def pseudoinverse(self) -> ThinPlateSplines:
+    def pseudoinverse(self) -> Self:
         r"""
         The pseudoinverse of the transform - that is, the transform that
         results from swapping `source` and `target`, or more formally, negating
@@ -151,9 +151,14 @@ class ThinPlateSplines(Alignment, Transform, Invertible):
 
         :type: ``type(self)``
         """
-        return ThinPlateSplines(
+        # of the same class (e.g. a differentiable TPS), built by the initialiser of the TPS, which subclasses with
+        # other parameters do not take
+        inverse = type(self).__new__(type(self))
+        ThinPlateSplines.__init__(
+            inverse,
             self.target,
             self.source,
             kernel=type(self.kernel)(self.target.points),
             min_singular_val=self.min_singular_val,
         )
+        return inverse
