@@ -200,3 +200,46 @@ def test_a_piecewise_affine_warp_moves_the_points_with_their_triangle():
     warp = PiecewiseAffine(TriMesh(points, trilist), TriMesh(points + shift, trilist))
     queries = inside_points(2000)
     np.testing.assert_allclose(warp.apply(queries), queries + shift, atol=1e-9)
+
+
+def test_a_point_near_a_triangle_but_in_none_raises_a_containment_error():
+    # (it is in the triangle's bounding ball, so it is a candidate that turns out to be outside)
+    i, ij, ik = barycentric_vectors(
+        np.array([[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]]), np.array([[0, 1, 2]])
+    )
+    with pytest.raises(TriangleContainmentError) as raised:
+        index_alpha_beta(i, ij, ik, np.array([[5.0, 5.0], [0.8, 0.8]]))
+    assert raised.value.points_outside_source_domain.tolist() == [True, True]
+
+
+def _edges(trilist):
+    edges = np.sort(
+        np.concatenate([trilist[:, [0, 1]], trilist[:, [1, 2]], trilist[:, [0, 2]]]),
+        axis=1,
+    )
+    unique, counts = np.unique(edges, axis=0, return_counts=True)
+    return unique[counts == 2], unique[counts == 1]  # interior, hull
+
+
+@pytest.mark.parametrize("extent", [1.0, 300.0, 1e4])
+def test_points_on_the_edges_of_a_mesh_are_in_it_and_warp_continuously(extent):
+    # points exactly on shared interior edges and on the hull used to be lost to rounding (4.5% and 23%)
+    rng = np.random.RandomState(5)
+    points = rng.uniform(0, extent, (40, 2))
+    points = np.vstack([points, [[0, 0], [0, extent], [extent, 0], [extent, extent]]])
+    trilist = Delaunay(points).simplices
+    target = points + 0.03 * extent * rng.randn(*points.shape)
+    warp = PiecewiseAffine(TriMesh(points, trilist), TriMesh(target, trilist))
+    for edges in _edges(trilist):
+        s = rng.uniform(0, 1, (len(edges), 50, 1))
+        a, b = points[edges[:, 0]][:, None], points[edges[:, 1]][:, None]
+        on_edge = (a * (1 - s) + b * s).reshape(-1, 2)
+        ta, tb = target[edges[:, 0]][:, None], target[edges[:, 1]][:, None]
+        expected = (ta * (1 - s) + tb * s).reshape(-1, 2)
+        np.testing.assert_allclose(warp.apply(on_edge), expected, atol=1e-9 * extent)
+    # the vertices go to the target
+    np.testing.assert_allclose(warp.apply(points), target, atol=1e-12 * extent)
+    # and a point a little off the hull is still outside
+    off = np.array([[-1e-6 * extent, extent / 2], [extent / 2, extent * (1 + 1e-6)]])
+    with pytest.raises(TriangleContainmentError):
+        warp.apply(off)
