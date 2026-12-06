@@ -123,8 +123,89 @@ Other breaking changes:
   wrong results quietly), or non-integer values raise a ``ValueError``. A float
   array of whole numbers is converted. ``skip_checks=True`` skips the check.
 
+**Maths fixes that change results.** An audit of the maths found these;
+each now does what its documentation says, and its results change:
+
+- Similarity alignments use the least-squares scale (`#940`_):
+  ``procrustes_alignment``, ``AlignmentSimilarity`` and generalised Procrustes
+  scale by :math:`\operatorname{tr}(R^T Y^T X)/\|X\|^2` (Umeyama, 1991) for the
+  centred source :math:`X` and target :math:`Y`. They used
+  :math:`\|Y\|/\|X\|`, which is larger by one over the correlation of the
+  aligned shapes, so every aligned shape overshot. On the 811 LFPW training
+  shapes each aligned shape is smaller by a median of 1.0% (at most 6.1%).
+  Without rotation the scale is :math:`\langle X, Y \rangle/\|X\|^2`, which is
+  negative if the target is nearer a half turn of the source.
+- Generalised Procrustes with no target starts from the first source, scaled
+  to the mean size of the sources (`#945`_), not from the mean of the unaligned
+  sources, which can be degenerate: for a shape and its half turn it was a
+  point, and the result NaN. ``MultipleAlignment`` with no target takes the
+  first source as its target. On 300 Helen shapes the mean is the same shape,
+  2.3% larger.
+- ``PCAModel.noise_variance()`` is the maximum likelihood estimate of
+  probabilistic PCA (Tipping and Bishop), the variance the components leave out
+  over the :math:`d - q` dimensions they do not span (`#947`_). It was the mean
+  of the trimmed eigenvalues that had been computed, which is far too large
+  when there are fewer samples than dimensions (3.83 instead of 0.49 for 10
+  samples in 50 dimensions, trimmed to 3). menpofit 0.8's MAP fitters weigh
+  their priors by it and need menpofit's next release.
+- PCA whitening divides each component by its standard deviation
+  :math:`\sqrt{\lambda_i}` (`#946`_): ``whitened_components`` divided by
+  :math:`\sqrt{\lambda_i n + \sigma^2}`, so whitened training data had variance
+  :math:`1/n`, and ``project_whitened`` did not subtract the mean.
+- ``orthonormalize_against_inplace`` re-diagonalises the model it changes
+  (`#949`_): its components and eigenvalues are the principal axes and
+  variances of its covariance with the other model's span projected out. It
+  kept the old eigenvalues, up to 38% off the variance along the new
+  components. Components with no variance left are dropped. menpofit's
+  ``OrthoPDM`` does this against the similarity model, so its eigenvalues
+  change slightly.
+- Incremental PCA is the weighted batch PCA (`#948`_): the old samples are
+  weighted by the forgetting factor ``f`` in the mean and the scatter alike
+  (the scatter was weighted by :math:`f^2`), and ``n_samples`` becomes the
+  weighted count. It keeps eigenvalues above a fraction of the largest, as the
+  batch PCA does (it used an absolute 1e-10), and a centred model whose mean is
+  0 is updated as centred.
+- Incrementing a trimmed PCA model rescales the variance it trimmed as it
+  rescales the eigenvalues (`#955`_), so ``original_variance`` stays the total
+  variance of the samples (it was 8% high in the test).
+- A GMRF of a tree (``'concatenation'`` mode) is the maximum likelihood GMRF
+  (`#952`_): its covariance has the sample covariance of every edge and
+  vertex. The sum of the edges' precisions counted a vertex shared by several
+  edges once per edge, so it was over-confident (by about 4 times for a chain
+  of 68 landmarks). With the default ``bias=0`` the covariances are normalised
+  by :math:`N - 1`, which scales it by :math:`(N - 1)/N`. A graph with cycles
+  keeps the sum.
+- A GMRF of fewer samples than features is positive semi-definite (`#956`_):
+  each singular covariance was "inverted" with ``np.linalg.inv``, which gave
+  precisions with eigenvalues of :math:`\pm 10^{18}` (menpofit's APS
+  diverged on them). The covariances are inverted over their numerical range,
+  and a tree whose edge covariances are singular or truncated keeps the sum of
+  the edges' precisions.
+- ``ThinPlateSplines`` solves its system exactly, with an LU factorisation
+  (`#938`_). The truncated pseudo-inverse it used dropped singular values below
+  ``min_singular_val`` (1e-4), which at ordinary coordinates includes real
+  ones: the warp was 2 pixels off inside the hull, and at small scales missed
+  its control points by 9%. ``min_singular_val`` is removed; coincident source
+  points are merged and map to the mean of their targets. menpofit 0.8's
+  differentiable thin plate splines use ``min_singular_val`` and need
+  menpofit's next release.
+- ``dsift`` of a colour image is computed on its greyscale, as
+  ``Image.as_greyscale`` makes it (`#944`_). It used only the first channel.
+- The angle of a 2D ``Rotation`` is signed (`#942`_): a rotation by -30
+  degrees reported +30 (also in its ``str()``). Its ``pseudoinverse()`` is the
+  transpose.
+
 New:
 
+- A cached ``PiecewiseAffine`` keeps the barycentric weights of the last
+  points it was applied to as a sparse matrix, ``barycentric_weights(points)``,
+  and applies itself to them again as one product (`#935`_): 119 instead of
+  409 microseconds for the 8,112 points of an AAM template. The cache compares
+  the points exactly against a copy (it kept a reference, so points changed in
+  place were mapped with stale coordinates).
+- ``menpo.math.decomposition.EIGENVALUE_TOLERANCE`` is the fraction of the
+  largest eigenvalue below which an eigenvalue counts as zero, the default of
+  ``eigenvalue_decomposition`` and ``pca`` (`#949`_).
 - ``procrustes_alignment`` and the ``AlignmentSimilarity`` that it keeps in
   sync with its target compute their matrix directly (`#933`_), without
   building the transforms it is composed of: in 2D in closed form (the optimal
@@ -183,6 +264,36 @@ New:
 
 Fixes:
 
+- The homogeneous alignments keep their target in sync with their matrix
+  (`#939`_). Composing an ``AlignmentSimilarity`` (or ``AlignmentRotation``,
+  ``AlignmentUniformScale``, ``AlignmentTranslation``) in place left its target
+  stale, so menpofit's compositional Lucas-Kanade fits with a similarity
+  reported their initial shape; ``AlignmentAffine`` replaced the target it was
+  given with the aligned source, so its ``alignment_error()`` was always 0; and
+  ``AlignmentSimilarity(..., rotation=False)`` aligned with a rotation after
+  ``set_target``. It keeps ``rotation`` now, and one pickled by an older menpo
+  aligns with rotation, as it did.
+- ``AlignmentAffine`` solves the least squares of the centred points (`#943`_):
+  the same transform, without the normal equations of the homogeneous points,
+  which lost every digit far from the origin (an error of 1.1 at an offset of
+  1e5). A source that does not span every dimension raises a ``LinAlgError``
+  that says so.
+- ``PiecewiseAffine`` keeps the points on the edges of its triangles (`#941`_):
+  a point on an edge could fall outside every triangle by a rounding error
+  (273 of 6,050 points on the inner edges of a mesh raised
+  ``TriangleContainmentError``). A point within 1e-10 of the size of a triangle
+  is in it, which makes finding the triangles 2 to 4% slower.
+- ``eigenvalue_decomposition`` of a sparse matrix finds every eigenpair
+  (`#950`_): it dropped the smallest, which for a sparse GMRF's precision is the
+  component of largest variance.
+- ``log_gabor`` builds its filters on the frequencies of the FFT (`#951`_): the
+  bandpass of a real image had an imaginary part, and the 3D path inverted with
+  ``ifft2``.
+- The incremental GMRF updates its covariances with the pairwise formula of
+  Chan et al. (`#953`_), which does not cancel: data far from the origin gave a
+  singular covariance.
+- The ``igo`` docs give the channels in the order it returns them (`#954`_):
+  :math:`\sin\phi` before :math:`\cos\phi`.
 - A model pickled by an older Menpo with fewer active components
   (``n_active_components``, which menpofit's fitters set) loads as the model it
   was, trimmed to them: it loaded with all of its components (`#925`_). Tested
@@ -208,7 +319,7 @@ Fixes:
   ``pseudoinverse().apply(target)`` missed the source (by 5.7 on random points) and
   ``warp_to_mask`` / ``warp_to_shape`` put the landmarks of a warped image in the wrong place
   (the landmarks of an AAM ``instance()`` landed outside the image for any shape but the mean).
-  The warped pixels were never affected. It also keeps ``min_singular_val``. Thanks to @chenyangsu.
+  The warped pixels were never affected. Thanks to @chenyangsu.
 - ``check_param`` (the options of ``rasterize_landmarks_2d``) used ``collections.Iterable``, which is
   gone since Python 3.10: any list of options raised ``AttributeError`` (`#909`_). ``render_grid=False``
   left the grid on, because ``plt.grid("off")`` is a truthy string (`#909`_).
@@ -351,6 +462,26 @@ Github Pull Requests
 - `#918`_ Type the rest of Menpo: importers, exporters, viewers, rasterizers, splines, GMRF, builtin assets and decorators; ``CachedPWA`` no longer returns an unset cache, the ffmpeg code checks its pipes, ``Shape._transform_self_inplace`` and ``Renderer.render`` raise ``NotImplementedError``, and ``PCAModel.instance_vector`` takes a list (@patricksnape)
 - `#925`_ The linear and PCA models are generic in their instances, and old pickles load as the models they were (@patricksnape)
 - `#926`_ The GMRF models are generic in their instances, as the linear and PCA models are (@patricksnape)
+- `#935`_ The cached piecewise affine warp applies itself as one sparse product (@patricksnape)
+- `#938`_ ThinPlateSplines solves its system exactly (@patricksnape)
+- `#939`_ Homogeneous alignments keep their target in sync with their matrix (@patricksnape)
+- `#940`_ Procrustes alignment uses the least-squares scale (@patricksnape)
+- `#941`_ PiecewiseAffine keeps points on the edges of its triangles (@patricksnape)
+- `#942`_ A 2D rotation's angle is signed (@patricksnape)
+- `#943`_ AlignmentAffine solves the least squares of the centred points (@patricksnape)
+- `#944`_ Dense SIFT of a colour image is computed on its greyscale (@patricksnape)
+- `#945`_ Generalised Procrustes starts from the first shape (@patricksnape)
+- `#946`_ PCA whitening divides by the standard deviation of each component (@patricksnape)
+- `#947`_ PCA noise variance is the Tipping and Bishop maximum likelihood estimate (@patricksnape)
+- `#948`_ Incremental PCA matches the weighted batch PCA (@patricksnape)
+- `#949`_ Orthonormalizing a PCA model against another re-diagonalises it (@patricksnape)
+- `#950`_ eigenvalue_decomposition finds every eigenpair of a sparse matrix (@patricksnape)
+- `#951`_ log_gabor builds its filters on the frequencies of the FFT (@patricksnape)
+- `#952`_ A GMRF of a tree is the maximum likelihood GMRF (@patricksnape)
+- `#953`_ The incremental GMRF covariance uses Chan et al.'s pairwise update (@patricksnape)
+- `#954`_ IGO docs give the channel order the feature returns (@patricksnape)
+- `#955`_ Incrementing a trimmed PCA model rescales the variance it trimmed (@patricksnape)
+- `#956`_ A GMRF of fewer samples than features is positive semi-definite (@patricksnape)
 
 .. _#886: https://github.com/menpo/menpo/pull/886
 .. _#887: https://github.com/menpo/menpo/pull/887
@@ -392,6 +523,26 @@ Github Pull Requests
 .. _#932: https://github.com/menpo/menpo/pull/932
 .. _#933: https://github.com/menpo/menpo/pull/933
 .. _#934: https://github.com/menpo/menpo/pull/934
+.. _#935: https://github.com/menpo/menpo/pull/935
+.. _#938: https://github.com/menpo/menpo/pull/938
+.. _#939: https://github.com/menpo/menpo/pull/939
+.. _#940: https://github.com/menpo/menpo/pull/940
+.. _#941: https://github.com/menpo/menpo/pull/941
+.. _#942: https://github.com/menpo/menpo/pull/942
+.. _#943: https://github.com/menpo/menpo/pull/943
+.. _#944: https://github.com/menpo/menpo/pull/944
+.. _#945: https://github.com/menpo/menpo/pull/945
+.. _#946: https://github.com/menpo/menpo/pull/946
+.. _#947: https://github.com/menpo/menpo/pull/947
+.. _#948: https://github.com/menpo/menpo/pull/948
+.. _#949: https://github.com/menpo/menpo/pull/949
+.. _#950: https://github.com/menpo/menpo/pull/950
+.. _#951: https://github.com/menpo/menpo/pull/951
+.. _#952: https://github.com/menpo/menpo/pull/952
+.. _#953: https://github.com/menpo/menpo/pull/953
+.. _#954: https://github.com/menpo/menpo/pull/954
+.. _#955: https://github.com/menpo/menpo/pull/955
+.. _#956: https://github.com/menpo/menpo/pull/956
 .. _#920: https://github.com/menpo/menpo/pull/920
 .. _#921: https://github.com/menpo/menpo/pull/921
 .. _#922: https://github.com/menpo/menpo/pull/922
