@@ -1468,7 +1468,7 @@ class GMRFVectorModel(InstanceConversions[InstanceT]):
         samples: InstanceT | list[InstanceT],
         subtract_mean: bool = True,
         square_root: bool = False,
-    ) -> NDArray[Any]:
+    ) -> np.floating[Any] | NDArray[Any]:
         r"""
         Compute the mahalanobis distance given a sample :math:`\mathbf{x}` or an
         array of samples :math:`\mathbf{X}`, i.e.
@@ -1488,6 +1488,11 @@ class GMRFVectorModel(InstanceConversions[InstanceT]):
             When ``True``, the mean vector is subtracted from the data vector.
         square_root : `bool`, optional
             If ``False``, the mahalanobis distance gets squared.
+
+        Returns
+        -------
+        distance : numpy scalar or ndarray
+            A scalar for one sample, or one distance per row for a batch.
         """
         if isinstance(samples, list):
             data = np.array([self._as_vector(s) for s in samples])
@@ -1501,20 +1506,17 @@ class GMRFVectorModel(InstanceConversions[InstanceT]):
 
     def _mahalanobis_distance(
         self, samples: NDArray[Any], subtract_mean: bool, square_root: bool
-    ) -> NDArray[Any]:
+    ) -> np.floating[Any] | NDArray[Any]:
         # we assume that samples is an ndarray of n_samples x n_features
 
         # create data matrix
         if subtract_mean:
-            n_samples = samples.shape[0]
-            samples = samples - np.tile(self.mean_vector[..., None], n_samples).T
+            samples = samples - self.mean_vector
 
         # compute mahalanobis per sample
         if self.sparse:
-            # if sparse, unfortunately the einstein sum is not implemented
-            tmp = self.precision.dot(samples.T)
-            d = samples.dot(tmp)
-            d = np.diag(d)
+            weighted = self.precision.dot(samples.T)
+            d = np.einsum("ij,ji->i", samples, weighted)
         else:
             # if dense, then the einstein sum is much faster
             precision = cast("NDArray[Any]", self.precision)  # dense when not sparse

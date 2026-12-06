@@ -70,6 +70,16 @@ def _compute_sum_cost_block_diagonal(
     return cost
 
 
+def test_sparse_mahalanobis_matches_individual_quadratic_forms():
+    data = np.random.default_rng(21).normal(size=(32, 4))
+    graph = UndirectedGraph(np.array([[0, 1], [1, 0]]))
+    model = GMRFVectorModel(data, graph)
+    centered = data - model.mean_vector
+    expected = [row @ (model.precision @ row) for row in centered]
+    np.testing.assert_allclose(model.mahalanobis_distance(data), expected)
+    assert np.isscalar(model.mahalanobis_distance(data[:1]))
+
+
 def test_mahalanobis_distance():
     # arguments values
     mode_values = ["concatenation", "subtraction"]

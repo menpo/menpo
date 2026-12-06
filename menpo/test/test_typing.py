@@ -262,7 +262,7 @@ def test_a_gmrf_is_typed_by_its_samples() -> None:
     model = GMRFModel(shapes, graph)
     assert_type(model, GMRFModel[PointCloud])
     assert_type(model.mean(), PointCloud)
-    assert_type(model.mahalanobis_distance(shapes[0]), NDArray[Any])
+    assert_type(model.mahalanobis_distance(shapes[0]), np.floating[Any] | NDArray[Any])
     assert_type(model.principal_components_analysis(), PCAModel[PointCloud])
     model.mahalanobis_distance(Image(np.zeros((1, 2, 3))))  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
     vectors = GMRFVectorModel(rng.rand(5, 6), graph)
