@@ -583,7 +583,7 @@ class TriMesh(PointCloud):
                 del lonely_triangles[sorted_edge]
 
         mask = np.zeros(self.n_tris, dtype=bool)
-        mask[np.array(list(lonely_triangles.values()))] = True
+        mask[list(lonely_triangles.values())] = True
         return mask
 
     def edge_vectors(self) -> NDArray[Any]:
