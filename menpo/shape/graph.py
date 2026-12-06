@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Self, cast
+from typing import TYPE_CHECKING, Any, Literal, Self, cast
 
 import numpy as np
 from scipy.sparse import csgraph, csr_matrix, issparse, triu
@@ -29,6 +29,24 @@ if TYPE_CHECKING:
         MarkerStyle,
         Ticks,
     )
+
+
+def _shortest_path_method(algorithm: str) -> Literal["auto", "FW", "D", "BF", "J"]:
+    methods: dict[str, Literal["auto", "FW", "D", "BF", "J"]] = {
+        "auto": "auto",
+        "dijkstra": "D",
+        "bellman-ford": "BF",
+        "johnson": "J",
+        "floyd-warshall": "FW",
+        "d": "D",
+        "bf": "BF",
+        "j": "J",
+        "fw": "FW",
+    }
+    try:
+        return methods[algorithm.lower()]
+    except KeyError:
+        raise ValueError(f"Unknown shortest path algorithm: {algorithm}") from None
 
 
 class Graph(object):
@@ -542,7 +560,7 @@ class Graph(object):
 
     def find_all_shortest_paths(
         self, algorithm: str = "auto", unweighted: bool = False
-    ) -> NDArray[Any]:
+    ) -> tuple[NDArray[np.float64], NDArray[np.int32]]:
         r"""
         Returns the distances and predecessors arrays of the graph's shortest
         paths.
@@ -579,10 +597,10 @@ class Graph(object):
             ``predecessors[i, j] = -9999``.
         """
         # find costs and predecessors of all shortest paths
-        return csgraph.shortest_path(  # type: ignore[call-overload]  # an algorithm name that scipy knows  # ty: ignore[no-matching-overload]
+        return csgraph.shortest_path(
             self.adjacency_matrix,
             directed=self._directed,
-            method=algorithm,
+            method=_shortest_path_method(algorithm),
             unweighted=unweighted,
             return_predecessors=True,
         )
@@ -638,25 +656,27 @@ class Graph(object):
             self._check_vertex(start)
             self._check_vertex(end)
 
-        # find distances and predecessors of all shortest paths
-        (distances, predecessors) = self.find_all_shortest_paths(
-            algorithm=algorithm, unweighted=unweighted
-        )
-
-        # retrieve shortest path and its distance
-        if predecessors[start, end] < 0:
-            path = []
-            distance = np.inf
+        method = _shortest_path_method(algorithm)
+        if method == "FW":
+            # Floyd-Warshall always computes all pairs.
+            distances, predecessors = self.find_all_shortest_paths(method, unweighted)
+            costs, parents = distances[start], predecessors[start]
         else:
-            path = [end]
-            distance = 0
-            i = None
-            while i != start:
-                i = predecessors[start, path[-1]]
-                path.append(i)
-                distance += distances[start, path[-1]]
-            path.reverse()
-        return path, distance
+            costs, parents = csgraph.shortest_path(
+                self.adjacency_matrix,
+                method=method,
+                directed=self._directed,
+                unweighted=unweighted,
+                indices=start,
+                return_predecessors=True,
+            )
+        if np.isinf(costs[end]):
+            return [], np.inf
+        path = [end]
+        while path[-1] != start:
+            path.append(int(parents[path[-1]]))
+        path.reverse()
+        return path, float(costs[end])
 
     def has_cycles(self) -> bool:
         r"""
