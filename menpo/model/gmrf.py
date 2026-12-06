@@ -178,33 +178,35 @@ def _create_sparse_precision(
             "or ''subtraction''; {} is given.".format(mode)
         )
 
+    endpoints = graph.edges
+    n_edges = len(endpoints)
     # Initialize arrays
     all_blocks = np.zeros(
-        (graph.n_edges * 4, n_features_per_vertex, n_features_per_vertex), dtype=dtype
+        (n_edges * 4, n_features_per_vertex, n_features_per_vertex), dtype=dtype
     )
     if return_covariances:
         if mode == "concatenation":
             cov_shape = (
-                graph.n_edges,
+                n_edges,
                 2 * n_features_per_vertex,
                 2 * n_features_per_vertex,
             )
         else:
-            cov_shape = (graph.n_edges, n_features_per_vertex, n_features_per_vertex)
+            cov_shape = (n_edges, n_features_per_vertex, n_features_per_vertex)
         all_covariances = np.zeros(cov_shape, dtype=dtype)
-    columns = np.zeros(graph.n_edges * 4)
-    rows = np.zeros(graph.n_edges * 4)
+    columns = np.zeros(n_edges * 4)
+    rows = np.zeros(n_edges * 4)
 
     # Print information if asked
     if verbose:
         edges: Iterable[int] = print_progress(
-            range(graph.n_edges),
-            n_items=graph.n_edges,
+            range(n_edges),
+            n_items=n_edges,
             prefix="Precision per edge",
             end_with_newline=False,
         )
     else:
-        edges = range(graph.n_edges)
+        edges = range(n_edges)
 
     vertex_covariances: dict[int, NDArray[Any]] = {}
     # the vertices' covariances are needed only for a tree (see _tree_separator_precisions)
@@ -214,8 +216,7 @@ def _create_sparse_precision(
     count = -1
     for e in edges:
         # edge vertices
-        v1 = graph.edges[e, 0]
-        v2 = graph.edges[e, 1]
+        v1, v2 = endpoints[e]
 
         # find indices in data matrix
         v1_from = v1 * n_features_per_vertex
@@ -385,17 +386,19 @@ def _create_dense_precision(
             "or ''subtraction''; {} is given.".format(mode)
         )
 
+    endpoints = graph.edges
+    n_edges = len(endpoints)
     # Initialize precision
     precision = np.zeros((n_features, n_features), dtype=dtype)
     if return_covariances:
         if mode == "concatenation":
             cov_shape = (
-                graph.n_edges,
+                n_edges,
                 2 * n_features_per_vertex,
                 2 * n_features_per_vertex,
             )
         else:
-            cov_shape = (graph.n_edges, n_features_per_vertex, n_features_per_vertex)
+            cov_shape = (n_edges, n_features_per_vertex, n_features_per_vertex)
         all_covariances = np.zeros(cov_shape, dtype=dtype)
 
     # Print information if asked
@@ -404,13 +407,13 @@ def _create_dense_precision(
             "Allocated precision matrix of size {}".format(bytes_str(precision.nbytes))
         )
         edges: Iterable[int] = print_progress(
-            range(graph.n_edges),
-            n_items=graph.n_edges,
+            range(n_edges),
+            n_items=n_edges,
             prefix="Precision per edge",
             end_with_newline=False,
         )
     else:
-        edges = range(graph.n_edges)
+        edges = range(n_edges)
 
     vertex_covariances: dict[int, NDArray[Any]] = {}
     # the vertices' covariances are needed only for a tree (see _tree_separator_precisions)
@@ -419,8 +422,7 @@ def _create_dense_precision(
     # Compute covariance matrix for each edge, invert it and store it
     for e in edges:
         # edge vertices
-        v1 = graph.edges[e, 0]
-        v2 = graph.edges[e, 1]
+        v1, v2 = endpoints[e]
 
         # find indices in data matrix
         v1_from = v1 * n_features_per_vertex
@@ -717,23 +719,25 @@ def _increment_sparse_precision(
             "or ''subtraction''; {} is given.".format(mode)
         )
 
+    endpoints = graph.edges
+    n_edges = len(endpoints)
     # Initialize arrays
     all_blocks = np.zeros(
-        (graph.n_edges * 4, n_features_per_vertex, n_features_per_vertex), dtype=dtype
+        (n_edges * 4, n_features_per_vertex, n_features_per_vertex), dtype=dtype
     )
-    columns = np.zeros(graph.n_edges * 4)
-    rows = np.zeros(graph.n_edges * 4)
+    columns = np.zeros(n_edges * 4)
+    rows = np.zeros(n_edges * 4)
 
     # Print information if asked
     if verbose:
         edges: Iterable[int] = print_progress(
-            range(graph.n_edges),
-            n_items=graph.n_edges,
+            range(n_edges),
+            n_items=n_edges,
             prefix="Precision per edge",
             end_with_newline=False,
         )
     else:
-        edges = range(graph.n_edges)
+        edges = range(n_edges)
 
     vertex_covariances: dict[int, NDArray[Any]] = {}
     # the vertices' covariances are needed only for a tree (see _tree_separator_precisions)
@@ -743,8 +747,7 @@ def _increment_sparse_precision(
     count = -1
     for e in edges:
         # edge vertices
-        v1 = graph.edges[e, 0]
-        v2 = graph.edges[e, 1]
+        v1, v2 = endpoints[e]
 
         # find indices in data matrix
         v1_from = v1 * n_features_per_vertex
@@ -879,6 +882,8 @@ def _increment_dense_precision(
             "or ''subtraction''; {} is given.".format(mode)
         )
 
+    endpoints = graph.edges
+    n_edges = len(endpoints)
     # Initialize precision
     precision = np.zeros((n_features, n_features), dtype=dtype)
 
@@ -888,13 +893,13 @@ def _increment_dense_precision(
             "Allocated precision matrix of size {}".format(bytes_str(precision.nbytes))
         )
         edges: Iterable[int] = print_progress(
-            range(graph.n_edges),
-            n_items=graph.n_edges,
+            range(n_edges),
+            n_items=n_edges,
             prefix="Precision per edge",
             end_with_newline=False,
         )
     else:
-        edges = range(graph.n_edges)
+        edges = range(n_edges)
 
     vertex_covariances: dict[int, NDArray[Any]] = {}
     # the vertices' covariances are needed only for a tree (see _tree_separator_precisions)
@@ -903,8 +908,7 @@ def _increment_dense_precision(
     # Compute covariance matrix for each edge, invert it and store it
     for e in edges:
         # edge vertices
-        v1 = graph.edges[e, 0]
-        v2 = graph.edges[e, 1]
+        v1, v2 = endpoints[e]
 
         # find indices in data matrix
         v1_from = v1 * n_features_per_vertex

@@ -89,3 +89,25 @@ def test_an_incremental_tree_gmrf_is_the_batch_one(sparse, dtype):
     assert Q.dtype == dtype
     assert_allclose(_dense(incremental.precision), Q, atol=rtol * scale)
     assert_allclose(_dense(other.precision), Q, atol=rtol * scale)
+
+
+def test_edge_list_reads_do_not_grow_with_the_number_of_edges():
+    class CountingGraph(UndirectedGraph):
+        reads = 0
+
+        @property
+        def edges(self):
+            self.reads += 1
+            return super().edges
+
+    def count_reads(n_vertices, sparse):
+        graph = CountingGraph(
+            np.diag(np.ones(n_vertices - 1), 1) + np.diag(np.ones(n_vertices - 1), -1)
+        )
+        data = np.random.default_rng(2).normal(size=(12, n_vertices))
+        model = GMRFVectorModel(data, graph, sparse=sparse, incremental=True)
+        model.increment_inplace(data)
+        return graph.reads
+
+    for sparse in (True, False):
+        assert count_reads(4, sparse) == count_reads(16, sparse)
