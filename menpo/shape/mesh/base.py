@@ -410,12 +410,16 @@ class TriMesh(PointCloud):
         mesh : :map:`TriMesh`
             A new mesh that has been masked by triangles.
         """
-        # start with an all False point mask.
+        selected = self.trilist[tri_mask]
+        vertices, inverse = np.unique(selected.ravel(), return_inverse=True)
         point_mask = np.zeros(self.n_points, dtype=bool)
-        # find all points that are involved in the triangles we wish to
-        # retain and set their mask to True.
-        point_mask[np.unique(self.trilist[tri_mask].ravel())] = True
-        return self.from_mask(point_mask)
+        point_mask[vertices] = True
+        # from_mask also selects per-vertex colours and texture coordinates.
+        mesh = self.from_mask(point_mask)
+        mesh.trilist = inverse.reshape(selected.shape).astype(
+            self.trilist.dtype, copy=False
+        )
+        return mesh
 
     def _isolated_mask(self, mask: NDArray[Any]) -> NDArray[Any]:
         # Find the triangles we need to keep
