@@ -171,6 +171,7 @@ try:
         """
         return (
             pixels.ndim == 3
+            and max(pixels.shape[1:]) < 32767
             and order in (0, 1)
             and mode in ("constant", "nearest")
             and (pixels.dtype == bool or pixels.dtype.type in _CV2_REMAP_DTYPES)
