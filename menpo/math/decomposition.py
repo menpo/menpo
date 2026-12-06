@@ -12,8 +12,13 @@ if TYPE_CHECKING:
     from numpy.typing import NDArray
 
 
+#: The eigenvalues (variances) that count as zero: those below this fraction of the largest one. They are left out of
+#: eigendecompositions and PCAs (and of what a PCA model keeps when it is orthonormalised against another).
+EIGENVALUE_TOLERANCE = 1e-10
+
+
 def eigenvalue_decomposition(
-    C: NDArray[Any], is_inverse: bool = False, eps: float = 1e-10
+    C: NDArray[Any], is_inverse: bool = False, eps: float = EIGENVALUE_TOLERANCE
 ) -> tuple[NDArray[Any], NDArray[Any]]:
     r"""
     Eigenvalue decomposition of a given covariance (or scatter) matrix.
@@ -77,7 +82,10 @@ def eigenvalue_decomposition(
 
 
 def pca(
-    X: NDArray[Any], centre: bool = True, inplace: bool = False, eps: float = 1e-10
+    X: NDArray[Any],
+    centre: bool = True,
+    inplace: bool = False,
+    eps: float = EIGENVALUE_TOLERANCE,
 ) -> tuple[NDArray[Any], NDArray[Any], NDArray[Any]]:
     r"""
     Apply Principal Component Analysis (PCA) on the data matrix `X`. In the case
