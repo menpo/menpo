@@ -22,6 +22,21 @@ gt_unique_edge_lengths = np.array([1.0, 1.41421356, 1.0, 1.0, 1.0])
 gt_tri_areas = np.array([0.5, 0.5])
 
 
+def test_triangle_mask_keeps_exact_faces_and_compacts_vertices():
+    faces = np.array([[0, 1, 2], [0, 3, 1], [0, 2, 3], [1, 3, 2]])
+    mesh = TriMesh(np.eye(4, 3), trilist=faces)
+    for mask in (
+        np.array([True, True, True, False]),
+        np.array([False, False, False, True]),
+        np.zeros(4, dtype=bool),
+    ):
+        selected = mesh.from_tri_mask(mask)
+        np.testing.assert_array_equal(
+            selected.points[selected.trilist], mesh.points[faces[mask]]
+        )
+        assert selected.n_points == np.unique(faces[mask]).size
+
+
 def test_edge_indices():
     np.testing.assert_allclose(utils_mesh().edge_indices(), gt_edge_indices)
 

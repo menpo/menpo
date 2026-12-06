@@ -23,6 +23,8 @@ def mask_adjacency_array(
 
 
 def reindex_adjacency_array(adjacency_array: NDArray[Any]) -> NDArray[Any]:
+    if adjacency_array.size == 0:
+        return adjacency_array.copy()
     remap_vector = np.arange(np.max(adjacency_array) + 1)
     unique_values = np.unique(adjacency_array)
     remap_vector[unique_values] = np.arange(unique_values.shape[0])
