@@ -205,9 +205,6 @@ class AlignmentSimilarity(HomogFamilyAlignment, Similarity):
         of the Rotation matrix is permitted.
     """
 
-    # (a class attribute too, for alignments pickled before it was kept, which aligned with rotation)
-    rotation: bool = True
-
     def __init__(
         self,
         source: PointCloud,
@@ -222,6 +219,11 @@ class AlignmentSimilarity(HomogFamilyAlignment, Similarity):
             source.points, target.points, rotation=rotation, allow_mirror=allow_mirror
         )
         Similarity.__init__(self, h_matrix, copy=False, skip_checks=True)
+
+    def __setstate__(self, state: dict[str, Any]) -> None:
+        # older menpo did not keep `rotation`: its alignments aligned with rotation when their target was set
+        state.setdefault("rotation", True)
+        self.__dict__.update(state)
 
     def _set_h_matrix(
         self, value: NDArray[Any], copy: bool = True, skip_checks: bool = False
