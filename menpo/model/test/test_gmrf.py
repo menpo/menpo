@@ -135,6 +135,21 @@ def test_mahalanobis_distance():
                             assert_almost_equal(cost1, cost2)
 
 
+def test_sample_limit_matches_explicit_slice():
+    data = np.random.default_rng(10).normal(size=(20, 4))
+    graph = UndirectedGraph(np.array([[0, 1], [1, 0]]))
+    expected = GMRFVectorModel(data[:10], graph)
+    for samples in (data, list(data)):
+        model = GMRFVectorModel(samples, graph, n_samples=10)
+        assert model.n_samples == 10
+        np.testing.assert_allclose(model.mean_vector, expected.mean_vector)
+        np.testing.assert_allclose(
+            model.mahalanobis_distance(data), expected.mahalanobis_distance(data)
+        )
+        with np.testing.assert_raises(ValueError):
+            GMRFVectorModel(samples, graph, n_samples=21)
+
+
 def test_increment():
     # arguments values
     mode_values = ["concatenation", "subtraction"]
