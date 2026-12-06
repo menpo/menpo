@@ -126,3 +126,13 @@ def test_points_beyond_the_edge_pixels_are_cval_as_scipy_gives(order):
         scipy_interpolation(pixels, pts, order=order, cval=-9),
         atol=1 / 32 * 4,
     )
+
+
+@pytest.mark.parametrize("mode", ["constant", "nearest"])
+def test_half_pixel_mask_samples_match_scipy(mode):
+    pixels = np.array([[[False, True, False, True]]])
+    pts = np.array([[0.0, x] for x in (0.49999999, 0.5, 1.5, 2.5, 3.5)])
+    assert_array_equal(
+        remap(pixels, pts, order=0, mode=mode),
+        scipy_interpolation(pixels, pts, order=0, mode=mode),
+    )
