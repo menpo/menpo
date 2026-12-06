@@ -1,7 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Sized
 from itertools import islice
-from typing import TYPE_CHECKING, Any, Literal, TypeVar, cast, overload
+from typing import TYPE_CHECKING, Any, Literal, TypeVar, overload
 
 import numpy as np
 
@@ -107,14 +108,21 @@ def dot_inplace_right(
 
 @overload
 def as_matrix(
-    vectorizables: Sequence[Vectorizable] | Iterator[Vectorizable],
+    vectorizables: Sequence[Vectorizable],
     length: int | None = None,
     return_template: Literal[False] = False,
     verbose: bool = False,
 ) -> NDArray[Any]: ...
 @overload
 def as_matrix(
-    vectorizables: Sequence[V] | Iterator[V],
+    vectorizables: Iterable[Vectorizable],
+    length: int,
+    return_template: Literal[False] = False,
+    verbose: bool = False,
+) -> NDArray[Any]: ...
+@overload
+def as_matrix(
+    vectorizables: Sequence[V],
     length: int | None = None,
     *,
     return_template: Literal[True],
@@ -122,13 +130,30 @@ def as_matrix(
 ) -> tuple[NDArray[Any], V]: ...
 @overload
 def as_matrix(
-    vectorizables: Sequence[Vectorizable] | Iterator[Vectorizable],
+    vectorizables: Iterable[V],
+    length: int,
+    *,
+    return_template: Literal[True],
+    verbose: bool = False,
+) -> tuple[NDArray[Any], V]: ...
+@overload
+def as_matrix(
+    vectorizables: Sequence[Vectorizable],
     length: int | None = None,
     return_template: bool = False,
     verbose: bool = False,
 ) -> NDArray[Any] | tuple[NDArray[Any], Vectorizable]: ...
+@overload
 def as_matrix(
-    vectorizables: Sequence[Vectorizable] | Iterator[Vectorizable],
+    vectorizables: Iterable[Vectorizable],
+    length: int,
+    return_template: bool = False,
+    verbose: bool = False,
+) -> NDArray[Any] | tuple[NDArray[Any], Vectorizable]: ...
+
+
+def as_matrix(
+    vectorizables: Iterable[Vectorizable],
     length: int | None = None,
     return_template: bool = False,
     verbose: bool = False,
@@ -170,16 +195,16 @@ def as_matrix(
     # get the first element as the template and use it to configure the
     # data matrix
     if length is None:
-        # samples is a list
-        samples = cast("Sequence[Vectorizable]", vectorizables)
-        length = len(samples)
-        template = samples[0]
-        rest: Iterable[Vectorizable] = samples[1:]
-    else:
-        # samples is an iterator
-        iterator = cast("Iterator[Vectorizable]", vectorizables)
+        if not isinstance(vectorizables, Sized):
+            raise ValueError("An explicit length is required for an unsized iterable")
+        length = len(vectorizables)
+    if length < 1:
+        raise ValueError("A data matrix needs at least one sample")
+    iterator = iter(vectorizables)
+    try:
         template = next(iterator)
-        rest = iterator
+    except StopIteration:
+        raise ValueError("A data matrix needs at least one sample") from None
     n_features = template.n_parameters
     template_vector = template.as_vector()
 
@@ -196,7 +221,7 @@ def as_matrix(
     del template_vector
 
     # ensure we take at most the remaining length - 1 elements
-    rest = islice(rest, length - 1)
+    rest: Iterable[Vectorizable] = islice(iterator, length - 1)
 
     if verbose:
         rest = print_progress(

@@ -95,3 +95,12 @@ def test_as_matrix_return_template():
 def test_from_matrix():
     images = from_matrix(matrix, template)
     assert isinstance(next(images), MaskedImage)
+
+
+def test_as_matrix_explicit_length_accepts_sequences():
+    samples = [template.copy() for _ in range(3)]
+    matrix, first = as_matrix(samples, length=2, return_template=True)
+    assert first is samples[0]
+    assert_equal(matrix, as_matrix(samples[:2]))
+    with raises(ValueError):
+        as_matrix(samples, length=4)
