@@ -42,7 +42,15 @@ def test_an_old_model_loads_as_the_model_it_was(version, name, cls, instance_cls
     assert model.n_components == expected["n_components"]
     assert_allclose(model.components, expected["components"])
     assert_allclose(model.eigenvalues, expected["eigenvalues"])
-    assert_allclose(model.noise_variance(), expected["noise_variance"])
+    # the old menpo's noise variance was the mean of the eigenvalues of the components that were not active; it
+    # is now the Probabilistic PCA estimate, their sum over the n_features - n_components dimensions not spanned
+    n_left_out = model._trimmed_eigenvalues.size
+    assert_allclose(
+        model.noise_variance(),
+        expected["noise_variance"]
+        * n_left_out
+        / (model.n_features - model.n_components),
+    )
     mean = model.mean()
     assert isinstance(mean, instance_cls)
     assert_allclose(_vector(mean), expected["mean"])
