@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import itertools
 import warnings
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, cast
@@ -49,19 +48,41 @@ def gradient(pixels: NDArray[Any]) -> NDArray[Any]:
     """
     if pixels.dtype == np.uint8:
         raise TypeError("Attempting to take the gradient on a uint8 image.")
-    n_dims = pixels.ndim - 1
-    grad_per_dim_per_channel = [np.gradient(g, edge_order=1) for g in pixels]
-    # Flatten out the separate dims
-    grad_per_channel = list(itertools.chain.from_iterable(grad_per_dim_per_channel))
-    # Add a channel axis for broadcasting
-    grad_per_channel = [g[None, ...] for g in grad_per_channel]
+    # the differences np.gradient takes (edge_order=1), along each spatial axis of every channel at once and
+    # written straight into the result: looping over the channels was slow for many small channels, such as the
+    # patches of a parts-based model
+    if not np.issubdtype(pixels.dtype, np.inexact):
+        pixels = pixels.astype(np.float64)
+    n_channels, spatial = pixels.shape[0], pixels.shape[1:]
+    if min(spatial, default=0) < 2:
+        raise ValueError(
+            "Shape of array too small to calculate a numerical gradient, at least 2 "
+            "elements are required along each axis."
+        )
+    nabla = np.empty((len(spatial) * n_channels,) + spatial, dtype=pixels.dtype)
+    for axis in range(1, pixels.ndim):
 
-    # Permute the list so it is first axis, second axis, etc
-    grad_per_channel = [grad_per_channel[i::n_dims] for i in range(n_dims)]
-    grad_per_channel = list(itertools.chain.from_iterable(grad_per_channel))
+        def along(s: slice) -> tuple[slice, ...]:
+            return (slice(None),) * axis + (s,)
 
-    # Concatenate gradient list into an array (the new_image)
-    return np.concatenate(grad_per_channel, axis=0)
+        # in place, without temporaries (halving is exact: this is (f[2:] - f[:-2]) / 2)
+        out = nabla[(axis - 1) * n_channels : axis * n_channels]
+        inner = out[along(slice(1, -1))]
+        np.subtract(
+            pixels[along(slice(2, None))], pixels[along(slice(None, -2))], out=inner
+        )
+        inner *= 0.5
+        np.subtract(
+            pixels[along(slice(1, 2))],
+            pixels[along(slice(0, 1))],
+            out=out[along(slice(0, 1))],
+        )
+        np.subtract(
+            pixels[along(slice(-1, None))],
+            pixels[along(slice(-2, -1))],
+            out=out[along(slice(-1, None))],
+        )
+    return nabla
 
 
 @ndfeature
