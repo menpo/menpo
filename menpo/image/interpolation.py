@@ -222,8 +222,14 @@ try:
         n_rows = -(-n_points // width)
         # the maps: x (the column) and y (the row) of each point, in float32 as OpenCV takes them
         maps = np.zeros((2, n_rows * width), dtype=np.float32)
-        maps[0, :n_points] = points_to_sample[:, 1]
-        maps[1, :n_points] = points_to_sample[:, 0]
+        if order == 0:
+            # scipy chooses the upper pixel at a half-integer. Round in the
+            # original precision before OpenCV converts the map to float32.
+            indices = np.floor(points_to_sample + 0.5)
+        else:
+            indices = points_to_sample
+        maps[0, :n_points] = indices[:, 1]
+        maps[1, :n_points] = indices[:, 0]
         map_x = maps[0].reshape(n_rows, width)
         map_y = maps[1].reshape(n_rows, width)
 
