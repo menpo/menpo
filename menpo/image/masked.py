@@ -1372,6 +1372,26 @@ class MaskedImage(Image[DT]):
         else:
             return masked_warped_image
 
+    @overload
+    def rescale_pixels(
+        self: MaskedImage[np.integer[Any] | np.floating[Any]],
+        minimum: float,
+        maximum: float,
+        per_channel: bool = True,
+    ) -> MaskedImage[np.floating[Any]]: ...
+    @overload
+    def rescale_pixels(
+        self, minimum: float, maximum: float, per_channel: bool = True
+    ) -> MaskedImage[np.inexact[Any]]: ...
+    def rescale_pixels(
+        self, minimum: float, maximum: float, per_channel: bool = True
+    ) -> MaskedImage[np.inexact[Any]]:
+        """Rescale the masked pixels, preserving the mask."""
+        return cast(
+            "MaskedImage[np.inexact[Any]]",
+            super().rescale_pixels(minimum, maximum, per_channel),
+        )
+
     def normalize_std(
         self, mode: str = "all", limit_to_mask: bool = True, **kwargs: Any
     ) -> MaskedImage[np.floating[Any]]:
