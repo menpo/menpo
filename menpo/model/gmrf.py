@@ -1431,8 +1431,10 @@ class GMRFVectorModel(InstanceConversions[InstanceT]):
         self._increment(data=data, verbose=verbose)
 
     def _increment(self, data: NDArray[Any], verbose: bool) -> None:
-        # Empty memory
-        self.precision = bsr_matrix((0, 0))
+        if data.ndim != 2 or data.shape[1] != self.n_features or not len(data):
+            raise ValueError(
+                f"Expected a nonempty matrix with {self.n_features} features"
+            )
 
         # Select correct method to create the precision matrix based on the
         # graph type and the sparse flag
@@ -1443,10 +1445,11 @@ class GMRFVectorModel(InstanceConversions[InstanceT]):
         # Create the precision matrix and optionally store the covariance
         # matrices
         assert self._covariance_matrices is not None  # only incremental models
-        self.precision, self._covariance_matrices = constructor(
+        # The constructor updates covariance blocks as it visits them.
+        precision, covariances = constructor(
             data,
             self.mean_vector,
-            self._covariance_matrices,
+            self._covariance_matrices.copy(),
             self.n_samples,
             self.graph,
             self.n_features,
@@ -1458,9 +1461,12 @@ class GMRFVectorModel(InstanceConversions[InstanceT]):
         )
 
         # Update mean and number of samples
-        self.mean_vector = _increment_multivariate_gaussian_mean(
+        mean = _increment_multivariate_gaussian_mean(
             data, self.mean_vector, self.n_samples
         )
+        self.precision = precision
+        self._covariance_matrices = covariances
+        self.mean_vector = mean
         self.n_samples += data.shape[0]
 
     def mahalanobis_distance(
