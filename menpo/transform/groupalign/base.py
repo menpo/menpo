@@ -40,7 +40,10 @@ class MultipleAlignment(object):
         self.n_points, self.n_dims = sources[0].n_points, sources[0].n_dims
         self.sources = sources
         if target is None:
-            # the first source is the reference
+            # the first source is the reference, as in Gower (1975), and not the mean of the unaligned sources: that
+            # mean mixes their poses, so it can be far from any of them or degenerate. Rotated copies of one shape
+            # average to a shrunken copy (by the mean of their cosines), and copies at opposite rotations to a point,
+            # which every alignment then collapses onto
             self.target = PointCloud(self.sources[0].points)
         else:
             if (target.n_points, target.n_dims) != (self.n_points, self.n_dims):
