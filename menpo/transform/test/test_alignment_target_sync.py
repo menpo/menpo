@@ -90,3 +90,14 @@ def test_a_similarity_alignment_without_rotation_keeps_it_on_a_new_target() -> N
     assert_allclose(alignment.h_matrix, expected.h_matrix)
     linear = alignment.h_matrix[:2, :2]
     assert_allclose(linear, linear[0, 0] * np.eye(2))
+
+
+def test_a_similarity_alignment_pickled_without_rotation_aligns_with_rotation() -> None:
+    import pickle
+
+    alignment = AlignmentSimilarity(_source, _target)
+    del alignment.rotation  # as older menpo pickled it
+    restored = pickle.loads(pickle.dumps(alignment))
+    assert restored.rotation is True
+    restored.set_target(_target)
+    assert_allclose(restored.h_matrix, AlignmentSimilarity(_source, _target).h_matrix)

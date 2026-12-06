@@ -581,6 +581,8 @@ class AlignmentRotation(HomogFamilyAlignment, Rotation):
     ) -> None:
         HomogFamilyAlignment.__init__(self, source, target)
         self.allow_mirror = allow_mirror
+        # not Rotation.__init__: it sets the matrix through set_rotation_matrix, which this class overrides to move
+        # the target to the aligned source, so the target it is given would be lost
         h_matrix = np.eye(source.n_dims + 1)
         h_matrix[:-1, :-1] = optimal_rotation_matrix(
             source, target, allow_mirror=allow_mirror
