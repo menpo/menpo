@@ -264,6 +264,36 @@ New:
 
 Fixes:
 
+- ``find_shortest_path`` between two vertices returns the solver's distance
+  (`#958`_): a weighted chain with edge costs 2 and 5 returned 2. A path from a
+  vertex to itself has length 0 and holds that vertex.
+- A GMRF whose incremental update fails is left as it was trained (`#959`_): the
+  update cleared the precision and changed covariances before it could fail.
+- ``GMRFModel`` given an array and ``n_samples`` trains on that many rows
+  (`#960`_): it trained on all of them and recorded ``n_samples``. Asking for
+  more than there are raises a ``ValueError``.
+- ``TriMesh.from_tri_mask`` keeps exactly the selected triangles (`#961`_): a
+  triangle whose vertices all belonged to kept triangles came back too. An
+  empty selection gives an empty mesh.
+- ``TriMesh.boundary_tri_index()`` of a closed mesh is all ``False``
+  (`#962`_): it raised an ``IndexError``.
+- A 2D homogeneous warp that OpenCV cannot do goes through SciPy (`#963`_): the
+  ``reflect`` and ``wrap`` modes, linear interpolation of ``int32`` pixels, and
+  images too large for ``remap``.
+- Nearest-neighbour sampling with OpenCV matches SciPy at half-pixel positions
+  (`#964`_): the two broke ties differently, which could change a mask.
+- The Mahalanobis distances of a sparse GMRF are computed row by row (`#965`_):
+  it formed the product of every pair of samples and kept its diagonal (for
+  4,000 samples of 8 features, 0.73 MiB instead of 123 MiB). For one sample
+  it returns a NumPy scalar, and its annotation says so.
+- Building or incrementing a GMRF reads the edges of its graph once
+  (`#966`_): it rebuilt the edge array twice per edge.
+- ``rescale_pixels`` is annotated with the floating pixels it returns for an
+  integer image (`#967`_), and keeps ``MaskedImage`` in its type.
+- ``as_matrix`` (so ``PCAModel``) takes a list with an explicit ``length``
+  (`#968`_): it called ``next()`` on the list.
+- The ``normalize`` features take a scale function that returns a Python
+  ``float`` (`#969`_), as its type allows: it failed on the float.
 - The homogeneous alignments keep their target in sync with their matrix
   (`#939`_). Composing an ``AlignmentSimilarity`` (or ``AlignmentRotation``,
   ``AlignmentUniformScale``, ``AlignmentTranslation``) in place left its target
@@ -482,6 +512,18 @@ Github Pull Requests
 - `#954`_ IGO docs give the channel order the feature returns (@patricksnape)
 - `#955`_ Incrementing a trimmed PCA model rescales the variance it trimmed (@patricksnape)
 - `#956`_ A GMRF of fewer samples than features is positive semi-definite (@patricksnape)
+- `#958`_ Return the solver's distance for single-pair shortest paths (@patricksnape)
+- `#959`_ Preserve a trained GMRF when an incremental update fails (@patricksnape)
+- `#960`_ Apply the GMRF sample limit to array inputs (@patricksnape)
+- `#961`_ Keep exactly the selected faces when masking a triangle mesh (@patricksnape)
+- `#962`_ Return an empty boundary mask for closed triangle meshes (@patricksnape)
+- `#963`_ Use SciPy when a 2D warp exceeds OpenCV's capabilities (@patricksnape)
+- `#964`_ Match SciPy at half-pixel coordinates in nearest-neighbour sampling (@patricksnape)
+- `#965`_ Compute sparse GMRF Mahalanobis scores row by row (@patricksnape)
+- `#966`_ Reuse graph edge endpoints in GMRF precision loops (@patricksnape)
+- `#967`_ Describe the promoted pixel dtype returned by rescale_pixels (@patricksnape)
+- `#968`_ Accept explicit lengths for sequences in as_matrix (@patricksnape)
+- `#969`_ Accept scalar normalization factors in image features (@patricksnape)
 
 .. _#886: https://github.com/menpo/menpo/pull/886
 .. _#887: https://github.com/menpo/menpo/pull/887
@@ -543,6 +585,18 @@ Github Pull Requests
 .. _#954: https://github.com/menpo/menpo/pull/954
 .. _#955: https://github.com/menpo/menpo/pull/955
 .. _#956: https://github.com/menpo/menpo/pull/956
+.. _#958: https://github.com/menpo/menpo/pull/958
+.. _#959: https://github.com/menpo/menpo/pull/959
+.. _#960: https://github.com/menpo/menpo/pull/960
+.. _#961: https://github.com/menpo/menpo/pull/961
+.. _#962: https://github.com/menpo/menpo/pull/962
+.. _#963: https://github.com/menpo/menpo/pull/963
+.. _#964: https://github.com/menpo/menpo/pull/964
+.. _#965: https://github.com/menpo/menpo/pull/965
+.. _#966: https://github.com/menpo/menpo/pull/966
+.. _#967: https://github.com/menpo/menpo/pull/967
+.. _#968: https://github.com/menpo/menpo/pull/968
+.. _#969: https://github.com/menpo/menpo/pull/969
 .. _#920: https://github.com/menpo/menpo/pull/920
 .. _#921: https://github.com/menpo/menpo/pull/921
 .. _#922: https://github.com/menpo/menpo/pull/922
