@@ -6,6 +6,7 @@ import numpy as np
 
 from menpo.base import Vectorizable, describe, doc_inherit, name_of_callable
 from menpo.math import as_matrix, ipca, pca, pcacov
+from menpo.math.decomposition import EIGENVALUE_TOLERANCE
 from menpo.visualize import print_progress
 
 from .linear import InstanceT, MeanLinearVectorModel, _as_components, _read_only
@@ -844,7 +845,8 @@ class PCAVectorModel(MeanLinearVectorModel[InstanceT]):
         Note that the model passed in is guaranteed to not have it's number
         of available components changed. This model, however, may loose some
         dimensionality due to reaching a degenerate state: the components
-        with no variance left (less than ``1e-10`` times the largest, as in
+        with no variance left (less than
+        :data:`menpo.math.decomposition.EIGENVALUE_TOLERANCE` times the largest, as in
         :func:`menpo.math.pca`) are removed.
 
         Both models get new components; the arrays they had are not written
@@ -875,7 +877,7 @@ class PCAVectorModel(MeanLinearVectorModel[InstanceT]):
         order = np.argsort(eigenvalues)[::-1]
         eigenvalues, V = eigenvalues[order], V[:, order]
         # components with no variance left are degenerate: drop them
-        keep = eigenvalues > eigenvalues.max(initial=0.0) * 1e-10
+        keep = eigenvalues > eigenvalues.max(initial=0.0) * EIGENVALUE_TOLERANCE
         self._components = _as_components(V[:, keep].T @ Q_self, like=self._components)
         self._eigenvalues = eigenvalues[keep].astype(self._eigenvalues.dtype)
 
