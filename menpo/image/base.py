@@ -4331,9 +4331,20 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable, Generic[
             "Image[np.floating[Any]]", normalize(self, scale_func=scale_func, mode=mode)
         )
 
+    @overload
+    def rescale_pixels(
+        self: Image[np.integer[Any] | np.floating[Any]],
+        minimum: float,
+        maximum: float,
+        per_channel: bool = True,
+    ) -> Image[np.floating[Any]]: ...
+    @overload
     def rescale_pixels(
         self, minimum: float, maximum: float, per_channel: bool = True
-    ) -> Self:
+    ) -> Image[np.inexact[Any]]: ...
+    def rescale_pixels(
+        self, minimum: float, maximum: float, per_channel: bool = True
+    ) -> Image[np.inexact[Any]]:
         r"""A copy of this image with pixels linearly rescaled to fit a range.
 
         Note that the only pixels that will be considered and rescaled are those
@@ -4364,8 +4375,7 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable, Generic[
             min_, max_ = v.min(), v.max()
         sf = ((maximum - minimum) * 1.0) / (max_ - min_)
         v_new = ((v - min_) * sf) + minimum
-        # each image class's from_vector gives that class
-        return cast("Self", self.from_vector(v_new.T.ravel()))
+        return self.from_vector(v_new.T.ravel())
 
     def clip_pixels(
         self, minimum: float | None = None, maximum: float | None = None

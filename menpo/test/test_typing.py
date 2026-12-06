@@ -285,3 +285,13 @@ def test_the_pseudoinverse_of_a_homogeneous_transform_is_of_its_class() -> None:
     similarity = Similarity.init_identity(2)
     assert_type(similarity.pseudoinverse(), Similarity)
     assert type(similarity.pseudoinverse()) is Similarity
+
+
+def test_rescale_pixels_promotes_integer_images() -> None:
+    pixels = np.arange(4, dtype=np.uint8).reshape(2, 2)
+    scaled = Image(pixels).rescale_pixels(0.0, 1.0)
+    assert_type(scaled, Image[np.floating[Any]])
+    assert np.issubdtype(scaled.pixels.dtype, np.floating)
+    masked = MaskedImage(pixels).rescale_pixels(0.0, 1.0)
+    assert_type(masked, MaskedImage[np.floating[Any]])
+    assert isinstance(masked, MaskedImage)
