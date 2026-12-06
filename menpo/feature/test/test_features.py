@@ -277,3 +277,22 @@ def test_igo_channels_are_the_documented_sines_then_cosines():
     # sin(phi), sin(2 phi), cos(phi), cos(2 phi)
     for channel, value in enumerate((1.0, 0.0, 0.0, -1.0)):
         assert_allclose(double[channel], value, atol=1e-15)
+
+
+def test_python_scalar_normalization_factor():
+    pixels = np.arange(8.0).reshape(2, 2, 2)
+    for mode, axis in (("all", None), ("per_channel", (1, 2))):
+        centered = pixels - pixels.mean(axis=axis, keepdims=True)
+        assert_allclose(
+            normalize(pixels, scale_func=lambda x, axis=None: 2.0, mode=mode),
+            centered / 2,
+        )
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            actual = normalize(
+                pixels,
+                scale_func=lambda x, axis=None: 0.0,
+                mode=mode,
+                error_on_divide_by_zero=False,
+            )
+        assert_allclose(actual, centered)

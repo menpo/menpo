@@ -434,7 +434,7 @@ def normalize(
     scale_func : `callable`, optional
         Compute the scaling factor. Expects a single parameter and an optional
         `axis` keyword argument and will be passed the entire pixel array.
-        Should return a 1D numpy array of one or more values.
+        May return a scalar or a 1D array of scale factors.
     mode : ``{all, per_channel}``, optional
         If ``all``, the normalization is over all channels. If
         ``per_channel``, each channel individually is mean centred and
@@ -470,12 +470,10 @@ def normalize(
 
     if mode == "all":
         centered_pixels = pixels - np.mean(pixels)
-        scale_factor = cast("NDArray[Any]", scale_func(centered_pixels))
+        scale_factor = np.asarray(scale_func(centered_pixels))
     elif mode == "per_channel":
         centered_pixels = pixels - np.mean(pixels, axis=1, keepdims=True)
-        scale_factor = cast(
-            "NDArray[Any]", scale_func(centered_pixels, axis=1)
-        ).reshape([-1, 1])
+        scale_factor = np.asarray(scale_func(centered_pixels, axis=1)).reshape([-1, 1])
     else:
         raise ValueError(
             "Supported modes are {{'all', 'per_channel'}} - '{}' is not known".format(
@@ -483,22 +481,16 @@ def normalize(
             )
         )
 
-    zero_denom = (scale_factor == 0).ravel()
-    any_non_zero = np.any(zero_denom)
-    if error_on_divide_by_zero and any_non_zero:
-        raise ValueError("Computed scale factor cannot be 0.0")
-    elif any_non_zero:
+    zero_denom = scale_factor == 0
+    if np.any(zero_denom):
+        if error_on_divide_by_zero:
+            raise ValueError("Computed scale factor cannot be 0.0")
         warnings.warn(
             "One or more the scale factors are 0.0 and thus these"
             "entries will be skipped during normalization."
         )
-        non_zero_denom = ~zero_denom
-        centered_pixels[non_zero_denom] = (
-            centered_pixels[non_zero_denom] / scale_factor[non_zero_denom]
-        )
-        return img.from_vector(centered_pixels)
-    else:
-        return img.from_vector(centered_pixels / scale_factor)
+        scale_factor = np.where(zero_denom, 1.0, scale_factor)
+    return img.from_vector(centered_pixels / scale_factor)
 
 
 @ndfeature
