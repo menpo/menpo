@@ -2543,8 +2543,9 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable, Generic[
         template_shape = np.array(template_shape, dtype=int)
         if (
             isinstance(transform, Homogeneous)
-            and order in range(2)
-            and self.n_dims == 2
+            and cv2_remap_supports is not None
+            and cv2_remap_supports(self.pixels, order, mode)
+            and np.all(template_shape < 32767)
             and cv2_perspective_interpolation is not None
         ):
             # we couldn't do the crop, but OpenCV has an optimised

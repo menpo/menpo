@@ -431,3 +431,19 @@ def test_maskedimage_retain_shape():
     rotated_img = image.rotate_ccw_about_centre(theta=77, retain_shape=True)
     assert image.shape == rotated_img.shape
     assert type(rotated_img) == MaskedImage
+
+
+@pytest.mark.parametrize(
+    "dtype, mode",
+    [(np.float64, "reflect"), (np.float64, "wrap"), (np.int32, "constant")],
+)
+def test_affine_warp_falls_back_for_scipy_modes_and_dtypes(dtype, mode):
+    image = Image(np.arange(12, dtype=dtype).reshape(3, 4))
+    warped = image.warp_to_shape(image.shape, Affine.init_identity(2), mode=mode)
+    np.testing.assert_array_equal(warped.pixels, image.pixels)
+
+
+def test_sample_wide_image_uses_scipy():
+    image = Image(np.arange(32767, dtype=float)[None, :])
+    sampled = image.sample(np.array([[0.0, 32766.0]]))
+    np.testing.assert_array_equal(sampled, [[32766.0]])
