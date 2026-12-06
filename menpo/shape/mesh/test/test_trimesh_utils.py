@@ -87,3 +87,9 @@ def test_mean_edge_length_not_unique():
     np.testing.assert_allclose(
         utils_mesh().mean_edge_length(unique=False), np.mean(gt_edge_lengths)
     )
+
+
+def test_closed_surface_has_no_boundary_triangles():
+    faces = np.array([[0, 1, 2], [0, 3, 1], [0, 2, 3], [1, 3, 2]])
+    mesh = TriMesh(np.eye(4, 3), trilist=faces)
+    np.testing.assert_array_equal(mesh.boundary_tri_index(), np.zeros(4, dtype=bool))
