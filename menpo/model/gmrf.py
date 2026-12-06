@@ -1379,15 +1379,15 @@ class GMRFVectorModel(InstanceConversions[InstanceT]):
         n_samples: int | None,
         verbose: bool = False,
     ) -> tuple[NDArray[Any], int]:
-        # build a data matrix from all the samples
+        available = len(data)
         if n_samples is None:
-            n_samples = len(data)
-        # Assumed data is ndarray of (n_samples, n_features) or list of samples
-        if not isinstance(data, np.ndarray):
-            # Make sure we have an array, slice of the number of requested
-            # samples
-            data = np.array(data)[:n_samples]
-        return data, n_samples
+            n_samples = available
+        if not 0 < n_samples <= available:
+            raise ValueError(
+                f"Expected between 1 and {available} samples, got {n_samples}"
+            )
+        matrix = np.asarray(data[:n_samples])
+        return matrix, matrix.shape[0]
 
     def mean(self) -> InstanceT:
         r"""
