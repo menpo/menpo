@@ -83,6 +83,18 @@ def _tree_degrees(graph: UndirectedGraph | DirectedGraph | Tree) -> NDArray[Any]
     return np.bincount(np.asarray(graph.edges).ravel(), minlength=n_vertices)
 
 
+def _store_vertex_covariances(
+    store: dict[int, NDArray[Any]], covmat: NDArray[Any], v1: int, v2: int, n: int
+) -> None:
+    # The covariances of an edge's two vertices (n features each), the diagonal blocks of the edge's covariance,
+    # for _tree_separator_precisions: copies, as views would keep every edge's covariance alive until the precision
+    # is built, and once per vertex (every edge of a vertex has the same block)
+    if v1 not in store:
+        store[v1] = covmat[:n, :n].copy()
+    if v2 not in store:
+        store[v2] = covmat[n:, n:].copy()
+
+
 def _tree_separator_precisions(
     graph: UndirectedGraph | DirectedGraph | Tree,
     vertex_covariances: dict[int, NDArray[Any]],
@@ -90,7 +102,8 @@ def _tree_separator_precisions(
     edges_inverted_exactly: bool,
 ) -> list[tuple[int, NDArray[Any]]]:
     # For a tree the maximum likelihood precision of a GMRF (in concatenation
-    # mode) is
+    # mode; with the covariances normalised by N, bias=1, and by N - 1 by
+    # default, which scales it by (N - 1) / N) is
     #     Q = sum_edges inv(S_e) - sum_vertices (deg(v) - 1) inv(S_v)
     # (each block in its place), with S_e and S_v the covariances of the edges
     # and vertices: its covariance has the empirical covariances on every
@@ -194,6 +207,8 @@ def _create_sparse_precision(
         edges = range(graph.n_edges)
 
     vertex_covariances: dict[int, NDArray[Any]] = {}
+    # the vertices' covariances are needed only for a tree (see _tree_separator_precisions)
+    is_tree = mode == "concatenation" and _tree_degrees(graph) is not None
     edges_inverted_exactly = True
     # Compute covariance matrix for each edge, invert it and store it
     count = -1
@@ -218,13 +233,10 @@ def _create_sparse_precision(
         covmat = np.cov(edge_data, rowvar=False, bias=bool(bias))
         if return_covariances:
             all_covariances[e] = covmat
-        if mode == "concatenation":
-            vertex_covariances[v1] = covmat[
-                :n_features_per_vertex, :n_features_per_vertex
-            ]
-            vertex_covariances[v2] = covmat[
-                n_features_per_vertex:, n_features_per_vertex:
-            ]
+        if is_tree:
+            _store_vertex_covariances(
+                vertex_covariances, covmat, v1, v2, n_features_per_vertex
+            )
 
         # invert it
         if mode == "concatenation":
@@ -401,6 +413,8 @@ def _create_dense_precision(
         edges = range(graph.n_edges)
 
     vertex_covariances: dict[int, NDArray[Any]] = {}
+    # the vertices' covariances are needed only for a tree (see _tree_separator_precisions)
+    is_tree = mode == "concatenation" and _tree_degrees(graph) is not None
     edges_inverted_exactly = True
     # Compute covariance matrix for each edge, invert it and store it
     for e in edges:
@@ -424,13 +438,10 @@ def _create_dense_precision(
         covmat = np.cov(edge_data, rowvar=False, bias=bool(bias))
         if return_covariances:
             all_covariances[e] = covmat
-        if mode == "concatenation":
-            vertex_covariances[v1] = covmat[
-                :n_features_per_vertex, :n_features_per_vertex
-            ]
-            vertex_covariances[v2] = covmat[
-                n_features_per_vertex:, n_features_per_vertex:
-            ]
+        if is_tree:
+            _store_vertex_covariances(
+                vertex_covariances, covmat, v1, v2, n_features_per_vertex
+            )
 
         # invert it
         if mode == "concatenation":
@@ -725,6 +736,8 @@ def _increment_sparse_precision(
         edges = range(graph.n_edges)
 
     vertex_covariances: dict[int, NDArray[Any]] = {}
+    # the vertices' covariances are needed only for a tree (see _tree_separator_precisions)
+    is_tree = mode == "concatenation" and _tree_degrees(graph) is not None
     edges_inverted_exactly = True
     # Compute covariance matrix for each edge, invert it and store it
     count = -1
@@ -751,13 +764,10 @@ def _increment_sparse_precision(
         _, covariances[e] = _increment_multivariate_gaussian_cov(
             edge_data, m, covariances[e], n, bias=bias
         )
-        if mode == "concatenation":
-            vertex_covariances[v1] = covariances[e][
-                :n_features_per_vertex, :n_features_per_vertex
-            ]
-            vertex_covariances[v2] = covariances[e][
-                n_features_per_vertex:, n_features_per_vertex:
-            ]
+        if is_tree:
+            _store_vertex_covariances(
+                vertex_covariances, covariances[e], v1, v2, n_features_per_vertex
+            )
 
         # invert it
         if mode == "concatenation":
@@ -887,6 +897,8 @@ def _increment_dense_precision(
         edges = range(graph.n_edges)
 
     vertex_covariances: dict[int, NDArray[Any]] = {}
+    # the vertices' covariances are needed only for a tree (see _tree_separator_precisions)
+    is_tree = mode == "concatenation" and _tree_degrees(graph) is not None
     edges_inverted_exactly = True
     # Compute covariance matrix for each edge, invert it and store it
     for e in edges:
@@ -912,13 +924,10 @@ def _increment_dense_precision(
         _, covariances[e] = _increment_multivariate_gaussian_cov(
             edge_data, m, covariances[e], n, bias=bias
         )
-        if mode == "concatenation":
-            vertex_covariances[v1] = covariances[e][
-                :n_features_per_vertex, :n_features_per_vertex
-            ]
-            vertex_covariances[v2] = covariances[e][
-                n_features_per_vertex:, n_features_per_vertex:
-            ]
+        if is_tree:
+            _store_vertex_covariances(
+                vertex_covariances, covariances[e], v1, v2, n_features_per_vertex
+            )
 
         # invert it
         if mode == "concatenation":
@@ -1265,7 +1274,9 @@ class GMRFVectorModel(InstanceConversions[InstanceT]):
 
     In ``'concatenation'`` mode, when the graph (its edges taken as undirected)
     is a tree, :math:`\mathbf{Q}` is the maximum likelihood estimate of the
-    GMRF [1]
+    GMRF [1] (if ``bias=1``; with the default ``bias=0`` the covariances are
+    normalised by :math:`N - 1`, not :math:`N`, which scales it by
+    :math:`(N - 1)/N`)
 
     .. math::
        \mathbf{Q} = \sum_{(v_i,v_j)\in E} {\boldsymbol{\Sigma}_{ij}}^{-1}
@@ -1665,7 +1676,9 @@ class GMRFModel(VectorizableBackedModel[VectorizableT], GMRFVectorModel[Vectoriz
 
     In ``'concatenation'`` mode, when the graph (its edges taken as undirected)
     is a tree, :math:`\mathbf{Q}` is the maximum likelihood estimate of the
-    GMRF [1]
+    GMRF [1] (if ``bias=1``; with the default ``bias=0`` the covariances are
+    normalised by :math:`N - 1`, not :math:`N`, which scales it by
+    :math:`(N - 1)/N`)
 
     .. math::
        \mathbf{Q} = \sum_{(v_i,v_j)\in E} {\boldsymbol{\Sigma}_{ij}}^{-1}
