@@ -329,11 +329,11 @@ def test_find_path():
 
 
 def test_find_shortest_path():
-    assert g_directed.find_shortest_path(1, 0) == ([1, 0], 0.0)
+    assert g_directed.find_shortest_path(1, 0) == ([1, 0], 1.0)
     assert g_undirected.find_shortest_path(5, 0) == ([5, 3, 1, 0], 3.0)
-    assert g_tree.find_shortest_path(1, 7) == ([1, 4, 7], 1.0)
+    assert g_tree.find_shortest_path(1, 7) == ([1, 4, 7], 2.0)
     assert g_isolated.find_shortest_path(3, 0) == ([3, 4, 2, 0], 3.0)
-    assert g_single.find_shortest_path(0, 0) == ([], np.inf)
+    assert g_single.find_shortest_path(0, 0) == ([0], 0.0)
 
 
 def test_neighbours_children_parent():
@@ -469,3 +469,14 @@ def test_relative_locations_raises():
         pg_tree.relative_location_edge(8, 5)
     with raises(ValueError):
         pg_tree.relative_location_edge(0, 6)
+
+
+def test_weighted_shortest_path_cost():
+    graph = DirectedGraph(np.array([[0, 2, 0], [0, 0, 5], [0, 0, 0]]))
+    for method in ("auto", "dijkstra", "bellman-ford", "johnson", "floyd-warshall"):
+        assert graph.find_shortest_path(0, 2, method) == ([0, 1, 2], 7.0)
+        assert graph.find_shortest_path(0, 2, method, unweighted=True) == (
+            [0, 1, 2],
+            2.0,
+        )
+        assert graph.find_shortest_path(2, 0, method) == ([], np.inf)
