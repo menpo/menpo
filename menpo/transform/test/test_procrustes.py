@@ -123,6 +123,54 @@ def test_procrustes_is_the_least_squares_similarity(n_dims, rotation, allow_mirr
             assert_allclose(alignment.h_matrix, expected, rtol=0, atol=1e-12)
 
 
+def _procrustes_by_composing_transforms(source, target, rotation, allow_mirror):
+    # the alignment as a composition of menpo's transforms: centre the source, rotate it onto the centred target,
+    # scale it by the least-squares scale, and move it to the target's centre
+    from menpo.transform import Rotation, Similarity, Translation, UniformScale
+    from menpo.transform.homogeneous.rotation import optimal_rotation_matrix
+
+    n_dims = source.n_dims
+    centred_source = Translation(-source.centre()).apply(source)
+    centred_target = Translation(-target.centre()).apply(target)
+    p = Similarity.init_identity(n_dims)
+    p.compose_before_inplace(Translation(-source.centre()))
+    if rotation:
+        r = Rotation(
+            optimal_rotation_matrix(
+                centred_source, centred_target, allow_mirror=allow_mirror
+            ),
+            skip_checks=True,
+        )
+        p.compose_before_inplace(r)
+    rotated = p.apply(source).points
+    scale = (rotated * centred_target.points).sum() / (centred_source.points**2).sum()
+    p.compose_before_inplace(UniformScale(scale, n_dims, skip_checks=True))
+    p.compose_before_inplace(Translation(target.centre()))
+    return p.h_matrix
+
+
+@pytest.mark.parametrize("n_dims", [2, 3])
+@pytest.mark.parametrize("rotation", [True, False])
+@pytest.mark.parametrize("allow_mirror", [True, False])
+def test_procrustes_is_the_composition_of_its_transforms(
+    n_dims, rotation, allow_mirror
+):
+    # the matrix is computed directly (in 2D in closed form): it is the composition of the transforms it is made of
+    from menpo.transform.homogeneous.similarity import procrustes_alignment
+
+    rng = np.random.RandomState(n_dims)
+    for _ in range(20):
+        source = PointCloud(rng.randn(15, n_dims))
+        target = PointCloud(rng.randn(15, n_dims) * 2 + 1)
+        expected = _procrustes_by_composing_transforms(
+            source, target, rotation, allow_mirror
+        )
+        h_matrix = procrustes_alignment(
+            source, target, rotation=rotation, allow_mirror=allow_mirror
+        ).h_matrix
+        assert_allclose(h_matrix, expected, rtol=0, atol=1e-12 * np.abs(expected).max())
+
+
 @pytest.mark.parametrize("n_dims", [2, 3])
 def test_procrustes_recovers_a_similarity(n_dims):
     from menpo.transform.homogeneous.similarity import procrustes_alignment

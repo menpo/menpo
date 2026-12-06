@@ -396,8 +396,9 @@ def _procrustes_h_matrix_nd(
         )
     else:
         rotating = np.eye(n_dims)
-    scale = float((centred_source.dot(rotating.T) * centred_target).sum()) / float(
-        (centred_source * centred_source).sum()
+    source_norm2 = float((centred_source * centred_source).sum())
+    scale = (
+        float((centred_source.dot(rotating.T) * centred_target).sum()) / source_norm2
     )
     h_matrix = np.eye(n_dims + 1)
     h_matrix[:-1, :-1] = scale * rotating
