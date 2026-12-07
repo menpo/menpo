@@ -256,6 +256,14 @@ New:
   ``barycentric_coordinates``, ``barycentric_coordinates_for_indices`` and
   ``barycentric_points_from_contained_points`` in
   ``menpo.shape.mesh.barycentric``.
+- The closest-point search (``ClosestPointLocator``, and so
+  ``snap_pointcloud_to_surface`` and the barycentric coordinates of a point
+  cloud) searches each group of similar-sized triangles with that group's own
+  largest size, and processes the queries in chunks (`#975`_). It searched every
+  triangle within the largest triangle's size of each query, so a few large
+  triangles made every query gather most of the mesh: snapping 53,215 points to
+  a 53,490-vertex face model ran out of 24 GB. It now takes 2 s and 0.4 GB,
+  with the same results.
 - ``impute(vector, mask)`` and ``impute_vectors`` on the linear and PCA models
   fill in the features that are missing from a vector (`#887`_).
 - ``PCAModel.init_from_data_matrix`` builds a model from a data matrix and a
@@ -545,6 +553,7 @@ Github Pull Requests
 - `#971`_ gradient differentiates every channel at once (@patricksnape)
 - `#972`_ warp_to_mask builds its result without a blank image and a boolean scatter (@patricksnape)
 - `#974`_ Generalised Procrustes aligns the sources in their mean orientation (@patricksnape)
+- `#975`_ The closest-point search searches each size of triangle with its own radius (@patricksnape)
 
 .. _#886: https://github.com/menpo/menpo/pull/886
 .. _#887: https://github.com/menpo/menpo/pull/887
@@ -621,6 +630,7 @@ Github Pull Requests
 .. _#971: https://github.com/menpo/menpo/pull/971
 .. _#972: https://github.com/menpo/menpo/pull/972
 .. _#974: https://github.com/menpo/menpo/pull/974
+.. _#975: https://github.com/menpo/menpo/pull/975
 .. _#920: https://github.com/menpo/menpo/pull/920
 .. _#921: https://github.com/menpo/menpo/pull/921
 .. _#922: https://github.com/menpo/menpo/pull/922
