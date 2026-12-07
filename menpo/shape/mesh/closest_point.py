@@ -12,6 +12,9 @@ if TYPE_CHECKING:
 
     from menpo.shape.mesh.base import TriMesh
 
+#: the default number of queries a :map:`ClosestPointLocator` processes at once
+DEFAULT_CHUNK_SIZE = 4096
+
 
 def closest_points_on_triangles(
     p: NDArray[Any], a: NDArray[Any], b: NDArray[Any], c: NDArray[Any]
@@ -69,14 +72,22 @@ class ClosestPointLocator:
     ----------
     points : ``(n_points, 3)`` `ndarray`
     trilist : ``(n_tris, 3)`` `ndarray`
+    n_nearest : `int`, optional
+        The number of nearest triangle centroids used for the initial bound.
+    chunk_size : `int`, optional
+        The number of queries processed at once, which bounds the memory used.
     """
 
-    #: the number of queries processed at once
-    chunk_size = 4096
-
     def __init__(
-        self, points: NDArray[Any], trilist: NDArray[Any], n_nearest: int = 8
+        self,
+        points: NDArray[Any],
+        trilist: NDArray[Any],
+        n_nearest: int = 8,
+        chunk_size: int = DEFAULT_CHUNK_SIZE,
     ) -> None:
+        if chunk_size < 1:
+            raise ValueError(f"chunk_size must be positive, not {chunk_size}")
+        self.chunk_size = chunk_size
         points = np.asarray(points, dtype=np.float64)
         trilist = np.asarray(trilist)
         self.a, self.b, self.c = (points[trilist[:, i]] for i in range(3))
