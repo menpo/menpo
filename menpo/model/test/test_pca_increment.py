@@ -21,3 +21,20 @@ def test_pca_increments_with_forgetting_are_the_weighted_batch_pca(centre):
     eigenvalues = np.linalg.eigvalsh((w[:, None] * Xc).T @ Xc / (w.sum() - 1))
     assert_allclose(model.mean(), m, atol=1e-12)
     assert_allclose(model.eigenvalues, eigenvalues[::-1], rtol=1e-10)
+
+
+def test_a_model_rebuilds_from_its_parts_after_a_weighted_increment() -> None:
+    # with a forgetting factor the number of samples is a weighted count, a float, which the constructors take
+    rng = np.random.RandomState(0)
+    model = PCAVectorModel(rng.randn(10, 6))
+    model.increment_inplace(rng.randn(4, 6), forgetting_factor=0.5)
+    assert model.n_samples == 0.5 * 10 + 4
+    rebuilt = PCAVectorModel.init_from_components(
+        model.components,
+        model.eigenvalues,
+        model.mean_vector,
+        model.n_samples,
+        model.centred,
+    )
+    assert rebuilt.n_samples == model.n_samples
+    np.testing.assert_allclose(rebuilt.components, model.components)
