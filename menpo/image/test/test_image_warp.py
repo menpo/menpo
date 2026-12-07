@@ -151,6 +151,20 @@ def test_warp_to_mask_masked_image_all_true():
     assert type(warped_img) == MaskedImage
 
 
+def test_warp_to_mask_puts_each_channels_samples_at_the_masks_pixels():
+    # distinct values in every channel and pixel, and a mask that is not a rectangle
+    img = Image(np.random.RandomState(0).rand(3, 12, 14))
+    template_mask = Image.init_blank((8, 9), fill=False, dtype=bool)
+    yy, xx = np.mgrid[:8, :9]
+    template_mask.pixels[0] = (yy - 4) ** 2 + (xx - 4) ** 2 < 12
+    t = menpo.transform.Translation([1.25, 2.5])
+    warped = img.warp_to_mask(template_mask, t)
+    expected = img.warp_to_shape((8, 9), t).pixels
+    expected[:, ~template_mask.pixels[0]] = 0
+    assert_allclose(warped.pixels, expected)
+    assert warped.mask.pixels.tolist() == template_mask.pixels.tolist()
+
+
 def test_warp_to_shape_equal_warp_to_mask():
     r = menpo.transform.UniformScale(2.0, n_dims=2)
     b = mio.import_builtin_asset("breakingbad.jpg")

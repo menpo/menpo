@@ -2369,11 +2369,17 @@ class Image(Vectorizable, Landmarkable, Viewable, LandmarkableViewable, Generic[
                 warped_mask.pixels[:, warped_mask.pixels[0]] = sampled_pixel_values
             return warped_mask
 
-        warped_image = MaskedImage.init_blank(
-            template_mask.shape, n_channels=self.n_channels, mask=template_mask
-        )
-        warped_image._from_vector_inplace(sampled_pixel_values.ravel())
-        return warped_image
+        n_channels = self.n_channels
+        sampled = sampled_pixel_values.reshape((n_channels, -1))
+        if template_mask.all_true():
+            # the samples are every pixel, in order
+            pixels = sampled.reshape((n_channels,) + template_mask.shape).copy()
+        else:
+            # zero outside the mask: scattered by flat index, which is cheaper than by the boolean mask
+            pixels = np.zeros((n_channels, template_mask.n_pixels))
+            pixels[:, np.flatnonzero(template_mask.pixels[0])] = sampled
+            pixels = pixels.reshape((n_channels,) + template_mask.shape)
+        return MaskedImage(pixels, mask=template_mask, copy=False)
 
     def sample(
         self,
