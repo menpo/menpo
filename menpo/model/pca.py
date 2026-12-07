@@ -100,7 +100,7 @@ class PCAVectorModel(MeanLinearVectorModel[InstanceT]):
         cls,
         C: NDArray[Any],
         mean: InstanceT,
-        n_samples: int,
+        n_samples: float,
         centred: bool = True,
         is_inverse: bool = False,
         max_n_components: int | None = None,
@@ -118,8 +118,10 @@ class PCAVectorModel(MeanLinearVectorModel[InstanceT]):
         mean : ``(n_features, )`` `ndarray` or instance
             The mean: a vector, or for a model of instances
             (:map:`PCAModel`) an instance, which is the template of the model.
-        n_samples : `int`
-            The number of samples used to generate the covariance matrix.
+        n_samples : `float`
+            The number of samples used to generate the covariance matrix: a
+            model's ``n_samples``, which is a weighted count after an
+            ``increment`` with a ``forgetting_factor`` below 1.
         centred : `bool`, optional
             When ``True`` we assume that the data were centered before
             computing the covariance matrix.
@@ -155,7 +157,7 @@ class PCAVectorModel(MeanLinearVectorModel[InstanceT]):
         components: NDArray[Any],
         eigenvalues: NDArray[Any],
         mean: InstanceT,
-        n_samples: int,
+        n_samples: float,
         centred: bool,
         max_n_components: int | None = None,
     ) -> Self:
@@ -172,8 +174,10 @@ class PCAVectorModel(MeanLinearVectorModel[InstanceT]):
         mean : ``(n_features, )`` `ndarray` or instance
             The mean: a vector, or for a model of instances
             (:map:`PCAModel`) an instance, which is the template of the model.
-        n_samples : `int`
-            The number of samples used to generate the eigenvectors.
+        n_samples : `float`
+            The number of samples used to generate the eigenvectors: a model's
+            ``n_samples``, which is a weighted count after an ``increment`` with
+            a ``forgetting_factor`` below 1.
         centred : `bool`
             When ``True`` we assume that the data were centered before
             computing the eigenvectors.

@@ -553,6 +553,7 @@ Github Pull Requests
 - `#971`_ gradient differentiates every channel at once (@patricksnape)
 - `#972`_ warp_to_mask builds its result without a blank image and a boolean scatter (@patricksnape)
 - `#974`_ Generalised Procrustes aligns the sources in their mean orientation (@patricksnape)
+- `#976`_ ``init_from_components`` and ``init_from_covariance_matrix`` take a model's weighted ``n_samples`` (a float) (@patricksnape)
 - `#975`_ The closest-point search searches each size of triangle with its own radius (@patricksnape)
 
 .. _#886: https://github.com/menpo/menpo/pull/886
@@ -630,6 +631,7 @@ Github Pull Requests
 .. _#971: https://github.com/menpo/menpo/pull/971
 .. _#972: https://github.com/menpo/menpo/pull/972
 .. _#974: https://github.com/menpo/menpo/pull/974
+.. _#976: https://github.com/menpo/menpo/pull/976
 .. _#975: https://github.com/menpo/menpo/pull/975
 .. _#920: https://github.com/menpo/menpo/pull/920
 .. _#921: https://github.com/menpo/menpo/pull/921
