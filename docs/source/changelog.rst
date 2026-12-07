@@ -141,6 +141,12 @@ each now does what its documentation says, and its results change:
   point, and the result NaN. ``MultipleAlignment`` with no target takes the
   first source as its target. On 300 Helen shapes the mean is the same shape,
   2.3% larger.
+- Generalised Procrustes with no target aligns the sources in their mean
+  orientation (`#974`_): starting from the first source left them in its
+  orientation, upside down if it was. Once aligned they are turned, about the
+  target's centre, by the inverse of the rotation nearest to the mean of the
+  rotations that align them, which does not depend on their order.
+  ``orientation='first'`` keeps the first source's orientation.
 - ``PCAModel.noise_variance()`` is the maximum likelihood estimate of
   probabilistic PCA (Tipping and Bishop), the variance the components leave out
   over the :math:`d - q` dimensions they do not span (`#947`_). It was the mean
@@ -538,6 +544,7 @@ Github Pull Requests
 - `#969`_ Accept scalar normalization factors in image features (@patricksnape)
 - `#971`_ gradient differentiates every channel at once (@patricksnape)
 - `#972`_ warp_to_mask builds its result without a blank image and a boolean scatter (@patricksnape)
+- `#974`_ Generalised Procrustes aligns the sources in their mean orientation (@patricksnape)
 
 .. _#886: https://github.com/menpo/menpo/pull/886
 .. _#887: https://github.com/menpo/menpo/pull/887
@@ -613,6 +620,7 @@ Github Pull Requests
 .. _#969: https://github.com/menpo/menpo/pull/969
 .. _#971: https://github.com/menpo/menpo/pull/971
 .. _#972: https://github.com/menpo/menpo/pull/972
+.. _#974: https://github.com/menpo/menpo/pull/974
 .. _#920: https://github.com/menpo/menpo/pull/920
 .. _#921: https://github.com/menpo/menpo/pull/921
 .. _#922: https://github.com/menpo/menpo/pull/922
