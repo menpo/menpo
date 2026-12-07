@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
 
@@ -32,6 +32,15 @@ class GeneralizedProcrustesAnalysis(MultipleAlignment):
     allow_mirror : `bool`, optional
         If ``True``, the Kabsch algorithm check is not performed, and mirroring
         of the Rotation matrix is permitted.
+    orientation : ``{'mean', 'first'}``, optional
+        With no `target`, the orientation the sources are aligned in. The
+        alignment starts from the first source, so it would leave them in its
+        orientation (upside down, if it is). With ``'mean'`` the aligned sources
+        are turned, about the target's centre, to the sources' mean
+        orientation: the inverse of the rotation nearest to the mean of the
+        rotations that align them, which does not depend on their order. With
+        ``'first'`` they stay in the first source's. A given `target` is
+        always kept.
 
     Raises
     ------
@@ -44,7 +53,12 @@ class GeneralizedProcrustesAnalysis(MultipleAlignment):
         sources: list[PointCloud],
         target: PointCloud | None = None,
         allow_mirror: bool = False,
+        orientation: Literal["mean", "first"] = "mean",
     ) -> None:
+        if orientation not in ("mean", "first"):
+            raise ValueError(
+                "orientation must be 'mean' or 'first', not {!r}".format(orientation)
+            )
         super(GeneralizedProcrustesAnalysis, self).__init__(sources, target=target)
         initial_target = self.target
         if target is None:
@@ -66,6 +80,30 @@ class GeneralizedProcrustesAnalysis(MultipleAlignment):
         self.converged = self._recursive_procrustes()
         if target is not None:
             self.target = initial_target
+        elif orientation == "mean":
+            self._turn_to_the_mean_orientation(allow_mirror)
+
+    def _turn_to_the_mean_orientation(self, allow_mirror: bool) -> None:
+        # the linear part of each alignment less its uniform scale: the rotation that aligns its source
+        from menpo.shape import PointCloud
+
+        n_dims = self.target.n_dims
+        rotations = []
+        for t in self.transforms:
+            linear = t.h_matrix[:n_dims, :n_dims]
+            rotations.append(linear / np.abs(np.linalg.det(linear)) ** (1.0 / n_dims))
+        # the rotation nearest to their mean (the chordal mean): it turned the sources on average
+        u, _, vt = np.linalg.svd(np.mean(rotations, axis=0))
+        signs = np.ones(n_dims)
+        if not allow_mirror:
+            signs[-1] = np.sign(np.linalg.det(u @ vt))
+        mean_rotation = u @ np.diag(signs) @ vt
+        # turn the target back by it, about its centre (points are rows: p R turns by R's inverse)
+        centre = self.target.centre()
+        turned = PointCloud((self.target.points - centre) @ mean_rotation + centre)
+        for t in self.transforms:
+            t.set_target(turned)
+        self.target = turned
 
     def _recursive_procrustes(self) -> bool:
         r"""
