@@ -131,8 +131,7 @@ def test_the_queries_can_be_processed_in_chunks() -> None:
     points, trilist = _grid_with_large_triangles()
     q = np.random.RandomState(2).uniform(-5, 25, (500, 3))
     whole = ClosestPointLocator(points, trilist)
-    chunked = ClosestPointLocator(points, trilist)
-    chunked.chunk_size = 7
+    chunked = ClosestPointLocator(points, trilist, chunk_size=7)
     for x, y in zip(whole(q), chunked(q)):
         np.testing.assert_array_equal(x, y)
 
@@ -167,3 +166,9 @@ def test_a_few_large_triangles_do_not_widen_every_search(monkeypatch: Any) -> No
     cp.ClosestPointLocator(points, trilist)(q)
     per_query = sum(gathered) / len(q)
     assert per_query < 40, per_query
+
+
+def test_chunk_size_must_be_positive() -> None:
+    points, trilist = _grid_with_large_triangles()
+    with raises(ValueError):
+        ClosestPointLocator(points, trilist, chunk_size=0)
