@@ -225,6 +225,18 @@ New:
   of the step between neighbouring pixels, as OpenCV quantizes sub-pixel
   positions to 1/32 of a pixel. Points beyond the edge pixels are ``cval``, as
   with scipy. Without OpenCV nothing changes.
+- ``menpo.feature.gradient`` differentiates every channel at once (`#971`_),
+  with the same central differences (one-sided at the edges) written in place,
+  instead of one ``np.gradient`` call per channel: bitwise the same result.
+  The gradient of 68 patches of 17 x 17 takes 92 instead of 1,545 microseconds,
+  36 channels of 50 x 50 215 instead of 1,030, and one channel of 1000 x 1000
+  3.2 instead of 11.7 ms. menpofit's patch AAMs take it every iteration.
+- ``warp_to_mask`` builds the warped image directly (`#972`_): the samples
+  reshaped when the mask is all true, else scattered by flat index into zeros,
+  instead of a blank image filled through the boolean mask. The same images;
+  into a face-shaped mask a piecewise affine warp takes 0.354 instead of 0.390
+  ms (one channel) and 0.837 instead of 0.864 ms (three). Full masks are
+  unchanged: their warp is the interpolation.
 - The closest point on a mesh and barycentric coordinates moved from menpo3d
   into menpo (`#929`_), now that they need only NumPy and SciPy (they needed
   VTK). ``TriMesh`` has ``snap_pointcloud_to_surface``,
@@ -524,6 +536,8 @@ Github Pull Requests
 - `#967`_ Describe the promoted pixel dtype returned by rescale_pixels (@patricksnape)
 - `#968`_ Accept explicit lengths for sequences in as_matrix (@patricksnape)
 - `#969`_ Accept scalar normalization factors in image features (@patricksnape)
+- `#971`_ gradient differentiates every channel at once (@patricksnape)
+- `#972`_ warp_to_mask builds its result without a blank image and a boolean scatter (@patricksnape)
 
 .. _#886: https://github.com/menpo/menpo/pull/886
 .. _#887: https://github.com/menpo/menpo/pull/887
@@ -597,6 +611,8 @@ Github Pull Requests
 .. _#967: https://github.com/menpo/menpo/pull/967
 .. _#968: https://github.com/menpo/menpo/pull/968
 .. _#969: https://github.com/menpo/menpo/pull/969
+.. _#971: https://github.com/menpo/menpo/pull/971
+.. _#972: https://github.com/menpo/menpo/pull/972
 .. _#920: https://github.com/menpo/menpo/pull/920
 .. _#921: https://github.com/menpo/menpo/pull/921
 .. _#922: https://github.com/menpo/menpo/pull/922
