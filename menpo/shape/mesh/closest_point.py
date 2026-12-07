@@ -2,7 +2,7 @@ r"""Closest point on a triangle mesh using only NumPy and SciPy."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Final
 
 import numpy as np
 from scipy.spatial import cKDTree
@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from menpo.shape.mesh.base import TriMesh
 
 #: the default number of queries a :map:`ClosestPointLocator` processes at once
-DEFAULT_CHUNK_SIZE = 4096
+DEFAULT_CHUNK_SIZE: Final[int] = 4096
 
 
 def closest_points_on_triangles(
