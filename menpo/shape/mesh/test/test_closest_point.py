@@ -78,3 +78,92 @@ def test_snap_pointcloud_to_surface() -> None:
     snapped, tri = mesh.snap_pointcloud_to_surface(PointCloud(mesh.points[:10] + 1e-4))
     assert snapped.n_points == 10 and tri.shape == (10,)
     assert_allclose(snapped.points, mesh.points[:10], atol=1e-3)
+
+
+def _exhaustive(locator: ClosestPointLocator, q: NDArray[Any]) -> NDArray[Any]:
+    # the exact distance to every triangle, for every query: the smallest
+    n_tris = len(locator.a)
+    d = np.empty((len(q), n_tris))
+    for t in range(n_tris):
+        a, b, c = (
+            np.repeat(v[t][None], len(q), 0) for v in (locator.a, locator.b, locator.c)
+        )
+        d[:, t] = np.linalg.norm(closest_points_on_triangles(q, a, b, c) - q, axis=1)
+    return d.min(axis=1)
+
+
+def _grid_with_large_triangles() -> tuple[NDArray[Any], NDArray[Any]]:
+    # a fine bumpy grid and, beside it, a few triangles a hundred times larger
+    mesh = bumpy_grid(20)
+    points, trilist = mesh.points, mesh.trilist
+    big = np.array(
+        [
+            [0.0, 0, 5],
+            [400, 0, 5],
+            [0, 400, 5],
+            [-300, -300, -50],
+            [300, -280, -60],
+            [-20, 350, -40],
+        ]
+    )
+    trilist = np.vstack([trilist, len(points) + np.array([[0, 1, 2], [3, 4, 5]])])
+    return np.vstack([points, big]), trilist
+
+
+def test_a_few_large_triangles_do_not_change_the_answer() -> None:
+    # the triangles are searched in groups by size: a large one must still be found when it is the nearest
+    points, trilist = _grid_with_large_triangles()
+    locator = ClosestPointLocator(points, trilist)
+    rng = np.random.RandomState(1)
+    q = np.vstack(
+        [points[:200] + rng.randn(200, 3) * 0.3, rng.uniform(-300, 300, (100, 3))]
+    )
+    nearest, tri = locator(q)
+    assert_allclose(
+        np.linalg.norm(nearest - q, axis=1), _exhaustive(locator, q), rtol=0, atol=1e-9
+    )
+    assert np.any(
+        tri >= len(trilist) - 2
+    )  # some queries are nearest to the large triangles
+
+
+def test_the_queries_can_be_processed_in_chunks() -> None:
+    points, trilist = _grid_with_large_triangles()
+    q = np.random.RandomState(2).uniform(-5, 25, (500, 3))
+    whole = ClosestPointLocator(points, trilist)
+    chunked = ClosestPointLocator(points, trilist)
+    chunked.chunk_size = 7
+    for x, y in zip(whole(q), chunked(q)):
+        np.testing.assert_array_equal(x, y)
+
+
+def test_a_few_large_triangles_do_not_widen_every_search(monkeypatch: Any) -> None:
+    # each query gathers the triangles near it, not every triangle within the largest triangle's size of it: with
+    # the mesh-wide radius, two large triangles made every query gather the whole grid (and a 53k-vertex face model
+    # needed over 20 GB)
+    import menpo.shape.mesh.closest_point as cp
+
+    gathered: list[int] = []
+
+    tree_cls = cp.cKDTree
+
+    class CountingTree:
+        # a KD-tree that counts what its ball queries gather
+        def __init__(self, data: NDArray[Any]) -> None:
+            self.tree = tree_cls(data)
+            self.data = self.tree.data
+
+        def query(self, *args: Any, **kwargs: Any) -> Any:
+            return self.tree.query(*args, **kwargs)
+
+        def query_ball_point(self, x: Any, r: Any) -> Any:
+            found = self.tree.query_ball_point(x, r)
+            gathered.append(sum(len(f) for f in found))
+            return found
+
+    monkeypatch.setattr(cp, "cKDTree", CountingTree)
+    points, trilist = _grid_with_large_triangles()
+    q = points[:400] + np.random.RandomState(3).randn(400, 3) * 0.1
+    cp.ClosestPointLocator(points, trilist)(q)
+    per_query = sum(gathered) / len(q)
+    assert per_query < 40, per_query
