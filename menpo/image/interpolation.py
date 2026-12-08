@@ -8,8 +8,10 @@ from menpo.transform import Homogeneous
 
 try:
     import cv2
-except ImportError:  # OpenCV is optional
-    cv2 = None  # type: ignore[assignment]
+except ImportError:  # OpenCV is optional: the cv2_* functions below are then not defined
+    _HAS_CV2 = False
+else:
+    _HAS_CV2 = True
 
 if TYPE_CHECKING:
     from numpy.typing import NDArray
@@ -72,8 +74,8 @@ def scipy_interpolation(
     return sampled_pixel_values
 
 
-if cv2 is not None:
-    # OpenCV is optional: without it these are not defined, and images fall back to scipy
+if _HAS_CV2:
+    # without OpenCV these are not defined, and images fall back to scipy
 
     def _mode_to_opencv(mode: str) -> int:
         if mode == "nearest":
