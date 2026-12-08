@@ -8,7 +8,9 @@ from menpo.transform import Homogeneous
 
 try:
     import cv2
-except ImportError:  # OpenCV is optional: the cv2_* functions below are then not defined
+except (
+    ImportError
+):  # OpenCV is optional: the cv2_* functions below are then not defined
     _HAS_CV2 = False
 else:
     _HAS_CV2 = True
