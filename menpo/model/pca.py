@@ -31,13 +31,14 @@ if TYPE_CHECKING:
 
 
 def _checked_n_samples(n_samples: float) -> float:
-    # a model's n_samples weights its covariance by n_samples - 1 when it is incremented: below one sample that
+    # a model's n_samples is a float, whatever made it (a weighted count after an increment with a forgetting
+    # factor). It weights the model's covariance by n_samples - 1 when it is incremented: below one sample that
     # weight is negative (and the increment's SVD fails on the NaNs it makes)
     if not n_samples >= 1:
         raise ValueError(
             f"n_samples is {n_samples}: a model is of at least one sample (a weighted count may be fractional)"
         )
-    return n_samples
+    return float(n_samples)
 
 
 class PCAVectorModel(MeanLinearVectorModel[InstanceT]):
@@ -77,8 +78,8 @@ class PCAVectorModel(MeanLinearVectorModel[InstanceT]):
     of this one, is free, and the two can never change each other.
     """
 
-    # the number of samples the model was built from: a weighted number after
-    # an increment with a forgetting factor (see increment_inplace)
+    # the number of samples the model was built from, a float: a weighted number
+    # after an increment with a forgetting factor (see increment_inplace)
     n_samples: float
 
     def __init__(
@@ -91,7 +92,8 @@ class PCAVectorModel(MeanLinearVectorModel[InstanceT]):
         verbose: bool = False,
     ) -> None:
         # Generate data matrix
-        data, self.n_samples = self._data_to_matrix(samples, n_samples, verbose)
+        data, n_built = self._data_to_matrix(samples, n_samples, verbose)
+        self.n_samples = float(n_built)
 
         # Compute pca
         e_vectors, e_values, mean = pca(data, centre=centre, inplace=inplace)
@@ -998,7 +1000,7 @@ class PCAVectorModel(MeanLinearVectorModel[InstanceT]):
         self._mean = m_vector
         self._components = e_vectors
         self._eigenvalues = e_values
-        self.n_samples = n_total
+        self.n_samples = float(n_total)
 
     def plot_eigenvalues(
         self,

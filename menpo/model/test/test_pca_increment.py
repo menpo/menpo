@@ -59,4 +59,22 @@ def test_the_constructors_take_counts_of_one_sample_or_more(n_samples) -> None:
     rebuilt = PCAVectorModel.init_from_components(
         model.components, model.eigenvalues, model.mean_vector, n_samples, True
     )
-    assert rebuilt.n_samples == n_samples
+    assert rebuilt.n_samples == n_samples and type(rebuilt.n_samples) is float
+
+
+def test_n_samples_is_a_float_however_the_model_was_made() -> None:
+    from menpo.model import PCAModel
+    from menpo.shape import PointCloud
+
+    rng = np.random.RandomState(0)
+    built = PCAVectorModel(rng.randn(10, 6))
+    assert built.n_samples == 10 and type(built.n_samples) is float
+    built.increment_inplace(
+        rng.randn(4, 6)
+    )  # the default forgetting factor, 1: nothing forgotten
+    assert built.n_samples == 14 and type(built.n_samples) is float
+    of_instances = PCAModel([PointCloud(rng.randn(3, 2)) for _ in range(5)])
+    assert of_instances.n_samples == 5 and type(of_instances.n_samples) is float
+    C = np.cov(rng.randn(10, 6), rowvar=False)
+    from_covariance = PCAVectorModel.init_from_covariance_matrix(C, np.zeros(6), 10)
+    assert type(from_covariance.n_samples) is float
