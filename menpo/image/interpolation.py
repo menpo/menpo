@@ -6,6 +6,11 @@ import numpy as np
 
 from menpo.transform import Homogeneous
 
+try:
+    import cv2
+except ImportError:  # OpenCV is optional
+    cv2 = None  # type: ignore[assignment]
+
 if TYPE_CHECKING:
     from numpy.typing import NDArray
 
@@ -67,8 +72,8 @@ def scipy_interpolation(
     return sampled_pixel_values
 
 
-try:
-    import cv2
+if cv2 is not None:
+    # OpenCV is optional: without it these are not defined, and images fall back to scipy
 
     def _mode_to_opencv(mode: str) -> int:
         if mode == "nearest":
@@ -253,6 +258,3 @@ try:
             outside |= (cols < 0) | (cols > pixels.shape[2] - 1)
             sampled[:, outside] = cval
         return sampled.astype(bool) if pixels.dtype == bool else sampled
-
-except ImportError:
-    pass
