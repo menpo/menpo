@@ -172,3 +172,72 @@ def test_chunk_size_must_be_positive() -> None:
     points, trilist = _grid_with_large_triangles()
     with raises(ValueError):
         ClosestPointLocator(points, trilist, chunk_size=0)
+
+
+def _masked_reference(
+    p: NDArray[Any], a: NDArray[Any], b: NDArray[Any], c: NDArray[Any]
+) -> NDArray[Any]:
+    # Ericson 5.1.5 written region by region (the version this replaced), to check the barycentric one against
+    ab, ac, ap, bp, cp = b - a, c - a, p - a, p - b, p - c
+    d1, d2, d3, d4 = (
+        (ab * ap).sum(1),
+        (ac * ap).sum(1),
+        (ab * bp).sum(1),
+        (ac * bp).sum(1),
+    )
+    d5, d6 = (ab * cp).sum(1), (ac * cp).sum(1)
+    vc, vb, va = d1 * d4 - d3 * d2, d5 * d2 - d1 * d6, d3 * d6 - d5 * d4
+    out = np.empty_like(p)
+    for i in range(len(p)):
+        if d1[i] <= 0 and d2[i] <= 0:
+            out[i] = a[i]
+        elif d3[i] >= 0 and d4[i] <= d3[i]:
+            out[i] = b[i]
+        elif d6[i] >= 0 and d5[i] <= d6[i]:
+            out[i] = c[i]
+        elif vc[i] <= 0 and d1[i] >= 0 and d3[i] <= 0:
+            out[i] = a[i] + d1[i] / (d1[i] - d3[i]) * ab[i]
+        elif vb[i] <= 0 and d2[i] >= 0 and d6[i] <= 0:
+            out[i] = a[i] + d2[i] / (d2[i] - d6[i]) * ac[i]
+        elif va[i] <= 0 and d4[i] - d3[i] >= 0 and d5[i] - d6[i] >= 0:
+            u = (d4[i] - d3[i]) / ((d4[i] - d3[i]) + (d5[i] - d6[i]))
+            out[i] = b[i] + u * (c[i] - b[i])
+        else:
+            denom = 1.0 / (va[i] + vb[i] + vc[i])
+            out[i] = a[i] + ab[i] * vb[i] * denom + ac[i] * vc[i] * denom
+    return out
+
+
+def test_closest_points_on_triangles_in_every_region() -> None:
+    # queries all around triangles: every vertex, edge and the inside is the answer for some of them
+    rng = np.random.RandomState(1)
+    a, b, c = (rng.randn(3000, 3) for _ in range(3))
+    p = (a + b + c) / 3 + 2 * rng.randn(3000, 3)
+    got = closest_points_on_triangles(p, a, b, c)
+    assert_allclose(got, _masked_reference(p, a, b, c), atol=1e-12)
+    # the answer is on the triangle, and no point of the triangle is nearer
+    u, v = rng.rand(2, 50, 1)
+    flip = (u + v) > 1
+    u, v = np.where(flip, 1 - u, u), np.where(flip, 1 - v, v)
+    samples = a[:, None] + u[None] * (b - a)[:, None] + v[None] * (c - a)[:, None]
+    nearest_sample = np.linalg.norm(samples - p[:, None], axis=2).min(axis=1)
+    assert np.all(np.linalg.norm(got - p, axis=1) <= nearest_sample + 1e-12)
+
+
+def test_threads_give_the_same_answer() -> None:
+    mesh = bumpy_grid(30)
+    q = np.random.RandomState(2).randn(5000, 3) * 5 + 10
+    one = ClosestPointLocator(mesh.points, mesh.trilist, chunk_size=256)(q)
+    for workers in (4, -1):
+        many = ClosestPointLocator(
+            mesh.points, mesh.trilist, chunk_size=256, workers=workers
+        )(q)
+        assert_allclose(many[0], one[0], atol=0)
+        np.testing.assert_array_equal(many[1], one[1])
+
+
+def test_workers_must_be_positive_or_minus_one() -> None:
+    mesh = bumpy_grid()
+    for workers in (0, -2):
+        with raises(ValueError, match="workers"):
+            ClosestPointLocator(mesh.points, mesh.trilist, workers=workers)
