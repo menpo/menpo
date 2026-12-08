@@ -122,6 +122,13 @@ Other breaking changes:
   shape, an index that does not exist (also a negative one, which used to give
   wrong results quietly), or non-integer values raise a ``ValueError``. A float
   array of whole numbers is converted. ``skip_checks=True`` skips the check.
+- A PCA model's ``n_samples`` is always a ``float`` (`#976`_), a weighted count
+  after an increment with a forgetting factor. It was an ``int`` for a model
+  built from samples, so code such as ``range(model.n_samples)`` needs
+  ``int(model.n_samples)``. ``init_from_components`` and
+  ``init_from_covariance_matrix`` raise a ``ValueError`` for an ``n_samples``
+  below 1 (an increment of such a model failed in its SVD). ``GMRFModel``'s
+  ``n_samples`` is still an ``int``.
 
 **Maths fixes that change results.** An audit of the maths found these;
 each now does what its documentation says, and its results change:
