@@ -2,6 +2,8 @@ r"""Closest point on a triangle mesh using only NumPy and SciPy."""
 
 from __future__ import annotations
 
+import os
+from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING, Any, Final
 
 import numpy as np
@@ -21,39 +23,36 @@ def closest_points_on_triangles(
 ) -> NDArray[Any]:
     r"""The closest point to each ``p[i]`` on the triangle ``(a[i], b[i], c[i])``.
 
-    Follows Ericson, *Real-Time Collision Detection* 5.1.5, vectorised with masks
-    instead of branches. All arguments are ``(n, 3)``.
+    Follows Ericson, *Real-Time Collision Detection* 5.1.5, vectorised: each
+    query's region (a vertex, an edge or the inside) gives the point's
+    barycentric weights ``v`` (along ``b - a``) and ``w`` (along ``c - a``), and
+    the point is built once from them. All arguments are ``(n, 3)``.
     """
     ab, ac, ap = b - a, c - a, p - a
-    d1, d2 = (ab * ap).sum(1), (ac * ap).sum(1)
+    d1, d2 = np.einsum("ij,ij->i", ab, ap), np.einsum("ij,ij->i", ac, ap)
     bp = p - b
-    d3, d4 = (ab * bp).sum(1), (ac * bp).sum(1)
+    d3, d4 = np.einsum("ij,ij->i", ab, bp), np.einsum("ij,ij->i", ac, bp)
     cp = p - c
-    d5, d6 = (ab * cp).sum(1), (ac * cp).sum(1)
+    d5, d6 = np.einsum("ij,ij->i", ab, cp), np.einsum("ij,ij->i", ac, cp)
     vc, vb, va = d1 * d4 - d3 * d2, d5 * d2 - d1 * d6, d3 * d6 - d5 * d4
-
-    out = np.empty_like(p)
-    done = np.zeros(len(p), bool)
-
-    def put(mask: NDArray[Any], value: NDArray[Any]) -> None:
-        mask = mask & ~done
-        out[mask] = value[mask]
-        done[mask] = True
-
-    put((d1 <= 0) & (d2 <= 0), a)  # vertex region a
-    put((d3 >= 0) & (d4 <= d3), b)  # vertex region b
-    put((d6 >= 0) & (d5 <= d6), c)  # vertex region c
     with np.errstate(divide="ignore", invalid="ignore"):
-        v = d1 / (d1 - d3)
-        put((vc <= 0) & (d1 >= 0) & (d3 <= 0), a + v[:, None] * ab)  # edge ab
-        w = d2 / (d2 - d6)
-        put((vb <= 0) & (d2 >= 0) & (d6 <= 0), a + w[:, None] * ac)  # edge ac
-        u = (d4 - d3) / ((d4 - d3) + (d5 - d6))
-        put((va <= 0) & ((d4 - d3) >= 0) & ((d5 - d6) >= 0), b + u[:, None] * (c - b))
-        denom = 1.0 / (va + vb + vc)
-        v, w = vb * denom, vc * denom
-    put(np.ones(len(p), bool), a + ab * v[:, None] + ac * w[:, None])  # inside
-    return out
+        on_ab = d1 / (d1 - d3)
+        on_ac = d2 / (d2 - d6)
+        on_bc = (d4 - d3) / ((d4 - d3) + (d5 - d6))
+        inside = 1.0 / (va + vb + vc)
+    # the regions, in Ericson's order: the first that holds is the query's
+    regions = [
+        (d1 <= 0) & (d2 <= 0),  # vertex a
+        (d3 >= 0) & (d4 <= d3),  # vertex b
+        (d6 >= 0) & (d5 <= d6),  # vertex c
+        (vc <= 0) & (d1 >= 0) & (d3 <= 0),  # edge ab
+        (vb <= 0) & (d2 >= 0) & (d6 <= 0),  # edge ac
+        (va <= 0) & ((d4 - d3) >= 0) & ((d5 - d6) >= 0),  # edge bc
+    ]
+    zero, one = np.zeros(len(p)), np.ones(len(p))
+    v = np.select(regions, [zero, one, zero, on_ab, zero, 1 - on_bc], vb * inside)
+    w = np.select(regions, [zero, zero, one, zero, on_ac, on_bc], vc * inside)
+    return a + v[:, None] * ab + w[:, None] * ac
 
 
 class ClosestPointLocator:
@@ -76,6 +75,10 @@ class ClosestPointLocator:
         The number of nearest triangle centroids used for the initial bound.
     chunk_size : `int`, optional
         The number of queries processed at once, which bounds the memory used.
+    workers : `int`, optional
+        The number of threads that process the chunks, as SciPy's ``workers``:
+        ``1`` (the default) processes them in turn, ``-1`` uses every CPU. Each
+        thread holds a chunk's working memory.
     """
 
     def __init__(
@@ -84,10 +87,16 @@ class ClosestPointLocator:
         trilist: NDArray[Any],
         n_nearest: int = 8,
         chunk_size: int = DEFAULT_CHUNK_SIZE,
+        workers: int = 1,
     ) -> None:
         if chunk_size < 1:
             raise ValueError(f"chunk_size must be positive, not {chunk_size}")
+        if workers == 0 or workers < -1:
+            raise ValueError(
+                f"workers must be positive or -1 (every CPU), not {workers}"
+            )
         self.chunk_size = chunk_size
+        self.workers = workers
         points = np.asarray(points, dtype=np.float64)
         trilist = np.asarray(trilist)
         self.a, self.b, self.c = (points[trilist[:, i]] for i in range(3))
@@ -116,10 +125,10 @@ class ClosestPointLocator:
             )
 
     @classmethod
-    def from_trimesh(cls, trimesh: TriMesh) -> ClosestPointLocator:
+    def from_trimesh(cls, trimesh: TriMesh, workers: int = 1) -> ClosestPointLocator:
         if trimesh.n_dims != 3:
             raise ValueError("Closest point queries only work on 3D TriMesh instances")
-        return cls(trimesh.points, trimesh.trilist)
+        return cls(trimesh.points, trimesh.trilist, workers=workers)
 
     def __call__(self, points: NDArray[Any]) -> tuple[NDArray[Any], NDArray[Any]]:
         r"""Return the nearest points on the mesh and the index of the nearest triangle.
@@ -138,9 +147,25 @@ class ClosestPointLocator:
             return np.empty((0, 3)), np.empty(0, dtype=np.int64)
         nearest = np.empty_like(q)
         tri = np.empty(len(q), dtype=np.int64)
-        for start in range(0, len(q), self.chunk_size):
-            chunk = slice(start, start + self.chunk_size)
+        chunks = [
+            slice(start, start + self.chunk_size)
+            for start in range(0, len(q), self.chunk_size)
+        ]
+
+        def run(chunk: slice) -> None:
             nearest[chunk], tri[chunk] = self._closest(q[chunk])
+
+        n_threads = min(
+            len(chunks),
+            (os.cpu_count() or 1) if self.workers == -1 else self.workers,
+        )
+        if n_threads <= 1:
+            for chunk in chunks:
+                run(chunk)
+        else:
+            # NumPy and the KD-trees release the GIL for most of a chunk's work
+            with ThreadPoolExecutor(n_threads) as pool:
+                list(pool.map(run, chunks))
         return nearest, tri
 
     def _closest(self, q: NDArray[Any]) -> tuple[NDArray[Any], NDArray[Any]]:
