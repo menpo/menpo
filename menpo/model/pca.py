@@ -508,7 +508,7 @@ class PCAVectorModel(MeanLinearVectorModel[InstanceT]):
         r"""
         Returns the variance of the isotropic noise of a Probabilistic PCA
         model with these components: the maximum likelihood estimate of
-        Tipping and Bishop [1],
+        Tipping and Bishop [#tipping]_,
 
         .. math::
 
@@ -532,7 +532,7 @@ class PCAVectorModel(MeanLinearVectorModel[InstanceT]):
 
         References
         ----------
-        .. [1] M. E. Tipping, C. M. Bishop. "Probabilistic Principal Component
+        .. [#tipping] M. E. Tipping, C. M. Bishop. "Probabilistic Principal Component
            Analysis". Journal of the Royal Statistical Society B, 1999.
         """
         if self._trimmed_eigenvalues.size == 0 or self.n_components >= self.n_features:
@@ -967,13 +967,13 @@ class PCAVectorModel(MeanLinearVectorModel[InstanceT]):
             samples. If <1.0, more emphasis is put on the new samples, and
             ``n_samples`` becomes the weighted number of samples,
             ``forgetting_factor * n_samples + n_new_samples``. See :func:`ipca`
-            and [1].
+            and [#ross]_.
         verbose : `bool`, optional
             Whether to print the progress of building the data matrix.
 
         References
         ----------
-        .. [1] David Ross, Jongwoo Lim, Ruei-Sung Lin, Ming-Hsuan Yang.
+        .. [#ross] David Ross, Jongwoo Lim, Ruei-Sung Lin, Ming-Hsuan Yang.
            "Incremental Learning for Robust Visual Tracking". IJCV, 2007.
         """
         data, n_new_samples = self._data_to_matrix(samples, n_samples, verbose)

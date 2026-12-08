@@ -9,6 +9,7 @@ Abstract Classes
 .. toctree::
   :maxdepth: 2
 
+  VectorizableBackedModel
   LinearModel
   LinearVectorModel
   MeanLinearModel
