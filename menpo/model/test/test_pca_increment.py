@@ -38,3 +38,25 @@ def test_a_model_rebuilds_from_its_parts_after_a_weighted_increment() -> None:
     )
     assert rebuilt.n_samples == model.n_samples
     np.testing.assert_allclose(rebuilt.components, model.components)
+
+
+@pytest.mark.parametrize("n_samples", [0.5, 0.0, -3.0, float("nan")])
+def test_the_constructors_refuse_fewer_than_one_sample(n_samples) -> None:
+    # below one sample the next increment's weight on the covariance, n_samples - 1, is negative
+    model = PCAVectorModel(np.random.RandomState(0).randn(10, 6))
+    with pytest.raises(ValueError, match="at least one sample"):
+        PCAVectorModel.init_from_components(
+            model.components, model.eigenvalues, model.mean_vector, n_samples, True
+        )
+    C = np.cov(np.random.RandomState(1).randn(10, 6), rowvar=False)
+    with pytest.raises(ValueError, match="at least one sample"):
+        PCAVectorModel.init_from_covariance_matrix(C, np.zeros(6), n_samples)
+
+
+@pytest.mark.parametrize("n_samples", [1, 1.0, 1.5, np.int64(10)])
+def test_the_constructors_take_counts_of_one_sample_or_more(n_samples) -> None:
+    model = PCAVectorModel(np.random.RandomState(0).randn(10, 6))
+    rebuilt = PCAVectorModel.init_from_components(
+        model.components, model.eigenvalues, model.mean_vector, n_samples, True
+    )
+    assert rebuilt.n_samples == n_samples
