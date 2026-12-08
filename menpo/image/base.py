@@ -39,6 +39,11 @@ from menpo.transform import (
 from menpo.visualize.base import ImageViewer, LandmarkableViewable, Viewable
 
 from .interpolation import scipy_interpolation
+from .patches import (
+    extract_patches_by_sampling,
+    extract_patches_with_slice,
+    set_patches,
+)
 
 cv2_perspective_interpolation: Callable[..., NDArray[Any]] | None
 cv2_remap_interpolation: Callable[..., NDArray[Any]] | None
@@ -54,11 +59,6 @@ except ImportError:
     cv2_perspective_interpolation = None
     cv2_remap_interpolation = None
     cv2_remap_supports = None
-from .patches import (
-    extract_patches_by_sampling,
-    extract_patches_with_slice,
-    set_patches,
-)
 
 #: The pixel dtype of an :map:`Image` (a numpy scalar type such as ``np.float64``, ``np.uint8`` or ``np.bool_``).
 #: Covariant, so an ``Image[np.float64]`` is accepted where an ``Image[np.floating[Any]]`` is expected. A bare

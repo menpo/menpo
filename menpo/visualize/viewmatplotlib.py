@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING, Any, Self, cast
 
 import numpy as np
 
-from menpo.visualize.base import Renderer
+from menpo.visualize.renderer import Renderer
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

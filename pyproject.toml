@@ -48,7 +48,7 @@ line-length = 88
 extend-exclude = ["docs", "menpo/_version.py"]
 
 [tool.ruff.lint]
-select = ["E9", "F", "I"]  # I: isort, so imports are sorted and grouped the same way everywhere
+select = ["E9", "E402", "F", "I"]  # I: isort, so imports are sorted and grouped the same way everywhere; E402: module-level imports at the top of the file (in a function is fine)
 # the package namespaces re-export names from __init__ files, some via star imports
 ignore = ["F401", "F403", "F405", "F841"]
 

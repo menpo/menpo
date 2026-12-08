@@ -364,6 +364,10 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         transform : :class:`Homogeneous`
             The resulting homogeneous transform.
         """
+        # these subclass Homogeneous: imported when composing, not when this module loads
+        from .affine import Affine
+        from .similarity import Similarity
+
         # note that this overload of the basic _compose_before is just to
         # deal with the complexities of maintaining the correct class of
         # transform upon composition
@@ -420,6 +424,10 @@ class Homogeneous(ComposableTransform, Vectorizable, VComposable, VInvertible):
         transform : :class:`Homogeneous`
             The resulting homogeneous transform.
         """
+        # these subclass Homogeneous: imported when composing, not when this module loads
+        from .affine import Affine
+        from .similarity import Similarity
+
         # note that this overload of the basic _compose_after is just to
         # deal with the complexities of maintaining the correct class of
         # transform upon composition
@@ -507,9 +515,6 @@ def _as_homogeneous(transform: Transform) -> Homogeneous:
         )
     return transform
 
-
-from .affine import Affine
-from .similarity import Similarity
 
 if TYPE_CHECKING:
     from numpy.typing import NDArray
