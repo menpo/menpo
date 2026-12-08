@@ -82,4 +82,13 @@ xref_map = {
     "VComposable": ("class", "menpo.transform.VComposable"),
     "VInvertible": ("class", "menpo.transform.base.invertible.VInvertible"),
     "video_paths": ("function", "menpo.io.video_paths"),
+    "CatmullRom": ("class", "menpo.shape.CatmullRom"),
+    "PointGraph": ("class", "menpo.shape.graph.PointGraph"),
+    "VectorizableBackedModel": (
+        "class",
+        "menpo.model.vectorizable.VectorizableBackedModel",
+    ),
+    "LinearVectorModel": ("class", "menpo.model.LinearVectorModel"),
+    "as_matrix": ("function", "menpo.math.as_matrix"),
+    "import_image": ("function", "menpo.io.import_image"),
 }

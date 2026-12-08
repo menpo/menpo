@@ -1278,7 +1278,7 @@ class GMRFVectorModel(InstanceConversions[InstanceT]):
 
     In ``'concatenation'`` mode, when the graph (its edges taken as undirected)
     is a tree, :math:`\mathbf{Q}` is the maximum likelihood estimate of the
-    GMRF [1] (if ``bias=1``; with the default ``bias=0`` the covariances are
+    GMRF [1]_ (if ``bias=1``; with the default ``bias=0`` the covariances are
     normalised by :math:`N - 1`, not :math:`N`, which scales it by
     :math:`(N - 1)/N`)
 
@@ -1291,13 +1291,13 @@ class GMRFVectorModel(InstanceConversions[InstanceT]):
     inverse placed in the blocks of its vertices: the model's covariance
     has the sample covariance of every edge and vertex. For a graph with
     cycles (or one that is not connected) :math:`\mathbf{Q}` is the sum of
-    the edges' inverse covariances alone, the construction of [2], which
+    the edges' inverse covariances alone, the construction of [2]_, which
     counts the variance of the vertices shared by several edges more than
     once and so is more confident (has less variance) than the samples. In
     ``'subtraction'`` mode :math:`\mathbf{Q}` is the sum over the edges of
     the inverse covariance of :math:`\mathbf{x}_i - \mathbf{x}_j`, placed
     as :math:`\left[\begin{smallmatrix}1 & -1\\ -1 & 1\end{smallmatrix}\right]
-    \otimes {\boldsymbol{\Sigma}_{i-j}}^{-1}` in the blocks of its vertices [2].
+    \otimes {\boldsymbol{\Sigma}_{i-j}}^{-1}` in the blocks of its vertices [2]_.
 
     References
     ----------
@@ -1688,7 +1688,7 @@ class GMRFModel(VectorizableBackedModel[VectorizableT], GMRFVectorModel[Vectoriz
 
     In ``'concatenation'`` mode, when the graph (its edges taken as undirected)
     is a tree, :math:`\mathbf{Q}` is the maximum likelihood estimate of the
-    GMRF [1] (if ``bias=1``; with the default ``bias=0`` the covariances are
+    GMRF [1]_ (if ``bias=1``; with the default ``bias=0`` the covariances are
     normalised by :math:`N - 1`, not :math:`N`, which scales it by
     :math:`(N - 1)/N`)
 
@@ -1701,13 +1701,13 @@ class GMRFModel(VectorizableBackedModel[VectorizableT], GMRFVectorModel[Vectoriz
     inverse placed in the blocks of its vertices: the model's covariance
     has the sample covariance of every edge and vertex. For a graph with
     cycles (or one that is not connected) :math:`\mathbf{Q}` is the sum of
-    the edges' inverse covariances alone, the construction of [2], which
+    the edges' inverse covariances alone, the construction of [2]_, which
     counts the variance of the vertices shared by several edges more than
     once and so is more confident (has less variance) than the samples. In
     ``'subtraction'`` mode :math:`\mathbf{Q}` is the sum over the edges of
     the inverse covariance of :math:`\mathbf{x}_i - \mathbf{x}_j`, placed
     as :math:`\left[\begin{smallmatrix}1 & -1\\ -1 & 1\end{smallmatrix}\right]
-    \otimes {\boldsymbol{\Sigma}_{i-j}}^{-1}` in the blocks of its vertices [2].
+    \otimes {\boldsymbol{\Sigma}_{i-j}}^{-1}` in the blocks of its vertices [2]_.
 
     References
     ----------

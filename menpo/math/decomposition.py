@@ -266,7 +266,7 @@ def ipca(
         one, in both the mean and the scatter matrix. If 1.0, all samples are
         weighted equally and, hence, the result is the same as performing
         batch PCA on the concatenated list of old and new samples. If <1.0,
-        more emphasis is put on the new samples. (Ross et al. [1] scale the
+        more emphasis is put on the new samples. (Ross et al. [1]_ scale the
         singular values by ``f``, which weights the old scatter by ``f**2``
         but the old mean by ``f``; here they are scaled by ``sqrt(f)``.)
     eps : `float`, optional

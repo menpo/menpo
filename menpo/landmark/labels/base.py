@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections import OrderedDict
 from collections.abc import Callable, Mapping
 from functools import wraps
+from inspect import cleandoc
 from typing import TYPE_CHECKING, Any, Literal, Protocol, TypeAlias, cast, overload
 
 import numpy as np
@@ -226,8 +227,11 @@ def labeller_func(
         )
         # Duck type group label onto method itself
         labelling_method.group_label = gl  # type: ignore[attr-defined]  # duck typed  # ty: ignore[missing-attribute]
-        # Set up the global docs
-        labelling_method.__doc__ += _labeller_docs  # type: ignore[operator]  # they all have docs  # ty: ignore[unsupported-operator]
+        # The parameters, returns and raises that every labeller shares go before its references. Both parts are
+        # dedented: Python (3.13+) dedents a docstring when it compiles it, so their indents would otherwise differ.
+        own = cleandoc(labelling_method.__doc__ or "")
+        head, references, rest = own.partition("References\n----------")
+        labelling_method.__doc__ = f"{head.rstrip()}\n\n{cleandoc(_labeller_docs)}\n\n{references}{rest}".rstrip()
 
         @wraps(labelling_method)
         def wrapper(x: Any, return_mapping: bool = False) -> Any:

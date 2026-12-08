@@ -41,6 +41,7 @@ Mix-ins of Graphs and :map:`PointCloud` for graphs with geometry.
 .. toctree::
   :maxdepth: 2
 
+  PointGraph
   PointUndirectedGraph
   PointDirectedGraph
   PointTree

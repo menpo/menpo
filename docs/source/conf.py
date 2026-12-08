@@ -64,6 +64,9 @@ master_doc = "index"
 
 # Sort attributes by type (functions separate from properties)
 autodoc_member_order = "groupwise"
+
+# the "References" sections of the docstrings are footnotes that the text does not cite
+suppress_warnings = ["ref.footnote"]
 # The documentation environment installs menpo with its optional dependencies (see
 # docs/requirements.txt), so nothing is mocked: the optional cyvlfeat features
 # (menpo.feature.dsift...) are only defined when cyvlfeat can be imported.
