@@ -30,6 +30,16 @@ if TYPE_CHECKING:
     )
 
 
+def _checked_n_samples(n_samples: float) -> float:
+    # a model's n_samples weights its covariance by n_samples - 1 when it is incremented: below one sample that
+    # weight is negative (and the increment's SVD fails on the NaNs it makes)
+    if not n_samples >= 1:
+        raise ValueError(
+            f"n_samples is {n_samples}: a model is of at least one sample (a weighted count may be fractional)"
+        )
+    return n_samples
+
+
 class PCAVectorModel(MeanLinearVectorModel[InstanceT]):
     r"""
     A :map:`MeanLinearModel` where components are Principal Components.
@@ -121,7 +131,7 @@ class PCAVectorModel(MeanLinearVectorModel[InstanceT]):
         n_samples : `float`
             The number of samples used to generate the covariance matrix: a
             model's ``n_samples``, which is a weighted count after an
-            ``increment`` with a ``forgetting_factor`` below 1.
+            ``increment`` with a ``forgetting_factor`` below 1. At least 1.
         centred : `bool`, optional
             When ``True`` we assume that the data were centered before
             computing the covariance matrix.
@@ -132,13 +142,18 @@ class PCAVectorModel(MeanLinearVectorModel[InstanceT]):
         max_n_components : `int`, optional
             The maximum number of components to keep in the model. Any
             components above and beyond this one are discarded.
+
+        Raises
+        ------
+        ValueError
+            If ``n_samples`` is below 1.
         """
         # Compute pca on covariance
         e_vectors, e_values = pcacov(C, is_inverse=is_inverse)
 
         # Create new pca instance
         model = cls.__new__(cls)
-        model.n_samples = n_samples
+        model.n_samples = _checked_n_samples(n_samples)
 
         # The call to __init__ of MeanLinearModel is done in here
         model._constructor_helper(
@@ -177,19 +192,24 @@ class PCAVectorModel(MeanLinearVectorModel[InstanceT]):
         n_samples : `float`
             The number of samples used to generate the eigenvectors: a model's
             ``n_samples``, which is a weighted count after an ``increment`` with
-            a ``forgetting_factor`` below 1.
+            a ``forgetting_factor`` below 1. At least 1.
         centred : `bool`
             When ``True`` we assume that the data were centered before
             computing the eigenvectors.
         max_n_components : `int`, optional
             The maximum number of components to keep in the model. Any
             components above and beyond this one are discarded.
+
+        Raises
+        ------
+        ValueError
+            If ``n_samples`` is below 1.
         """
         # This is a bit of a filthy trick that by rights should not be done,
         # but we want to have these nice static constructors so we are living
         # with the shame (create an empty object instance which we fill in).
         model = cls.__new__(cls)
-        model.n_samples = n_samples
+        model.n_samples = _checked_n_samples(n_samples)
 
         # The call to __init__ of MeanLinearModel is done in here
         model._constructor_helper(
