@@ -1491,8 +1491,9 @@ class MaskedImage(Image[DT]):
         point_in_pointcloud: str | PointInPointcloud = "pwa",
     ) -> MaskedImage:
         r"""
-        Returns a copy of this image whereby the mask is restricted to be equal
-        to the convex hull around the chosen landmarks.
+        A copy of this image whose mask is restricted to the convex hull of
+        the chosen landmarks: pixels outside it become ``False``, and pixels
+        inside it keep their mask value (so holes in the mask stay holes).
 
         The choice of whether a pixel is inside or outside of the pointcloud
         is determined by the ``point_in_pointcloud`` parameter. By default
