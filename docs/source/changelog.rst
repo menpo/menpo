@@ -415,7 +415,9 @@ The documentation builds without a warning, and CI builds it with ``-W``
 (`#979`_): the shared sections of the labellers' docstrings render again on
 Python 3.13 and newer, citations link to their references, and ``PointGraph``
 and ``VectorizableBackedModel`` have API pages. ``docs/generate_rst.py``, which
-no longer ran, is deleted.
+no longer ran, is deleted. ``MaskedImage.constrain_mask_to_landmarks``' docstring says what it has
+done since `#923`_: pixels outside the hull become ``False`` and those inside keep their mask value
+(`#980`_).
 The links point at https://menpo.github.io, as menpo.org no longer serves the
 Menpo website, and so does the package's ``Homepage`` (`#906`_).
 
@@ -601,6 +603,7 @@ Github Pull Requests
 - `#977`_ The closest-point search is faster: one point per triangle test, and threads over the chunks (@patricksnape)
 - `#978`_ Module-level imports go at the top of the file (ruff E402) (@patricksnape)
 - `#979`_ The docs build without a warning, and CI fails on any (@patricksnape)
+- `#980`_ constrain_mask_to_landmarks' docstring says what it does (@patricksnape)
 
 .. _#886: https://github.com/menpo/menpo/pull/886
 .. _#887: https://github.com/menpo/menpo/pull/887
@@ -684,6 +687,7 @@ Github Pull Requests
 .. _#977: https://github.com/menpo/menpo/pull/977
 .. _#978: https://github.com/menpo/menpo/pull/978
 .. _#979: https://github.com/menpo/menpo/pull/979
+.. _#980: https://github.com/menpo/menpo/pull/980
 .. _#920: https://github.com/menpo/menpo/pull/920
 .. _#921: https://github.com/menpo/menpo/pull/921
 .. _#922: https://github.com/menpo/menpo/pull/922
