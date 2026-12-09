@@ -271,6 +271,15 @@ New:
   triangles made every query gather most of the mesh: snapping 53,215 points to
   a 53,490-vertex face model ran out of 24 GB. It now takes 2 s and 0.4 GB,
   with the same results.
+- The closest-point search is faster (`#977`_): ``closest_points_on_triangles``
+  builds the point of each query once, from the barycentric weights of its
+  region, instead of a candidate for every region (on its own 2 times faster),
+  and ``ClosestPointLocator`` (and ``from_trimesh``) take ``workers``, as SciPy
+  does: ``1`` (the default) processes the chunks in turn, ``-1`` uses every
+  CPU, with the same results. Snapping those 53,215 points to a face fit takes
+  2.37 s with one worker and 1.10 s with 4, instead of 2.81 s; more threads
+  barely help. Where the nearest point is on an edge or vertex that two
+  triangles share, rounding decides which triangle is returned, as before.
 - ``impute(vector, mask)`` and ``impute_vectors`` on the linear and PCA models
   fill in the features that are missing from a vector (`#887`_).
 - ``PCAModel.init_from_data_matrix`` builds a model from a data matrix and a
@@ -397,6 +406,18 @@ the commit is in ``.git-blame-ignore-revs``) and there is a ``CONTRIBUTING.md``
 (`#891`_).
 ``mypy`` in CI looks inside functions without annotations (`#910`_), and ``menpo._typing``
 holds the names annotations share.
+Module-level imports go at the top of each file, checked by ``ruff``'s ``E402``
+(`#978`_): to break import cycles, ``Transform`` and ``Transformable`` are
+defined in ``menpo.transform.base.transform`` and ``Renderer`` in
+``menpo.visualize.renderer``. They import from where they did before, and
+pickles are unchanged.
+The documentation builds without a warning, and CI builds it with ``-W``
+(`#979`_): the shared sections of the labellers' docstrings render again on
+Python 3.13 and newer, citations link to their references, and ``PointGraph``
+and ``VectorizableBackedModel`` have API pages. ``docs/generate_rst.py``, which
+no longer ran, is deleted.
+The links point at https://menpo.github.io, as menpo.org no longer serves the
+Menpo website, and so does the package's ``Homepage`` (`#906`_).
 
 **Type annotations** (`#911`_). Every function of Menpo is annotated and ``mypy`` fails on one that
 is not. ``copy()`` and ``from_vector()`` return ``Self`` (a ``PointCloud`` copies to a ``PointCloud``),
@@ -444,6 +465,11 @@ test matrix, against that job's Python and its numpy and scipy (their type stubs
   built in a way both scipy-stubs versions accept;
 - the ljson exporter encodes the JSON itself (the same bytes) instead of a ``JSONEncoder`` that yields bytes;
 - two tests that could not fail now test something (``assert ~np.allclose(...)`` and an assert of a tuple).
+
+The type checks in CI install menpo3d from master (`#924`_), so the 3D ``view`` methods are checked against
+menpo3d's viewers. The colours of the 3D mesh, point graph and numbering views are typed as one colour, which
+is what menpo3d takes (only the landmark view's lines and markers take one per label), and the 3D landmark
+``step`` is an ``int``.
 
 ``Image`` is generic over the dtype of its pixels (`#921`_): ``Image(np.zeros((8, 8), dtype=np.uint8))`` is an
 ``Image[np.uint8]``, the methods that keep the dtype keep it, ``normalize_std``/``normalize_norm`` give
@@ -493,6 +519,7 @@ Github Pull Requests
 - `#921`_ Make Image generic over its pixel dtype (@patricksnape)
 - `#922`_ CI: test on Python 3.15 (@patricksnape)
 - `#923`_ Masks are Images: deprecate BooleanImage (@patricksnape)
+- `#924`_ Check menpo's types against menpo3d master (@patricksnape)
 - `#919`_ Ship ``py.typed``, so that type checkers use the annotations (@patricksnape)
 - `#886`_ Changelog: add the missing 0.12.1 entry and require an entry for every release (@patricksnape)
 - `#887`_ Add impute to the linear and PCA models (@patricksnape)
@@ -512,6 +539,7 @@ Github Pull Requests
 - `#901`_ PCA models: trim_components() shares memory, arrays are never written to (breaking) (@patricksnape)
 - `#904`_ Exporting a JPEG failed after importing a PNG (@patricksnape)
 - `#905`_ CatmullRom, and PointUndirectedGraph.resampled to space points evenly along their curves (@patricksnape)
+- `#906`_ Point the links at menpo.github.io (@patricksnape)
 - `#907`_ Re-center ThinPlateSplines kernel on target in pseudoinverse (@chenyangsu)
 - `#908`_ Require Python 3.11 or newer (@patricksnape)
 - `#909`_ Fix check_param on Python 3.10+ and render_grid=False (@patricksnape)
@@ -525,6 +553,14 @@ Github Pull Requests
 - `#918`_ Type the rest of Menpo: importers, exporters, viewers, rasterizers, splines, GMRF, builtin assets and decorators; ``CachedPWA`` no longer returns an unset cache, the ffmpeg code checks its pipes, ``Shape._transform_self_inplace`` and ``Renderer.render`` raise ``NotImplementedError``, and ``PCAModel.instance_vector`` takes a list (@patricksnape)
 - `#925`_ The linear and PCA models are generic in their instances, and old pickles load as the models they were (@patricksnape)
 - `#926`_ The GMRF models are generic in their instances, as the linear and PCA models are (@patricksnape)
+- `#927`_ Homogeneous transforms compose to a Homogeneous for type checkers (@patricksnape)
+- `#928`_ A feature gives a MaskedImage for a MaskedImage to type checkers (@patricksnape)
+- `#929`_ Move the closest point and barycentric methods of meshes from menpo3d (@patricksnape)
+- `#930`_ Type the composition hooks, GMRF precision functions and PiecewiseAffine source without casts (@patricksnape)
+- `#931`_ An Alignment is a Transform, and pseudoinverse() is of the transform's own class (@patricksnape)
+- `#932`_ The view options are keyword-only and consistent across the shapes (@patricksnape)
+- `#933`_ Procrustes alignments compute their matrix directly: in closed form in 2D (@patricksnape)
+- `#934`_ Image.sample uses OpenCV's remap when OpenCV is installed (@patricksnape)
 - `#935`_ The cached piecewise affine warp applies itself as one sparse product (@patricksnape)
 - `#938`_ ThinPlateSplines solves its system exactly (@patricksnape)
 - `#939`_ Homogeneous alignments keep their target in sync with their matrix (@patricksnape)
@@ -562,6 +598,9 @@ Github Pull Requests
 - `#974`_ Generalised Procrustes aligns the sources in their mean orientation (@patricksnape)
 - `#976`_ ``init_from_components`` and ``init_from_covariance_matrix`` take a model's weighted ``n_samples`` (a float), and raise a ``ValueError`` below 1; a PCA model's ``n_samples`` is always a float (@patricksnape)
 - `#975`_ The closest-point search searches each size of triangle with its own radius (@patricksnape)
+- `#977`_ The closest-point search is faster: one point per triangle test, and threads over the chunks (@patricksnape)
+- `#978`_ Module-level imports go at the top of the file (ruff E402) (@patricksnape)
+- `#979`_ The docs build without a warning, and CI fails on any (@patricksnape)
 
 .. _#886: https://github.com/menpo/menpo/pull/886
 .. _#887: https://github.com/menpo/menpo/pull/887
@@ -581,6 +620,7 @@ Github Pull Requests
 .. _#901: https://github.com/menpo/menpo/pull/901
 .. _#904: https://github.com/menpo/menpo/pull/904
 .. _#905: https://github.com/menpo/menpo/pull/905
+.. _#906: https://github.com/menpo/menpo/pull/906
 .. _#907: https://github.com/menpo/menpo/pull/907
 .. _#908: https://github.com/menpo/menpo/pull/908
 .. _#909: https://github.com/menpo/menpo/pull/909
@@ -640,6 +680,10 @@ Github Pull Requests
 .. _#974: https://github.com/menpo/menpo/pull/974
 .. _#976: https://github.com/menpo/menpo/pull/976
 .. _#975: https://github.com/menpo/menpo/pull/975
+.. _#924: https://github.com/menpo/menpo/pull/924
+.. _#977: https://github.com/menpo/menpo/pull/977
+.. _#978: https://github.com/menpo/menpo/pull/978
+.. _#979: https://github.com/menpo/menpo/pull/979
 .. _#920: https://github.com/menpo/menpo/pull/920
 .. _#921: https://github.com/menpo/menpo/pull/921
 .. _#922: https://github.com/menpo/menpo/pull/922
