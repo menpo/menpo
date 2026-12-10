@@ -6,11 +6,75 @@ Changelog
 0.13.0 (2026/12/10)
 -------------------
 
-**Breaking changes.** Read these before upgrading: menpofit 0.8, menpo3d 0.10
-and menpowidgets 0.6.0 (and older) call the PCA methods below: use menpofit 0.9,
-menpo3d 0.11 and menpowidgets 0.6.1 with this release.
+**Upgrading from 0.12.** Every change that can break your code or change your
+results, in one line each; the details follow.
 
-PCA models never write to their own arrays (`#901`_). A method that changes a
+*Requirements:*
+
+- **Python 3.11 or newer** (it was 3.10) (`#908`_).
+- **menpofit 0.9, menpo3d 0.11 and menpowidgets 0.6.1.** menpofit 0.8, menpo3d 0.10
+  and menpowidgets 0.6.0 (and older) use the PCA API that this release changes, and
+  do not work with it.
+
+*Code that stops working, or does something else:*
+
+- ``trim_components(n)`` **returns a trimmed copy** and leaves the model as it is:
+  code that ignores its result now does nothing, without a warning. To trim in
+  place, ``trim_components_inplace(n)`` (`#901`_).
+- ``n_active_components`` and the ``components`` setter are removed, and
+  ``components``, ``eigenvalues`` and ``mean`` are read-only (`#901`_).
+- ``increment()`` of the PCA and GMRF models is ``increment_inplace()`` (`#901`_).
+- Renamed parameters, for calls by keyword: ``project``, ``reconstruct``,
+  ``impute`` and ``project_out`` take ``instance`` (was ``vector``), and
+  ``increment_inplace`` takes ``samples`` (was ``data``) (`#925`_).
+- A subclass of ``VectorizableBackedModel`` that overrides the ``*_vector``
+  methods, or calls its own ``instance``, ``component`` or ``project``, needs
+  changing (`#925`_).
+- ``ThinPlateSplines`` no longer takes ``min_singular_val`` (`#938`_).
+- The options of ``view()`` and ``view_landmarks()`` are keyword-only, and an
+  unknown or misspelt option raises a ``TypeError`` (`#932`_).
+- ``BooleanImage.from_vector`` and ``MaskedImage.from_vector`` take
+  ``(vector, n_channels, copy)``: the second positional argument was ``copy``
+  (`#915`_).
+- An image of ``bool`` pixels (a mask) is interpolated with order 0 only: any
+  other ``order`` raises a ``ValueError`` (`#915`_).
+- ``.gif`` files are videos: ``import_image`` raises a ``ValueError``, and
+  ``import_images`` and ``image_paths`` leave them out (`#899`_).
+- ``str()`` of every object has a new format (`#892`_).
+- ``as_vector()`` of a 2D ``Rotation`` gives its angle (it raised
+  ``NotImplementedError``) (`#895`_).
+- A ``TriMesh`` checks its triangles when it is made: a bad triangle list raises a
+  ``ValueError`` (`#896`_).
+- A PCA model's ``n_samples`` is a ``float`` (`#976`_).
+- Asking a ``PCAVectorModel`` or a ``GMRFModel`` for more ``n_samples`` than there
+  are raises a ``ValueError`` (`#888`_, `#960`_).
+- ``AlignmentAffine`` of a source that does not span every dimension raises a
+  ``LinAlgError`` (`#943`_).
+- Masks are ``Image``\ s (`#923`_): ``constrain_to_landmarks`` and
+  ``constrain_to_pointcloud`` set the pixels outside the shape to ``False`` and keep
+  the ones inside, holes included (they set the whole mask to the hull);
+  normalizing a mask raises a ``TypeError``; ``isinstance(x, BooleanImage)`` is
+  ``True`` for any image of one channel of bools that is not a ``MaskedImage``; and a mask pickled by this
+  release loads in an older menpo as a plain ``Image``.
+
+*Results that change* (the **maths fixes** below say by how much):
+similarity alignment and generalised Procrustes (scale, start and orientation:
+`#940`_, `#945`_, `#974`_), PCA ``noise_variance()``, whitening, incremental
+PCA and orthonormalisation (`#946`_ to `#949`_, `#955`_), the GMRF of a tree and
+of few samples (`#952`_, `#956`_), ``ThinPlateSplines`` (`#938`_), ``dsift`` of a
+colour image (`#944`_), the sign of a 2D rotation's angle (`#942`_), the
+alignments' targets after composing (`#939`_), and, with OpenCV installed,
+linear interpolation in ``Image.sample`` and the warps, which differs from
+SciPy's by up to 1/32 of a pixel step (`#934`_).
+
+*Deprecated, still working with a* ``MenpoDeprecationWarning``: ``BooleanImage``
+and ``.mask`` of a mask (`#923`_).
+
+*Type checkers only:* the models, features and transforms are generic and more
+precisely typed (`#911`_, `#921`_, `#925`_ to `#928`_, `#930`_, `#931`_), so code that type-checked
+may not, while it runs as before.
+
+**PCA models never write to their own arrays** (`#901`_). A method that changes a
 model has ``_inplace`` in its name and gives the model new arrays; everything
 else leaves it alone.
 
@@ -34,8 +98,9 @@ The linear and PCA models are generic in their instances (`#925`_), so a type
 checker knows what a model gives: ``PCAModel(shapes)`` is a
 ``PCAModel[PointCloud]``, whose ``mean()``, ``instance()``, ``component()``,
 ``reconstruct()`` and ``project_out()`` are ``PointCloud`` and whose
-``project()`` takes one. A vector model's instances are ``ndarray``. Nothing
-changes when the code runs, but:
+``project()`` takes one. A vector model's instances are ``ndarray``. These
+change what a type checker sees; the ``VectorizableBackedModel`` methods and the
+parameter names also change code when it runs:
 
 - A ``PCAModel`` is a ``PCAVectorModel`` of its instances, not of vectors: a
   ``PCAModel`` passed where a bare ``PCAVectorModel`` (of vectors) is annotated
@@ -46,7 +111,7 @@ changes when the code runs, but:
   ``instance``, ``component``, ``project``... are gone (they are the linear
   model's), and a subclass needs none of the ``*_vector`` overrides it used to
   write: one that has them, like menpofit 0.8's similarity model, needs its next
-  release.
+  release (menpofit 0.9).
 - The GMRF models are generic the same way (`#926`_): ``GMRFModel(shapes, graph)``
   is a ``GMRFModel[PointCloud]``, whose ``mean()`` is a ``PointCloud``,
   ``mahalanobis_distance()`` takes shapes and ``principal_components_analysis()``
@@ -79,7 +144,7 @@ changes when the code runs, but:
   were in ``PCAModel``, and ``PCAVectorModel.increment_inplace`` takes
   ``samples`` (it was ``data``).
 
-Other breaking changes:
+**Other breaking changes:**
 
 - The options of ``view()`` and ``view_landmarks()`` are keyword-only and the
   same across the shapes (`#932`_): each shape takes every option of the shape it
@@ -160,7 +225,7 @@ each now does what its documentation says, and its results change:
   of the trimmed eigenvalues that had been computed, which is far too large
   when there are fewer samples than dimensions (3.83 instead of 0.49 for 10
   samples in 50 dimensions, trimmed to 3). menpofit 0.8's MAP fitters weigh
-  their priors by it and need menpofit's next release.
+  their priors by it and need menpofit 0.9.
 - PCA whitening divides each component by its standard deviation
   :math:`\sqrt{\lambda_i}` (`#946`_): ``whitened_components`` divided by
   :math:`\sqrt{\lambda_i n + \sigma^2}`, so whitened training data had variance
@@ -201,7 +266,7 @@ each now does what its documentation says, and its results change:
   its control points by 9%. ``min_singular_val`` is removed; coincident source
   points are merged and map to the mean of their targets. menpofit 0.8's
   differentiable thin plate splines use ``min_singular_val`` and need
-  menpofit's next release.
+  menpofit 0.9.
 - ``dsift`` of a colour image is computed on its greyscale, as
   ``Image.as_greyscale`` makes it (`#944`_). It used only the first channel.
 - The angle of a 2D ``Rotation`` is signed (`#942`_): a rotation by -30
