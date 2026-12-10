@@ -3,12 +3,12 @@
 Changelog
 #########
 
-0.13.0 (unreleased)
+0.13.0 (2026/12/10)
 -------------------
 
 **Breaking changes.** Read these before upgrading: menpofit 0.8, menpo3d 0.10
-and older menpowidgets call the PCA methods below and need their next releases
-to work with this one.
+and menpowidgets 0.6.0 (and older) call the PCA methods below: use menpofit 0.9,
+menpo3d 0.11 and menpowidgets 0.6.1 with this release.
 
 PCA models never write to their own arrays (`#901`_). A method that changes a
 model has ``_inplace`` in its name and gives the model new arrays; everything
